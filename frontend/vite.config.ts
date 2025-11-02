@@ -20,6 +20,6 @@ export default defineConfig(({ mode }) => ({
         routes: [],
       },
     }),
-    tailwindcss()
+    tailwindcss(),
   ],
 }));
