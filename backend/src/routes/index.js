@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getAllProjects, getProjectById, addProject, updateProject, removeProject } from '../controllers/projectsController.js';
+import { getAllUsers, registerUser, loginUser } from '../controllers/authController.js';
 
 const router = Router();
 
@@ -135,5 +136,65 @@ router.route('/projects/:id').delete(async (req, res) => {
         res.status(404).json(responses);
     }
 });
+
+///////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * @openapi
+ * /users:
+ *   get:
+ *     description: Get all users
+ *     responses:
+ *       '200':
+ *         description: Returns all users
+ */
+router.route('/users').get(async function (req, res) {
+    let responses = await getAllUsers();
+    if (responses.success) {
+        res.status(200).json(responses);
+    } else {
+        res.status(404).json(responses);
+    }
+});
+
+/**
+ * @openapi
+ * /users/register:
+ *   post:
+ *     description: Register a new user
+ *     responses:
+ *       '201':
+ *         description: User registered successfully
+ */
+router.route('/users/register').post(async function (req, res) {
+    let body = req.body;
+    let responses = await registerUser(body);
+    if (responses.success) {
+        res.status(201).json(responses);
+    } else {
+        res.status(400).json(responses);
+    }
+});
+
+/**
+ * @openapi
+ * /users/login:
+ *   post:
+ *     description: Login a user
+ *     responses:
+ *       '200':
+ *         description: User logged in successfully
+ */
+router.route('/users/login').post(async function (req, res) {
+    let { email, password } = req.body;
+    let responses = await loginUser(email, password);
+    if (responses.success) {
+        res.status(200).json(responses);
+    } else {
+        res.status(401).json(responses);
+    }
+});
+
+
 
 export default router;
