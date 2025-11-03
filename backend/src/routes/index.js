@@ -1,0 +1,139 @@
+import { Router } from 'express';
+import { getAllProjects, getProjectById, addProject, updateProject, removeProject } from '../controllers/projectsController.js';
+
+const router = Router();
+
+router.get('/', function (req, res) {
+    res.status(200).json({
+        status: 'API is Working',
+        message: 'Welcome!',
+    });
+});
+
+/**
+ * @openapi
+ * /projects:
+ *   get:
+ *     description: All projects
+ *     responses:
+ *       '200':
+ *         description: Returns all the projects
+ */
+
+// Get all projects
+router.route('/projects').get(async (req, res) => {
+    let responses = await getAllProjects();
+    if (responses.success) {
+        res.status(200).json(responses);
+    } else {
+        res.status(404).json(responses);
+    }
+});
+
+/**
+ * @openapi
+ * /projects/{id}:
+ *   get:
+ *     description: Get project by ID
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the project to retrieve
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns the project with the specified ID
+ */
+
+// get project by ID
+router.route('/projects/:id').get(async (req, res) => {
+    let id = req.params.id;
+    let responses = await getProjectById(id);
+    if (responses.success) {
+        res.status(200).json(responses);
+    } else {
+        res.status(404).json(responses);
+    }
+});
+
+/**
+ * @openapi
+ * /projects:
+ *   post:
+ *     description: Add a new project
+ *     responses:
+ *       '201':
+ *         description: Project created successfully
+ */
+
+// add project
+router.route('/projects').post(async (req, res) => {
+    let body = req.body;
+    let responses = await addProject(body);
+    if (responses.success) {
+        res.status(201).json(responses);
+    } else {
+        res.status(400).json(responses);
+    }
+});
+
+/**
+ * @openapi
+ * /projects/{id}:
+ *   put:
+ *     description: Update an existing project
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the project to update
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Project updated successfully
+ */
+
+// update project
+router.route('/projects/:id').put(async (req, res) => {
+    let id = req.params.id;
+    let {name, age} = req.body;
+    let responses = await updateProject(id, name, age);
+    if (responses.success) {
+        res.status(200).json(responses);
+    } else {
+        res.status(404).json(responses);
+    }
+});
+
+/**
+ * @openapi
+ * /projects/{id}:
+ *   delete:
+ *     description: Delete an existing project
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the project to delete
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Project deleted successfully
+ */
+
+// delete project
+router.route('/projects/:id').delete(async (req, res) => {
+    let id = req.params.id;
+    let responses = await removeProject(id);
+    if (responses.success) {
+        res.status(200).json(responses);
+    } else {
+        res.status(404).json(responses);
+    }
+});
+
+export default router;
