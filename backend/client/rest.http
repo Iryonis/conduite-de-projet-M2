@@ -6,12 +6,15 @@ GET http://localhost:5000/api/
 
 ### getAllProjects
 GET http://localhost:5000/api/projects
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectById
 GET http://localhost:5000/api/projects/690371cec53969810c4394a1
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### addProject
 POST http://localhost:5000/api/projects
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
@@ -21,6 +24,7 @@ Content-Type: application/json
 
 ### updateProject
 PUT http://localhost:5000/api/projects/690371cec53969810c4394a1
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
@@ -30,3 +34,4 @@ Content-Type: application/json
 
 ### removeProject
 DELETE http://localhost:5000/api/projects/690371d3c53969810c4394a5
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8

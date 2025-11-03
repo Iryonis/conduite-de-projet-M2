@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getAllProjects, getProjectById, addProject, updateProject, removeProject } from '../controllers/projectsController.js';
 import { getAllUsers, registerUser, loginUser } from '../controllers/authController.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = Router();
 
@@ -23,12 +24,18 @@ router.get('/', function (req, res) {
 
 // Get all projects
 router.route('/projects').get(async (req, res) => {
-    let responses = await getAllProjects();
-    if (responses.success) {
-        res.status(200).json(responses);
-    } else {
-        res.status(404).json(responses);
+    let token = req.headers['authorization'];
+    if (!token) {
+        return res.status(401).json({ success: false, message: 'No token provided' });
     }
+    await requireAuth(req, res, async () => {
+        let responses = await getAllProjects();
+        if (responses.success) {
+            res.status(200).json(responses);
+        } else {
+            res.status(404).json(responses);
+        }
+    });
 });
 
 /**
@@ -50,13 +57,19 @@ router.route('/projects').get(async (req, res) => {
 
 // get project by ID
 router.route('/projects/:id').get(async (req, res) => {
-    let id = req.params.id;
-    let responses = await getProjectById(id);
-    if (responses.success) {
-        res.status(200).json(responses);
-    } else {
-        res.status(404).json(responses);
+    let token = req.headers['authorization'];
+    if (!token) {
+        return res.status(401).json({ success: false, message: 'No token provided' });
     }
+    await requireAuth(req, res, async () => {
+        let id = req.params.id;
+        let responses = await getProjectById(id);
+        if (responses.success) {
+            res.status(200).json(responses);
+        } else {
+            res.status(404).json(responses);
+        }
+    });
 });
 
 /**
@@ -71,13 +84,19 @@ router.route('/projects/:id').get(async (req, res) => {
 
 // add project
 router.route('/projects').post(async (req, res) => {
-    let body = req.body;
-    let responses = await addProject(body);
-    if (responses.success) {
-        res.status(201).json(responses);
-    } else {
-        res.status(400).json(responses);
+    let token = req.headers['authorization'];
+    if (!token) {
+        return res.status(401).json({ success: false, message: 'No token provided' });
     }
+    await requireAuth(req, res, async () => {
+        let body = req.body;
+        let responses = await addProject(body);
+        if (responses.success) {
+            res.status(201).json(responses);
+        } else {
+            res.status(400).json(responses);
+        }
+    });
 });
 
 /**
@@ -99,14 +118,20 @@ router.route('/projects').post(async (req, res) => {
 
 // update project
 router.route('/projects/:id').put(async (req, res) => {
-    let id = req.params.id;
-    let {name, age} = req.body;
-    let responses = await updateProject(id, name, age);
-    if (responses.success) {
-        res.status(200).json(responses);
-    } else {
-        res.status(404).json(responses);
+    let token = req.headers['authorization'];
+    if (!token) {
+        return res.status(401).json({ success: false, message: 'No token provided' });
     }
+    await requireAuth(req, res, async () => {
+        let id = req.params.id;
+        let {name, age} = req.body;
+        let responses = await updateProject(id, name, age);
+        if (responses.success) {
+            res.status(200).json(responses);
+        } else {
+            res.status(404).json(responses);
+        }
+    });
 });
 
 /**
@@ -128,13 +153,19 @@ router.route('/projects/:id').put(async (req, res) => {
 
 // delete project
 router.route('/projects/:id').delete(async (req, res) => {
-    let id = req.params.id;
-    let responses = await removeProject(id);
-    if (responses.success) {
-        res.status(200).json(responses);
-    } else {
-        res.status(404).json(responses);
+    let token = req.headers['authorization'];
+    if (!token) {
+        return res.status(401).json({ success: false, message: 'No token provided' });
     }
+    await requireAuth(req, res, async () => {
+        let id = req.params.id;
+        let responses = await removeProject(id);
+        if (responses.success) {
+            res.status(200).json(responses);
+        } else {
+            res.status(404).json(responses);
+        }
+    });
 });
 
 ///////////////////////////////////////////////////////////////////////////////////
