@@ -6,8 +6,13 @@ import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+
   { path: 'login', component: LoginComponent },
-  { path: 'register', component: RegisterComponent },
-  { path: '', component: DashboardComponent, canActivate: [authGuard] },
+
+  // protégées par le guard
+  { path: 'register', component: RegisterComponent, canActivate: [authGuard] },
+  { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
+
   { path: '**', component: NotFoundComponent },
 ];
