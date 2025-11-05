@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { CommonModule } from '@angular/common';
@@ -20,7 +20,7 @@ import { FormsModule } from '@angular/forms';
       </div>
       <h1 class="text-3xl font-bold text-gray-900 text-center mb-8">Connexion</h1>
       
-      <form (ngSubmit)="submit()" #form="ngForm" class="space-y-6">
+      <form (ngSubmit)="submit(form)" #form="ngForm" class="space-y-6" novalidate>
         <div>
           <label class="label" for="email">Adresse email</label>
           <input 
@@ -31,15 +31,18 @@ import { FormsModule } from '@angular/forms';
             placeholder="exemple@email.com" 
             [(ngModel)]="email"
             [disabled]="loading"
+            required
+            email
             [attr.aria-required]="true"
             [attr.aria-invalid]="error ? 'true' : 'false'"
-            required 
+            autocomplete="email"
           />
         </div>
 
         <div>
           <label class="label" for="password">Mot de passe</label>
           <input 
+            #passwordInput
             class="input" 
             id="password" 
             type="password" 
@@ -47,20 +50,22 @@ import { FormsModule } from '@angular/forms';
             placeholder="••••••••" 
             [(ngModel)]="password"
             [disabled]="loading"
+            required
+            minlength="6"
             [attr.aria-required]="true"
             [attr.aria-invalid]="error ? 'true' : 'false'"
-            required 
+            autocomplete="current-password"
           />
         </div>
 
-        <div *ngIf="error" class="p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
+        <div *ngIf="error" class="p-3 bg-red-50 border border-red-200 rounded-lg" role="alert" aria-live="polite">
           <p class="text-sm text-red-800">{{ error }}</p>
         </div>
 
         <button 
           class="btn btn-primary w-full" 
           type="submit" 
-          [disabled]="loading"
+          [disabled]="loading || !form.valid"
           [attr.aria-busy]="loading"
         >
           {{ loading ? 'Connexion en cours...' : 'Se connecter' }}
@@ -80,21 +85,32 @@ import { FormsModule } from '@angular/forms';
 export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  @ViewChild('passwordInput') passwordEl!: ElementRef<HTMLInputElement>;
 
   email = '';
   password = '';
   error = '';
   loading = false;
 
-  async submit(){
+  async submit(form: any) {
     this.error = '';
-    if(!this.email || !this.password){ 
-      this.error = 'Veuillez remplir tous les champs'; 
-      return; 
-    }
+    if (!form.valid || this.loading) return;
+
     this.loading = true;
-    await this.auth.login(this.email, this.password);
-    this.loading = false;
-    this.router.navigateByUrl('/');
+    try {
+      await this.auth.login(this.email, this.password);
+      this.router.navigateByUrl('/');
+    } catch (err: any) {
+      // 401 = mauvais identifiants
+      this.error = err?.status === 401
+        ? 'Adresse email ou mot de passe incorrect.'
+        : 'Une erreur est survenue. Réessaie dans un instant.';
+
+      // reset + focus pour retry rapide
+      this.password = '';
+      queueMicrotask(() => this.passwordEl?.nativeElement.focus());
+    } finally {
+      this.loading = false;
+    }
   }
 }
