@@ -4,15 +4,18 @@ import { RegisterComponent } from './pages/register/register.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { authGuard } from './guards/auth.guard';
+import { guestGuard } from './guards/guest.guard'; // facultatif mais utile
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
 
-  { path: 'login', component: LoginComponent },
+  //  Pages publiques
+  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
+  { path: 'register', component: RegisterComponent, canActivate: [guestGuard] },
 
-  // protégées par le guard
-  { path: 'register', component: RegisterComponent, canActivate: [authGuard] },
+  //  Page protégée
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
 
+  //  Page 404
   { path: '**', component: NotFoundComponent },
 ];

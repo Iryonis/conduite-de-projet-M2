@@ -6,7 +6,6 @@ export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  // Si l'utilisateur est déjà connecté, redirige vers dashboard
   if (auth.token && auth.currentUser) {
     router.navigateByUrl('/dashboard');
     return false;
