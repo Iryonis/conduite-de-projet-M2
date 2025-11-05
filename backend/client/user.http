@@ -1,0 +1,27 @@
+### Default URL
+GET http://localhost:5000/
+
+### Default API URL
+GET http://localhost:5000/api/
+
+### get all users
+GET http://localhost:5000/api/users
+
+### register user
+POST http://localhost:5000/api/users/register
+Content-Type: application/json
+
+{
+    "name": "John Doe",
+    "email": "user@example.com",
+    "password": "password123"
+}
+
+### login user
+POST http://localhost:5000/api/users/login
+Content-Type: application/json
+
+{
+    "email": "user@example.com",
+    "password": "password123"
+}
