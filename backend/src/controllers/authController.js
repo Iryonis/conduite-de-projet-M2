@@ -34,9 +34,13 @@ export async function loginUser(email, password) {
   try {
     const user = await User.findOne({ email });
     if (user && (await bcrypt.compare(password, user.password))) {
-      const token = jwt.sign({ id: user._id }, "your_jwt_secret", {
-        expiresIn: "1h",
-      });
+      const token = jwt.sign(
+        { id: user._id, email: user.email },
+        process.env.JWT_SECRET || "your_jwt_secret",
+        {
+          expiresIn: "1h",
+        },
+      );
       return { success: true, data: { user, token } };
     } else {
       return { success: false, message: "Invalid email or password" };
