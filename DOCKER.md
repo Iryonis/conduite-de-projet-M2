@@ -107,7 +107,7 @@ make dev-down
 
 ### Pourquoi utiliser le Makefile ?
 
-✅ **Commandes courtes** - `make dev` au lieu de `docker compose -f docker compose.dev.yml up -d`  
+✅ **Commandes courtes** - `make dev` au lieu de `docker compose -f docker-compose.dev.yml up -d`  
 ✅ **Facile à retenir** - Noms intuitifs et consistants  
 ✅ **Gain de temps** - Moins de frappe, plus d'efficacité  
 ✅ **Documentation intégrée** - `make help` affiche toutes les commandes  
@@ -168,7 +168,7 @@ Pour le développement avec hot reload :
 ```bash
 make dev
 # OU
-docker compose -f docker compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml up -d
 ```
 
 En mode développement :
@@ -183,7 +183,7 @@ Arrêter le mode développement :
 ```bash
 make dev-down
 # OU
-docker compose -f docker compose.dev.yml down
+docker compose -f docker-compose.dev.yml down
 ```
 
 ## 🌐 Accès aux services
@@ -322,7 +322,7 @@ docker compose up -d
 
 ### Port déjà utilisé
 
-Si un port est déjà utilisé, modifiez le mapping dans `docker compose.yml` :
+Si un port est déjà utilisé, modifiez le mapping dans `docker-compose.yml` :
 
 ```yaml
 services:
@@ -357,7 +357,7 @@ docker system df -v
 
 1. **Sécurité** : Ne commitez jamais le fichier `.env` dans Git
 2. **Performances** : Redis améliore considérablement les performances en cachant les requêtes fréquentes
-3. **Développement** : Utilisez `docker compose.dev.yml` pour le hot reload
+3. **Développement** : Utilisez `docker-compose.dev.yml` pour le hot reload
 4. **Production** : Utilisez un reverse proxy (Traefik, Nginx) pour HTTPS
 
 ## 🔗 Ressources

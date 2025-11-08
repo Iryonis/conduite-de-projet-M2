@@ -62,13 +62,13 @@ logs-frontend:
 
 # Développement
 dev:
-	docker compose -f docker compose.dev.yml up -d
+	docker compose -f docker-compose.dev.yml up -d
 
 dev-down:
-	docker compose -f docker compose.dev.yml down
+	docker compose -f docker-compose.dev.yml down
 
 dev-logs:
-	docker compose -f docker compose.dev.yml logs -f
+	docker compose -f docker-compose.dev.yml logs -f
 
 # Monitoring
 status:
