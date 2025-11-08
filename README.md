@@ -30,6 +30,7 @@ Ce projet est une application complète de gestion de projets comprenant :
 ## 🚀 Démarrage rapide avec Docker (Recommandé)
 
 ### Prérequis
+
 - [Docker](https://www.docker.com/get-started)
 - [Docker Compose](https://docs.docker.com/compose/install/)
 
@@ -46,7 +47,7 @@ Copy-Item .env.example .env
 
 # 3. Lancer tous les services
 docker-compose up -d
-# ou 
+# ou
 make up
 
 # 4. Voir les logs
@@ -66,6 +67,7 @@ Pour plus de détails sur Docker, consultez [DOCKER.md](./DOCKER.md)
 ## 💻 Installation manuelle (Sans Docker)
 
 ### Prérequis
+
 - Node.js 20+
 - MongoDB 7+
 - Redis 7+
@@ -127,6 +129,7 @@ Voir [frontend/README.md](./frontend/README.md) pour plus de détails.
 ## 🔐 Fonctionnalités
 
 ### Backend API
+
 - ✅ Authentification JWT
 - ✅ CRUD complet pour les projets
 - ✅ Gestion des utilisateurs (inscription/connexion)
@@ -136,6 +139,7 @@ Voir [frontend/README.md](./frontend/README.md) pour plus de détails.
 - ✅ Support Redis pour le cache
 
 ### Frontend
+
 - ✅ Interface utilisateur Angular moderne
 - ✅ AnalogJS pour SSR et routing
 - ✅ TailwindCSS pour le styling
@@ -143,19 +147,20 @@ Voir [frontend/README.md](./frontend/README.md) pour plus de détails.
 
 ## 🛣️ Routes API principales
 
-| Méthode | Route | Description | Auth |
-|---------|-------|-------------|------|
-| POST | `/api/users/register` | Inscription | ❌ |
-| POST | `/api/users/login` | Connexion | ❌ |
-| GET | `/api/projects` | Liste des projets | ✅ |
-| GET | `/api/projects/:id` | Détails d'un projet | ✅ |
-| POST | `/api/projects` | Créer un projet | ✅ |
-| PUT | `/api/projects/:id` | Modifier un projet | ✅ |
-| DELETE | `/api/projects/:id` | Supprimer un projet | ✅ |
+| Méthode | Route                 | Description         | Auth |
+| ------- | --------------------- | ------------------- | ---- |
+| POST    | `/api/users/register` | Inscription         | ❌   |
+| POST    | `/api/users/login`    | Connexion           | ❌   |
+| GET     | `/api/projects`       | Liste des projets   | ✅   |
+| GET     | `/api/projects/:id`   | Détails d'un projet | ✅   |
+| POST    | `/api/projects`       | Créer un projet     | ✅   |
+| PUT     | `/api/projects/:id`   | Modifier un projet  | ✅   |
+| DELETE  | `/api/projects/:id`   | Supprimer un projet | ✅   |
 
 ## 🧪 Tests
 
 Des exemples de requêtes HTTP sont disponibles dans `backend/client/`:
+
 - `rest.http` - Requêtes pour les projets
 - `user.http` - Requêtes pour l'authentification
 
@@ -204,17 +209,20 @@ docker stats
 ### Problèmes courants
 
 **Port déjà utilisé :**
+
 ```powershell
 # Modifier les ports dans docker-compose.yml
 ```
 
 **Connexion MongoDB échouée :**
+
 ```powershell
 docker-compose logs mongodb
 docker exec -it m2cdp-mongodb mongosh --eval "db.adminCommand('ping')"
 ```
 
 **Cache Redis ne fonctionne pas :**
+
 ```powershell
 docker exec -it m2cdp-redis redis-cli ping
 ```
@@ -249,6 +257,7 @@ docker-compose -f docker-compose.dev.yml up -d
 ## 🛠️ Technologies utilisées
 
 ### Backend
+
 - Node.js 20
 - Express 5
 - MongoDB 7 (Mongoose)
@@ -258,12 +267,14 @@ docker-compose -f docker-compose.dev.yml up -d
 - Swagger UI
 
 ### Frontend
+
 - Angular 20
 - AnalogJS
 - TailwindCSS 4
 - Vite 7
 
 ### DevOps
+
 - Docker & Docker Compose
 - Nginx
 - MongoDB
@@ -280,6 +291,7 @@ docker-compose -f docker-compose.dev.yml up -d
 ## 📞 Support
 
 Pour toute question ou problème :
+
 - Consulter la documentation dans `/docs`
 - Vérifier les logs : `docker-compose logs`
 
@@ -287,6 +299,7 @@ Pour toute question ou problème :
 
 Projet Master 2 CDP - Université de Bordeaux
 Groupe mercredi 2 :
+
 - Bastien PREVOT
 - Guilhem BONNEFOUS
 - Mohamed Adam BADAOUI

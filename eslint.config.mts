@@ -13,5 +13,10 @@ export default defineConfig([
   },
   tseslint.configs.recommended,
   eslintConfigPrettier,
-  globalIgnores(["**/dist/", "**/*config*"]),
+  globalIgnores([
+    "**/dist/",
+    "**/*config*",
+    "**/node_modules/",
+    "**/.angular/",
+  ]),
 ]);
