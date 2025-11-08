@@ -37,42 +37,42 @@ help:
 
 # Production
 up:
-	docker-compose up -d
+	docker compose up -d
 
 down:
-	docker-compose down
+	docker compose down
 
 restart:
-	docker-compose restart
+	docker compose restart
 
 build:
-	docker-compose build
+	docker compose build
 
 rebuild:
-	docker-compose up -d --build
+	docker compose up -d --build
 
 logs:
-	docker-compose logs -f
+	docker compose logs -f
 
 logs-backend:
-	docker-compose logs -f backend
+	docker compose logs -f backend
 
 logs-frontend:
-	docker-compose logs -f frontend
+	docker compose logs -f frontend
 
 # Développement
 dev:
-	docker-compose -f docker-compose.dev.yml up -d
+	docker compose -f docker compose.dev.yml up -d
 
 dev-down:
-	docker-compose -f docker-compose.dev.yml down
+	docker compose -f docker compose.dev.yml down
 
 dev-logs:
-	docker-compose -f docker-compose.dev.yml logs -f
+	docker compose -f docker compose.dev.yml logs -f
 
 # Monitoring
 status:
-	docker-compose ps
+	docker compose ps
 
 stats:
 	docker stats
@@ -92,10 +92,10 @@ shell-redis:
 
 # Maintenance
 clean:
-	docker-compose down -v
+	docker compose down -v
 
 clean-all:
-	docker-compose down -v --rmi all
+	docker compose down -v --rmi all
 
 prune:
 	docker system prune -af --volumes

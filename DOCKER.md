@@ -17,9 +17,10 @@ L'application est composée de 4 services Docker :
 - [Docker Compose](https://docs.docker.com/compose/install/) (version 2.0+)
 
 Vérifiez votre installation :
+
 ```powershell
 docker --version
-docker-compose --version
+docker compose --version
 ```
 
 ## ⚙️ Configuration
@@ -27,11 +28,13 @@ docker-compose --version
 ### Variables d'environnement
 
 1. Copiez le fichier d'exemple :
+
 ```powershell
 Copy-Item .env.example .env
 ```
 
 2. Éditez `.env` et changez les valeurs :
+
 ```env
 JWT_SECRET=votre_secret_jwt_tres_securise_minimum_32_caracteres
 ```
@@ -104,53 +107,58 @@ make dev-down
 
 ### Pourquoi utiliser le Makefile ?
 
-✅ **Commandes courtes** - `make dev` au lieu de `docker-compose -f docker-compose.dev.yml up -d`  
+✅ **Commandes courtes** - `make dev` au lieu de `docker compose -f docker compose.dev.yml up -d`  
 ✅ **Facile à retenir** - Noms intuitifs et consistants  
 ✅ **Gain de temps** - Moins de frappe, plus d'efficacité  
 ✅ **Documentation intégrée** - `make help` affiche toutes les commandes  
-✅ **Compatible** - Fonctionne sur Windows (CMD), Linux et Mac  
+✅ **Compatible** - Fonctionne sur Windows (CMD), Linux et Mac
 
-> **Note** : Si vous préférez les commandes docker-compose complètes, elles sont documentées dans les sections suivantes.
+> **Note** : Si vous préférez les commandes docker compose complètes, elles sont documentées dans les sections suivantes.
 
 ## 🏃 Démarrage
 
 ### Mode Production
 
 Démarrer tous les services :
+
 ```bash
 make up
 # OU
-docker-compose up -d
+docker compose up -d
 ```
 
 Voir les logs :
+
 ```bash
 make logs
 # OU
-docker-compose logs -f
+docker compose logs -f
 ```
 
 Voir les logs d'un service spécifique :
+
 ```bash
 make logs-backend
 make logs-frontend
 # OU
-docker-compose logs -f backend
-docker-compose logs -f frontend
+docker compose logs -f backend
+docker compose logs -f frontend
 ```
 
 Arrêter tous les services :
+
 ```bash
 make down
 # OU
-docker-compose down
+docker compose down
 ```
 
 Arrêter et supprimer les volumes (⚠️ supprime les données) :
+
 ```bash
 make clean
 # OU
-docker-compose down -v
+docker compose down -v
 ```
 
 ### Mode Développement
@@ -160,33 +168,35 @@ Pour le développement avec hot reload :
 ```bash
 make dev
 # OU
-docker-compose -f docker-compose.dev.yml up -d
+docker compose -f docker compose.dev.yml up -d
 ```
 
 En mode développement :
+
 - Le backend redémarre automatiquement à chaque modification
 - Le frontend se recharge automatiquement
 - Les sources sont montées en volumes pour le live reload
 - MongoDB et Redis utilisent des volumes séparés
 
 Arrêter le mode développement :
+
 ```bash
 make dev-down
 # OU
-docker-compose -f docker-compose.dev.yml down
+docker compose -f docker compose.dev.yml down
 ```
 
 ## 🌐 Accès aux services
 
 Une fois démarrés, les services sont accessibles à :
 
-| Service | URL | Description |
-|---------|-----|-------------|
-| Frontend | http://localhost | Application web |
-| Backend API | http://localhost:5000 | API REST |
-| API Docs | http://localhost:5000/docs | Documentation Swagger |
-| MongoDB | localhost:27017 | Base de données |
-| Redis | localhost:6379 | Cache |
+| Service     | URL                        | Description           |
+| ----------- | -------------------------- | --------------------- |
+| Frontend    | http://localhost           | Application web       |
+| Backend API | http://localhost:5000      | API REST              |
+| API Docs    | http://localhost:5000/docs | Documentation Swagger |
+| MongoDB     | localhost:27017            | Base de données       |
+| Redis       | localhost:6379             | Cache                 |
 
 ## 🔍 Commandes utiles
 
@@ -194,16 +204,16 @@ Une fois démarrés, les services sont accessibles à :
 
 ```powershell
 # Lister les conteneurs en cours d'exécution
-docker-compose ps
+docker compose ps
 
 # Redémarrer un service
-docker-compose restart backend
+docker compose restart backend
 
 # Reconstruire les images
-docker-compose build
+docker compose build
 
 # Reconstruire et redémarrer
-docker-compose up -d --build
+docker compose up -d --build
 
 # Voir l'utilisation des ressources
 docker stats
@@ -226,10 +236,10 @@ docker exec -it m2cdp-redis redis-cli
 
 ```powershell
 # Supprimer les conteneurs arrêtés
-docker-compose down
+docker compose down
 
 # Supprimer les conteneurs, volumes et images
-docker-compose down -v --rmi all
+docker compose down -v --rmi all
 
 # Nettoyer tout Docker (attention!)
 docker system prune -a --volumes
@@ -244,6 +254,7 @@ Les données persistantes sont stockées dans des volumes Docker :
 - `redis_data` - Données Redis
 
 Pour sauvegarder les volumes :
+
 ```powershell
 # Sauvegarder MongoDB
 docker run --rm -v m2cdp_mongodb_data:/data -v ${PWD}:/backup alpine tar czf /backup/mongodb-backup.tar.gz -C /data .
@@ -261,14 +272,13 @@ cd backend
 npm install redis
 ```
 
-
 ## 🐛 Dépannage
 
 ### Le backend ne se connecte pas à MongoDB
 
 ```powershell
 # Vérifier les logs MongoDB
-docker-compose logs mongodb
+docker compose logs mongodb
 
 # Vérifier que MongoDB est prêt
 docker exec -it m2cdp-mongodb mongosh --eval "db.adminCommand('ping')"
@@ -278,7 +288,7 @@ docker exec -it m2cdp-mongodb mongosh --eval "db.adminCommand('ping')"
 
 ```powershell
 # Vérifier les logs Redis
-docker-compose logs redis
+docker compose logs redis
 
 # Tester la connexion Redis
 docker exec -it m2cdp-redis redis-cli ping
@@ -288,11 +298,11 @@ docker exec -it m2cdp-redis redis-cli ping
 
 ```powershell
 # Reconstruire le frontend
-docker-compose build frontend
-docker-compose up -d frontend
+docker compose build frontend
+docker compose up -d frontend
 
 # Vérifier les logs Nginx
-docker-compose logs frontend
+docker compose logs frontend
 ```
 
 ### Problème de permissions (Linux/Mac)
@@ -305,20 +315,20 @@ sudo chown -R $USER:$USER .
 
 ```powershell
 # Forcer la reconstruction
-docker-compose down
-docker-compose build --no-cache
-docker-compose up -d
+docker compose down
+docker compose build --no-cache
+docker compose up -d
 ```
 
 ### Port déjà utilisé
 
-Si un port est déjà utilisé, modifiez le mapping dans `docker-compose.yml` :
+Si un port est déjà utilisé, modifiez le mapping dans `docker compose.yml` :
 
 ```yaml
 services:
   backend:
     ports:
-      - "5001:5000"  # Utiliser le port 5001 au lieu de 5000
+      - "5001:5000" # Utiliser le port 5001 au lieu de 5000
 ```
 
 ## 📈 Monitoring
@@ -327,7 +337,7 @@ services:
 
 ```powershell
 # Status de tous les services
-docker-compose ps
+docker compose ps
 
 # Health check
 docker inspect m2cdp-backend | Select-String -Pattern "Health"
@@ -347,7 +357,7 @@ docker system df -v
 
 1. **Sécurité** : Ne commitez jamais le fichier `.env` dans Git
 2. **Performances** : Redis améliore considérablement les performances en cachant les requêtes fréquentes
-3. **Développement** : Utilisez `docker-compose.dev.yml` pour le hot reload
+3. **Développement** : Utilisez `docker compose.dev.yml` pour le hot reload
 4. **Production** : Utilisez un reverse proxy (Traefik, Nginx) pour HTTPS
 
 ## 🔗 Ressources
@@ -360,4 +370,4 @@ docker system df -v
 
 ## 📞 Support
 
-Pour toute question, consultez les logs avec `docker-compose logs`.
+Pour toute question, consultez les logs avec `docker compose logs`.

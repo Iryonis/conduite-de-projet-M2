@@ -63,7 +63,7 @@ services:
     container_name: m2cdp-frontend-dev
     restart: unless-stopped
     ports:
-      - "4200:4200"
+      - "5173:5173"
     depends_on:
       - backend
     networks:
