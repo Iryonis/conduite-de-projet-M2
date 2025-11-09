@@ -1,103 +1,305 @@
-# Conduite de projet Développement
+# 🚀 M2CDP - Conduite de Projet Développement
 
-## Getting started
+Application full-stack moderne pour la gestion de projets avec authentification JWT, développée avec Node.js, Angular et MongoDB.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 📋 Description
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Ce projet est une application complète de gestion de projets comprenant :
 
-## Add your files
+- **Backend REST API** - API Node.js/Express avec authentification JWT
+- **Frontend** - Application Angular avec AnalogJS
+- **Base de données** - MongoDB pour le stockage persistant
+- **Cache** - Redis pour l'optimisation des performances
+- **Documentation** - Swagger UI pour l'API
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## 🏗️ Architecture
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.emi.u-bordeaux.fr/baprevot/conduite-de-projet-developpement.git
-git branch -M main
-git push -uf origin main
+┌─────────────┐      ┌─────────────┐      ┌─────────────┐
+│   Frontend  │─────▶│   Backend   │─────▶│   MongoDB   │
+│  (Angular)  │      │  (Node.js)  │      │             │
+└─────────────┘      └─────────────┘      └─────────────┘
+                            │
+                            ▼
+                     ┌─────────────┐
+                     │    Redis    │
+                     │   (Cache)   │
+                     └─────────────┘
 ```
 
-## Integrate with your tools
+## 🚀 Démarrage rapide avec Docker (Recommandé)
 
-- [ ] [Set up project integrations](https://gitlab.emi.u-bordeaux.fr/baprevot/conduite-de-projet-developpement/-/settings/integrations)
+### Prérequis
 
-## Collaborate with your team
+- [Docker](https://www.docker.com/get-started)
+- [Docker Compose](https://docs.docker.com/compose/install/)
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Installation et lancement
 
-## Test and Deploy
+```powershell
+# 1. Cloner le projet
+git clone https://gitlab.emi.u-bordeaux.fr/baprevot/conduite-de-projet-developpement.git
+cd conduite-de-projet-developpement
 
-Use the built-in continuous integration in GitLab.
+# 2. Configurer les variables d'environnement
+Copy-Item .env.example .env
+# Éditer .env et changer JWT_SECRET
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# 3. Lancer tous les services
+docker-compose up -d
+# ou
+make up
 
----
+# 4. Voir les logs
+docker-compose logs -f
+# ou
+make logs
+```
 
-# Editing this README
+C'est tout ! 🎉 L'application est maintenant accessible :
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+- **Frontend**: http://localhost
+- **Backend API**: http://localhost:5000
+- **Documentation API**: http://localhost:5000/docs
 
-## Suggestions for a good README
+Pour plus de détails sur Docker, consultez [DOCKER.md](./DOCKER.md)
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## 💻 Installation manuelle (Sans Docker)
 
-## Name
+### Prérequis
 
-Choose a self-explaining name for your project.
+- Node.js 20+
+- MongoDB 7+
+- Redis 7+
+- npm ou yarn
 
-## Description
+### Backend
 
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```powershell
+cd backend
+npm install
 
-## Badges
+# Configurer .env (voir backend/README.md)
+# Démarrer MongoDB et Redis
 
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+npm run dev  # Mode développement
+# ou
+npm start    # Mode production
+```
 
-## Visuals
+Voir [backend/README.md](./backend/README.md) pour plus de détails.
 
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Frontend
 
-## Installation
+```powershell
+cd frontend
+npm install
+npm run dev  # Mode développement
+```
 
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Voir [frontend/README.md](./frontend/README.md) pour plus de détails.
 
-## Usage
+## 📁 Structure du projet
 
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```
+.
+├── backend/              # API REST Node.js
+│   ├── src/
+│   │   ├── config/      # Configuration DB
+│   │   ├── controllers/ # Logique métier
+│   │   ├── middleware/  # Middlewares (auth, etc.)
+│   │   ├── models/      # Modèles Mongoose
+│   │   └── routes/      # Routes API
+│   ├── Dockerfile       # Image Docker backend
+│   └── package.json
+│
+├── frontend/            # Application Angular
+│   ├── src/
+│   │   └── app/        # Composants et pages
+│   ├── Dockerfile      # Image Docker frontend
+│   ├── nginx.conf      # Configuration Nginx
+│   └── package.json
+│
+├── docker-compose.yml       # Orchestration production
+├── docker-compose.dev.yml   # Orchestration développement
+├── DOCKER.md               # Documentation Docker complète
+└── README.md              # Ce fichier
+```
 
-## Support
+## 🔐 Fonctionnalités
 
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Backend API
 
-## Roadmap
+- ✅ Authentification JWT
+- ✅ CRUD complet pour les projets
+- ✅ Gestion des utilisateurs (inscription/connexion)
+- ✅ Middleware d'authentification
+- ✅ Documentation Swagger interactive
+- ✅ Hash sécurisé des mots de passe (bcrypt)
+- ✅ Support Redis pour le cache
 
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Frontend
 
-## Contributing
+- ✅ Interface utilisateur Angular moderne
+- ✅ AnalogJS pour SSR et routing
+- ✅ TailwindCSS pour le styling
+- ✅ Communication avec l'API REST
 
-State if you are open to contributions and what your requirements are for accepting them.
+## 🛣️ Routes API principales
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+| Méthode | Route                 | Description         | Auth |
+| ------- | --------------------- | ------------------- | ---- |
+| POST    | `/api/users/register` | Inscription         | ❌   |
+| POST    | `/api/users/login`    | Connexion           | ❌   |
+| GET     | `/api/projects`       | Liste des projets   | ✅   |
+| GET     | `/api/projects/:id`   | Détails d'un projet | ✅   |
+| POST    | `/api/projects`       | Créer un projet     | ✅   |
+| PUT     | `/api/projects/:id`   | Modifier un projet  | ✅   |
+| DELETE  | `/api/projects/:id`   | Supprimer un projet | ✅   |
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## 🧪 Tests
 
-## Authors and acknowledgment
+Des exemples de requêtes HTTP sont disponibles dans `backend/client/`:
 
-Show your appreciation to those who have contributed to the project.
+- `rest.http` - Requêtes pour les projets
+- `user.http` - Requêtes pour l'authentification
 
-## License
+Utilisez l'extension **REST Client** de VS Code pour les exécuter.
 
-For open source projects, say how it is licensed.
+## 🔧 Configuration
 
-## Project status
+### Variables d'environnement Backend
 
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```env
+HOST=localhost
+PORT=5000
+DB_NAME=M2CDP
+COLLECTION=projects
+MONGO_URI=mongodb://localhost:27017
+REDIS_HOST=localhost
+REDIS_PORT=6379
+JWT_SECRET=your_secure_secret
+```
+
+### Docker Compose Services
+
+- **mongodb** - Base de données (port 27017)
+- **redis** - Cache (port 6379)
+- **backend** - API REST (port 5000)
+- **frontend** - Interface web (port 80)
+
+## 📊 Monitoring et Logs
+
+```powershell
+# Voir tous les logs
+docker-compose logs -f
+
+# Logs d'un service spécifique
+docker-compose logs -f backend
+
+# Status des services
+docker-compose ps
+
+# Statistiques de ressources
+docker stats
+```
+
+## 🐛 Dépannage
+
+### Problèmes courants
+
+**Port déjà utilisé :**
+
+```powershell
+# Modifier les ports dans docker-compose.yml
+```
+
+**Connexion MongoDB échouée :**
+
+```powershell
+docker-compose logs mongodb
+docker exec -it m2cdp-mongodb mongosh --eval "db.adminCommand('ping')"
+```
+
+**Cache Redis ne fonctionne pas :**
+
+```powershell
+docker exec -it m2cdp-redis redis-cli ping
+```
+
+Plus de solutions dans [DOCKER.md](./DOCKER.md)
+
+## 🚀 Déploiement
+
+### Production
+
+1. Changer `JWT_SECRET` dans `.env`
+2. Configurer un reverse proxy (Traefik, Nginx) pour HTTPS
+3. Mettre en place des backups automatiques
+4. Configurer le monitoring
+
+```powershell
+docker-compose up -d --build
+```
+
+### Développement (avec hot reload)
+
+```powershell
+docker-compose -f docker-compose.dev.yml up -d
+```
+
+## 📚 Documentation
+
+- [Backend README](./backend/README.md) - Documentation détaillée de l'API
+- [Frontend README](./frontend/README.md) - Documentation du frontend
+- [DOCKER.md](./DOCKER.md) - Guide Docker complet
+
+## 🛠️ Technologies utilisées
+
+### Backend
+
+- Node.js 20
+- Express 5
+- MongoDB 7 (Mongoose)
+- Redis 7
+- JWT (jsonwebtoken)
+- bcrypt
+- Swagger UI
+
+### Frontend
+
+- Angular 20
+- AnalogJS
+- TailwindCSS 4
+- Vite 7
+
+### DevOps
+
+- Docker & Docker Compose
+- Nginx
+- MongoDB
+- Redis
+
+## 👥 Contribution
+
+1. Fork le projet
+2. Créer une branche : `git checkout -b feature/ma-feature`
+3. Commit : `git commit -m 'Ajout de ma feature'`
+4. Push : `git push origin feature/ma-feature`
+5. Ouvrir une Pull Request
+
+## 📞 Support
+
+Pour toute question ou problème :
+
+- Consulter la documentation dans `/docs`
+- Vérifier les logs : `docker-compose logs`
+
+## ✨ Auteurs
+
+Projet Master 2 CDP - Université de Bordeaux
+Groupe mercredi 2 :
+
+- Bastien PREVOT
+- Guilhem BONNEFOUS
+- Mohamed Adam BADAOUI

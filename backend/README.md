@@ -142,21 +142,21 @@ Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 ### Utilisateurs
 
-| Méthode | Route | Description | Authentification |
-|---------|-------|-------------|------------------|
-| GET | `/api/users` | Récupérer tous les utilisateurs | ❌ |
-| POST | `/api/users/register` | Créer un nouvel utilisateur | ❌ |
-| POST | `/api/users/login` | Connexion utilisateur | ❌ |
+| Méthode | Route                 | Description                     | Authentification |
+| ------- | --------------------- | ------------------------------- | ---------------- |
+| GET     | `/api/users`          | Récupérer tous les utilisateurs | ❌               |
+| POST    | `/api/users/register` | Créer un nouvel utilisateur     | ❌               |
+| POST    | `/api/users/login`    | Connexion utilisateur           | ❌               |
 
 ### Projets
 
-| Méthode | Route | Description | Authentification |
-|---------|-------|-------------|------------------|
-| GET | `/api/projects` | Récupérer tous les projets | ✅ |
-| GET | `/api/projects/:id` | Récupérer un projet par ID | ✅ |
-| POST | `/api/projects` | Créer un nouveau projet | ✅ |
-| PUT | `/api/projects/:id` | Mettre à jour un projet | ✅ |
-| DELETE | `/api/projects/:id` | Supprimer un projet | ✅ |
+| Méthode | Route               | Description                | Authentification |
+| ------- | ------------------- | -------------------------- | ---------------- |
+| GET     | `/api/projects`     | Récupérer tous les projets | ✅               |
+| GET     | `/api/projects/:id` | Récupérer un projet par ID | ✅               |
+| POST    | `/api/projects`     | Créer un nouveau projet    | ✅               |
+| PUT     | `/api/projects/:id` | Mettre à jour un projet    | ✅               |
+| DELETE  | `/api/projects/:id` | Supprimer un projet        | ✅               |
 
 ## 📝 Exemples d'utilisation
 
@@ -186,17 +186,18 @@ Content-Type: application/json
 ```
 
 **Réponse :**
+
 ```json
 {
-    "success": true,
-    "data": {
-        "user": {
-            "_id": "...",
-            "name": "John Doe",
-            "email": "user@example.com"
-        },
-        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-    }
+  "success": true,
+  "data": {
+    "user": {
+      "_id": "...",
+      "name": "John Doe",
+      "email": "user@example.com"
+    },
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
 }
 ```
 
