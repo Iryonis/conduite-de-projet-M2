@@ -78,7 +78,6 @@ MONGO_URI=mongodb://localhost:27017
 ```
 
 **Variables d'environnement :**
-
 - `HOST` : Hôte du serveur (par défaut : localhost)
 - `PORT` : Port d'écoute du serveur (par défaut : 5000)
 - `DB_NAME` : Nom de la base de données MongoDB
@@ -90,13 +89,11 @@ MONGO_URI=mongodb://localhost:27017
 Assurez-vous que MongoDB est en cours d'exécution :
 
 **Windows (PowerShell) :**
-
 ```powershell
 mongod
 ```
 
 **Linux/Mac :**
-
 ```bash
 sudo systemctl start mongod
 # ou
@@ -106,13 +103,11 @@ brew services start mongodb-community
 ### 5. Lancer l'application
 
 **Mode développement** (avec rechargement automatique) :
-
 ```bash
 npm run dev
 ```
 
 **Mode production** :
-
 ```bash
 npm start
 ```
@@ -124,7 +119,6 @@ L'application sera accessible à l'adresse : **http://localhost:5000**
 La documentation interactive Swagger est disponible à l'adresse : **http://localhost:5000/docs**
 
 Elle permet de :
-
 - Visualiser toutes les routes disponibles
 - Tester les endpoints directement depuis le navigateur
 - Voir les schémas de données requis
@@ -140,7 +134,6 @@ L'API utilise **JWT (JSON Web Tokens)** pour l'authentification.
 3. **Utilisation** : Ajouter le token dans le header `Authorization` pour les requêtes protégées
 
 **Exemple de header :**
-
 ```
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
@@ -230,7 +223,6 @@ Les fichiers `.http` dans le dossier `client/` contiennent des exemples de requ�
 L'application utilise **Morgan** pour logger toutes les requêtes HTTP en mode `combined`.
 
 Les logs incluent :
-
 - Adresse IP du client
 - Méthode HTTP
 - URL de la requête
@@ -246,18 +238,15 @@ Les logs incluent :
 ## 🐛 Dépannage
 
 ### MongoDB ne se connecte pas
-
 - Vérifiez que MongoDB est démarré : `mongod`
 - Vérifiez l'URI dans le fichier `.env`
 - Vérifiez les logs de connexion dans la console
 
 ### Erreur "No token provided"
-
 - Assurez-vous d'inclure le header `Authorization` avec un token valide
 - Vérifiez que le token n'a pas expiré (durée : 1h)
 
 ### Port déjà utilisé
-
 - Changez la valeur de `PORT` dans le fichier `.env`
 - Ou arrêtez le processus utilisant le port 5000
 

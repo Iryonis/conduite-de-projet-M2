@@ -1,22 +1,76 @@
-# frontend
 
-This project was generated with [Analog](https://analogjs.org), the fullstack meta-framework for Angular.
+# 🎯 Issue Tracker – Frontend
 
-## Setup
+## 📝 Description
 
-Run `npm install` to install the application dependencies.
+Cette partie du projet correspond au **frontend Angular** de l’application *Issue Tracker*.
+Elle gère l’interface utilisateur (authentification, tableau de bord, navigation, etc.) et communique avec le backend via une API REST.
 
-## Development
+---
 
-Run `npm start` for a dev server. Navigate to `http://localhost:5173/`. The application automatically reloads if you change any of the source files.
+## ⚙️ Installation
 
-## Build
+### 1️⃣ Cloner le projet
 
-Run `npm run build` to build the client/server project. The client build artifacts are located in the `dist/analog/public` directory. The server for the API build artifacts are located in the `dist/analog/server` directory.
+```bash
+git clone https://gitlab.emi.u-bordeaux.fr/baprevot/conduite-de-projet-developpement.git
+```
 
-## Community
+### 2️⃣ Accéder au dossier du frontend
 
-- Visit and Star the [GitHub Repo](https://github.com/analogjs/analog)
-- Join the [Discord](https://chat.analogjs.org)
-- Follow us on [Twitter](https://twitter.com/analogjs)
-- Become a [Sponsor](https://github.com/sponsors/brandonroberts)
+```bash
+cd frontend
+```
+
+### 3️⃣ Installer les dépendances
+
+```bash
+npm install
+```
+
+### 4️⃣ Lancer le serveur Angular
+
+```bash
+ng serve
+```
+
+👉 L’application sera accessible sur :
+[http://localhost:4200](http://localhost:4200)
+
+---
+
+## 💡 Fonctionnalités principales
+
+* Page **Connexion** avec gestion du JWT
+* Page **Inscription** (validation + enregistrement utilisateur)
+* **Navbar responsive** avec icônes et boutons (Connexion / Créer un compte / Déconnexion)
+* **Dashboard responsive** :
+
+  * Affiche les infos utilisateur (nom, email)
+  * Section statistiques
+  * Activité récente
+  * Actions rapides (nouvelle action, voir historique, paramètres)
+* **Gestion automatique du token** (stockage, expiration, suppression au logout)
+
+---
+
+## 🛠️ Technologies
+
+* **Angular 17+**
+* **Tailwind CSS**
+* **TypeScript**
+* **JWT Authentication**
+
+---
+
+## 👥 Équipe
+
+Développé dans le cadre du module *Conduite de Projet Développement* à l’Université de Bordeaux.
+
+**Contributeurs :**
+
+* Guilhem Bonnefous
+* Adam Badaoui
+* Bastien Prévot
+
+
