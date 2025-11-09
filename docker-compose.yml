@@ -1,4 +1,19 @@
 services:
+  # Nginx Reverse Proxy
+  nginx-proxy:
+    image: nginx:alpine
+    container_name: m2cdp-nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx-reverse-proxy.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - app-network
+
   # MongoDB Database
   mongodb:
     image: mongo:7
@@ -55,8 +70,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       JWT_SECRET: ${JWT_SECRET:-your_secure_jwt_secret_change_me_in_production}
-    ports:
-      - "5000:5000"
+    # Port non exposé - accessible uniquement via le reverse proxy
     depends_on:
       mongodb:
         condition: service_healthy
@@ -74,8 +88,7 @@ services:
     image: m2cdp-frontend:prod
     container_name: m2cdp-frontend
     restart: unless-stopped
-    ports:
-      - "80:80"
+    # Port non exposé - accessible uniquement via le reverse proxy
     depends_on:
       - backend
     networks:
