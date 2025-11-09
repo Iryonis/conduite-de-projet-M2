@@ -186,7 +186,7 @@ JWT_SECRET=your_secure_secret
 - **mongodb** - Base de données (port 27017)
 - **redis** - Cache (port 6379)
 - **backend** - API REST (port 5000)
-- **frontend** - Interface web (port 80)
+- **frontend** - Interface web (port 5173)
 
 ## 📊 Monitoring et Logs
 

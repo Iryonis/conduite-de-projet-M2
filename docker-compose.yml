@@ -42,6 +42,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: m2cdp-backend:prod
     container_name: m2cdp-backend
     restart: unless-stopped
     environment:
@@ -63,9 +64,6 @@ services:
         condition: service_healthy
     networks:
       - app-network
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
     command: node server.js
 
   # Frontend Application
@@ -73,6 +71,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: m2cdp-frontend:prod
     container_name: m2cdp-frontend
     restart: unless-stopped
     ports:

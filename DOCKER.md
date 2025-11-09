@@ -9,7 +9,7 @@ L'application est composée de 4 services Docker :
 1. **MongoDB** - Base de données NoSQL (port 27017)
 2. **Redis** - Cache en mémoire (port 6379)
 3. **Backend** - API REST Node.js/Express (port 5000)
-4. **Frontend** - Application Angular/AnalogJS (port 80)
+4. **Frontend** - Application Angular/AnalogJS (port 5173)
 
 ## 🚀 Prérequis
 
@@ -192,7 +192,7 @@ Une fois démarrés, les services sont accessibles à :
 
 | Service     | URL                        | Description           |
 | ----------- | -------------------------- | --------------------- |
-| Frontend    | http://localhost           | Application web       |
+| Frontend    | http://localhost      | Application web       |
 | Backend API | http://localhost:5000      | API REST              |
 | API Docs    | http://localhost:5000/docs | Documentation Swagger |
 | MongoDB     | localhost:27017            | Base de données       |

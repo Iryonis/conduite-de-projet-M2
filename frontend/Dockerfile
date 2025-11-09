@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Installer les dépendances
-RUN npm ci
+RUN npm install
 
 # Copier le reste du code source
 COPY . .
@@ -22,7 +22,7 @@ FROM nginx:alpine
 COPY nginx.conf /etc/nginx/nginx.conf
 
 # Copier les fichiers buildés depuis le stage builder
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=builder /app/dist/issue-tracker/browser /usr/share/nginx/html
 
 # Exposer le port 80
 EXPOSE 80

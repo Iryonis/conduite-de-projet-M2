@@ -1,68 +1,50 @@
-# 🐳 Docker Commands Helper
 # Utilisation: make <command>
-# Example: make up, make down, make logs, etc.
 
-.PHONY: help up down restart logs build clean dev dev-down status shell-backend shell-frontend shell-mongo shell-redis test
+.PHONY: help dev-up dev-down dev-logs dev-restart prod-up prod-down prod-logs prod-restart logs ps clean
 
-# Afficher l'aide
+# Par défaut, afficher l'aide
+.DEFAULT_GOAL := help
+
 help:
-	@echo "==================================="
-	@echo "  M2CDP Docker Commands"
-	@echo "==================================="
+	@echo "======================================"
+	@echo "  M2CDP - Commandes Docker"
+	@echo "======================================"
 	@echo ""
-	@echo "Production:"
-	@echo "  make up          - Démarrer tous les services"
-	@echo "  make down        - Arrêter tous les services"
-	@echo "  make restart     - Redémarrer tous les services"
-	@echo "  make build       - Rebuild les images"
-	@echo "  make logs        - Voir les logs de tous les services"
+	@echo "DEVELOPPEMENT"
+	@echo "  make dev-up          Demarrer en mode dev"
+	@echo "  make dev-down        Arreter le mode dev"
+	@echo "  make dev-logs        Voir les logs dev"
+	@echo "  make dev-restart     Redemarrer en mode dev"
+	@echo "  make dev-build       Rebuild en mode dev"
 	@echo ""
-	@echo "Développement:"
-	@echo "  make dev         - Démarrer en mode développement"
-	@echo "  make dev-down    - Arrêter le mode développement"
+	@echo "PRODUCTION"
+	@echo "  make prod-up         Demarrer en mode prod"
+	@echo "  make prod-down       Arreter le mode prod"
+	@echo "  make prod-logs       Voir les logs prod"
+	@echo "  make prod-restart    Redemarrer en mode prod"
+	@echo "  make prod-build      Rebuild en mode prod"
 	@echo ""
-	@echo "Monitoring:"
-	@echo "  make status      - Status des services"
-	@echo "  make stats       - Stats CPU/RAM"
+	@echo "MONITORING"
+	@echo "  make logs            Logs en temps reel"
+	@echo "  make ps              Statut des conteneurs"
+	@echo "  make stats           Stats CPU/RAM"
 	@echo ""
-	@echo "Shell Access:"
-	@echo "  make shell-backend   - Accéder au backend"
-	@echo "  make shell-mongo     - Accéder à MongoDB"
-	@echo "  make shell-redis     - Accéder à Redis"
+	@echo "UTILITAIRES"
+	@echo "  make clean           Tout arreter et nettoyer"
+	@echo "  make shell-backend   Shell du backend"
+	@echo "  make shell-frontend  Shell du frontend"
+	@echo "  make shell-mongo     Shell MongoDB"
+	@echo "  make shell-redis     Shell Redis"
 	@echo ""
-	@echo "Maintenance:"
-	@echo "  make clean       - Nettoyer (supprimer volumes)"
-	@echo "  make prune       - Nettoyer tout Docker"
-	@echo ""
+	@echo "======================================"
 
-# Production
-up:
-	docker compose up -d
+# ==========================================
+# DEVELOPPEMENT
+# ==========================================
 
-down:
-	docker compose down
-
-restart:
-	docker compose restart
-
-build:
-	docker compose build
-
-rebuild:
-	docker compose up -d --build
-
-logs:
-	docker compose logs -f
-
-logs-backend:
-	docker compose logs -f backend
-
-logs-frontend:
-	docker compose logs -f frontend
-
-# Développement
-dev:
+dev-up:
 	docker compose -f docker-compose.dev.yml up -d
+	@echo "-> Dev demarre sur http://localhost"
 
 dev-down:
 	docker compose -f docker-compose.dev.yml down
@@ -70,14 +52,49 @@ dev-down:
 dev-logs:
 	docker compose -f docker-compose.dev.yml logs -f
 
-# Monitoring
-status:
-	docker compose ps
+dev-restart:
+	docker compose -f docker-compose.dev.yml restart
+
+dev-build:
+	docker compose -f docker-compose.dev.yml up -d --build
+
+# ==========================================
+# PRODUCTION
+# ==========================================
+
+prod-up:
+	docker compose up -d
+	@echo "-> Prod demarre sur http://localhost"
+
+prod-down:
+	docker compose down
+
+prod-logs:
+	docker compose logs -f
+
+prod-restart:
+	docker compose restart
+
+prod-build:
+	docker compose up -d --build
+
+# ==========================================
+# MONITORING
+# ==========================================
+
+logs:
+	docker compose logs -f
+
+ps:
+	docker ps
 
 stats:
 	docker stats
 
-# Shell access
+# ==========================================
+# UTILITAIRES
+# ==========================================
+
 shell-backend:
 	docker exec -it m2cdp-backend sh
 
@@ -90,19 +107,10 @@ shell-mongo:
 shell-redis:
 	docker exec -it m2cdp-redis redis-cli
 
-# Maintenance
+# ==========================================
+# NETTOYAGE
+# ==========================================
+
 clean:
 	docker compose down -v
-
-clean-all:
-	docker compose down -v --rmi all
-
-prune:
-	docker system prune -af --volumes
-
-# Backup
-backup-mongo:
-	docker exec m2cdp-mongodb mongodump --out=/data/backup
-
-backup-redis:
-	docker exec m2cdp-redis redis-cli SAVE
+	docker compose -f docker-compose.dev.yml down -v
