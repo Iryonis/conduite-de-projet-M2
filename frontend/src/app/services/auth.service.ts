@@ -64,11 +64,7 @@ export class AuthService {
   /** Récupère le message d'erreur lisible */
   private extractError(err: unknown, fallback = 'Une erreur est survenue.'): string {
     const e = err as HttpErrorResponse;
-    return (
-      (e?.error && (e.error.message || e.error.error)) ||
-      e?.message ||
-      fallback
-    );
+    return (e?.error && (e.error.message || e.error.error)) || e?.message || fallback;
   }
 
   /** Utilisateur courant (synchrone) */
@@ -89,17 +85,17 @@ export class AuthService {
   async login(email: string, password: string): Promise<User> {
     try {
       const res = await firstValueFrom(
-        this.http.post<LoginResponse>(`${this.api}/users/login`, { email, password })
+        this.http.post<LoginResponse>(`${this.api}/users/login`, { email, password }),
       );
-      
+
       if (res.success && res.data?.token && res.data?.user) {
         this.setSession(res.data.user, res.data.token);
         return res.data.user;
       }
-      
-      throw new Error(res.message || "Échec de la connexion.");
+
+      throw new Error(res.message || 'Échec de la connexion.');
     } catch (err) {
-      throw new Error(this.extractError(err, "Échec de la connexion."));
+      throw new Error(this.extractError(err, 'Échec de la connexion.'));
     }
   }
 
@@ -111,23 +107,27 @@ export class AuthService {
           name,
           email,
           password,
-        })
+        }),
       );
-      
+
       if (!res.success || !res.data?.user) {
         throw new Error(res.message || "Échec de l'inscription.");
       }
-      
+
       // Si le backend renvoie déjà un token -> connecter directement
       if (res.data.token) {
         this.setSession(res.data.user, res.data.token);
         return res.data.user;
       }
-      
+
       // Sinon, ne pas tenter de login (évite l'erreur 401)
       return res.data.user;
     } catch (err) {
-      throw new Error(this.extractError(err, "Échec de l'inscription."));
+      if (err instanceof HttpErrorResponse) {
+        throw err;
+      }
+      // fallback si autre type d'erreur
+      throw err;
     }
   }
 

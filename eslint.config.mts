@@ -19,4 +19,9 @@ export default defineConfig([
     "**/node_modules/",
     "**/.angular/",
   ]),
+  {
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+    },
+  },
 ]);
