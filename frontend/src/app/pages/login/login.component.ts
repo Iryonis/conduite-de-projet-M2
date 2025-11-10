@@ -21,13 +21,14 @@ import { FormsModule } from '@angular/forms';
             stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
+            aria-hidden="true"
           >
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
             <polyline points="10 17 15 12 10 7" />
             <line x1="15" y1="12" x2="3" y2="12" />
           </svg>
         </div>
-        <h1 class="text-3xl font-bold text-gray-900 text-center mb-8">Connexion</h1>
+        <h1 class="text-3xl font-bold text-gray-900 text-center mb-8">Se connecter</h1>
 
         <form (ngSubmit)="submit(form)" #form="ngForm" class="space-y-6" novalidate>
           <div>

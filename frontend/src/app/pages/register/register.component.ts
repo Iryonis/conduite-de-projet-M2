@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth.service';
   selector: 'app-register',
   imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <div class="min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="min-h-screen flex items-center justify-center px-4 py-12 -translate-y-20">
       <div class="card w-full max-w-md">
         <div class="flex items-center justify-center mb-8">
           <svg
