@@ -26,5 +26,8 @@
       "npx --no-install prettier --write",
       "npx --no-install eslint --fix"
     ]
+  },
+  "dependencies": {
+    "@angular/forms": "^20.3.10"
   }
 }

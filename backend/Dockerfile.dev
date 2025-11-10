@@ -1,0 +1,22 @@
+# Backend Development Dockerfile with hot reload
+FROM node:20-alpine
+
+# Installer nodemon globalement pour le hot reload
+RUN npm install -g nodemon
+
+WORKDIR /app
+
+# Copier les fichiers package.json
+COPY package*.json ./
+
+# Installer toutes les dépendances (dev incluses)
+RUN npm install
+
+# Copier le reste du code (sera monté en volume)
+COPY . .
+
+EXPOSE 5000
+
+ENV NODE_ENV=development
+
+CMD ["npm", "run", "dev"]
