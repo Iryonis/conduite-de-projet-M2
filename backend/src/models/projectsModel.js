@@ -1,10 +1,11 @@
-import { Schema, model } from 'mongoose';
-import { describe } from 'node:test';
+import { Schema, model } from "mongoose";
+import { randomUUID } from "crypto";
 
 // Setup schema
 const projectSchema = new Schema({
-    name: { type: String },
-    describe:  { type: String }
+  id: { type: String, unique: true, default: () => randomUUID() },
+  name: { type: String, required: true },
+  describe: { type: String, required: true },
 });
 
-export default model('Project', projectSchema);
+export default model("Project", projectSchema);
