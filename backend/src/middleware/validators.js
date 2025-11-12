@@ -85,11 +85,32 @@ export const validateAddProject = [
     .isLength({ min: 2, max: 100 })
     .withMessage("Le nom doit contenir entre 2 et 100 caractères"),
 
-  body("describe")
-    .optional()
+  body("description")
     .trim()
-    .isLength({ max: 500 })
-    .withMessage("La description ne doit pas dépasser 500 caractères"),
+    .notEmpty()
+    .withMessage("La description est requise")
+    .isLength({ max: 1000 })
+    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+
+  body("status")
+    .optional()
+    .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
+    .withMessage("Statut invalide"),
+
+  body("visibility")
+    .optional()
+    .isIn(["public", "private"])
+    .withMessage("Visibilité invalide"),
+
+  body("tags")
+    .optional()
+    .isArray()
+    .withMessage("Les tags doivent être un tableau"),
+
+  body("color")
+    .optional()
+    .matches(/^#[0-9A-Fa-f]{6}$/)
+    .withMessage("Couleur invalide (format hex requis: #RRGGBB)"),
 
   handleValidationErrors,
 ];
@@ -107,11 +128,31 @@ export const validateUpdateProject = [
     .isLength({ min: 2, max: 100 })
     .withMessage("Le nom doit contenir entre 2 et 100 caractères"),
 
-  body("describe")
+  body("description")
     .optional()
     .trim()
-    .isLength({ max: 500 })
-    .withMessage("La description ne doit pas dépasser 500 caractères"),
+    .isLength({ max: 1000 })
+    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+
+  body("status")
+    .optional()
+    .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
+    .withMessage("Statut invalide"),
+
+  body("visibility")
+    .optional()
+    .isIn(["public", "private"])
+    .withMessage("Visibilité invalide"),
+
+  body("tags")
+    .optional()
+    .isArray()
+    .withMessage("Les tags doivent être un tableau"),
+
+  body("color")
+    .optional()
+    .matches(/^#[0-9A-Fa-f]{6}$/)
+    .withMessage("Couleur invalide (format hex requis: #RRGGBB)"),
 
   handleValidationErrors,
 ];

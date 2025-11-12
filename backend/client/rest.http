@@ -19,7 +19,11 @@ Content-Type: application/json
 
 {
     "name": "Projet Test",
-    "describe": "description"
+    "description": "Une description détaillée du projet",
+    "status": "active",
+    "visibility": "private",
+    "tags": ["backend", "urgent"],
+    "color": "#3b82f6"
 }
 
 ### updateProject
@@ -29,9 +33,39 @@ Content-Type: application/json
 
 {
     "name": "Projet Test Modifié",
-    "describe": "description modifiée"
+    "description": "description modifiée",
+    "status": "in_progress",
+    "tags": ["backend", "high-priority"],
+    "color": "#ef4444"
 }
 
 ### removeProject
 DELETE http://localhost:5000/api/projects/690371d3c53969810c4394a5
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### ========================================
+### GESTION DES MEMBRES
+### ========================================
+
+### addMember - Ajouter un membre au projet
+POST http://localhost:5000/api/projects/690371cec53969810c4394a1/members
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "userId": "690909f71348ef59e8d7c198b",
+    "role": "member"
+}
+
+### removeMember - Retirer un membre du projet
+DELETE http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### updateMemberRole - Changer le rôle d'un membre
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "role": "admin"
+}
