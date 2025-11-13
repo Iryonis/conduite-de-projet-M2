@@ -1,10 +1,8 @@
 import { Schema, model } from "mongoose";
 import bcrypt from "bcrypt";
-import { randomUUID } from "crypto";
 
 // Setup schema
 const userSchema = new Schema({
-  id: { type: String, unique: true, default: () => randomUUID() },
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
