@@ -11,14 +11,15 @@ import { Project } from '../../services/project.service';
   template: `
     <div
       role="button"
+      (click)="handleProjectClick()"
       class="min-h-50 border-2 border border-gray-300 rounded-lg p-6 flex flex-col  hover:border-gray-400 cursor-pointer"
     >
       <div class="flex justify-between items-center">
         <h4 class="text-lg underline">{{ project?.name }}</h4>
         @if (this.project?.owner?._id === this.auth.currentUser?._id) {
-          <h4 class="text-md font-bold text-blue-600">Owner</h4>
+          <h4 class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">Propriétaire</h4>
         } @else {
-          <h4 class="text-md font-bold text-green-600">Member</h4>
+          <h4 class="px-2 py-1 bg-green-100 text-green-800 text-sm rounded-full">Membre</h4>
         }
       </div>
       <h5
@@ -34,12 +35,6 @@ import { Project } from '../../services/project.service';
         >
           {{ isExpanded ? 'Voir moins' : 'Voir plus' }}
         </button>
-
-        <!-- <button
-          class="btn btn-ghost justify-center text-red-500 border-2 border-red-500 hover:bg-red-500 hover:text-white cursor-pointer active:scale-95"
-        >
-          Supprimer
-        </button> -->
       </div>
     </div>
   `,
@@ -54,6 +49,13 @@ export class ProjectCardComponent {
   handleLogout() {
     this.auth.logout();
     this.router.navigate(['/login']);
+  }
+
+  handleProjectClick() {
+    if (this.project?._id || this.project?.id) {
+      const projectId = this.project._id || this.project.id;
+      this.router.navigate(['/project', projectId]);
+    }
   }
 
   toggleDescription() {

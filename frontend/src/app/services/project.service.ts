@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, throwError, lastValueFrom } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
 import { UserService } from './user.service';
 
@@ -8,17 +8,23 @@ export interface Project {
   _id?: string;
   id?: string;
   name: string;
-  owner?: Owner;
+  owner?: User;
   description?: string;
-  members?: string[];
+  members?: Member[];
   createdAt?: string;
   updatedAt?: string;
 }
 
-interface Owner {
+interface User {
   _id?: string;
   name?: string;
   email?: string;
+}
+
+interface Member {
+  _id?: string;
+  user?: User;
+  joinedAt?: string;
 }
 
 export interface ProjectsResponse {
@@ -72,6 +78,27 @@ export class ProjectService {
       throw new Error(message);
     } finally {
       this.loading$.next(false);
+    }
+  }
+
+  /**
+   * Get a project by its ID.
+   * @param id - The id of the project to retrieve
+   * @returns The Project
+   */
+  async getProjectById(id: string): Promise<Project> {
+    try {
+      const res = await lastValueFrom(this.http.get<ProjectResponse>(`${this.api}/projects/${id}`));
+
+      if (res?.success && res.data) {
+        return res.data;
+      }
+      throw new Error(res?.message ?? 'Projet non trouvé');
+    } catch (err: any) {
+      let message = 'Erreur lors de la récupération du projet.';
+      if (err?.error?.message) message = err.error.message;
+      else if (err?.message) message = err.message;
+      throw new Error(message);
     }
   }
 
@@ -161,6 +188,40 @@ export class ProjectService {
       this.projects$.next(current.filter((p) => p._id !== id && p.id !== id));
     } catch (err: any) {
       let message = 'Erreur lors de la suppression du projet.';
+      if (err?.error?.message) message = err.error.message;
+      throw new Error(message);
+    }
+  }
+
+  /**
+   * Add a member to a project.
+   * @param projectId - The ID of the project
+   * @param userId - The ID of the user to add as member
+   */
+  async addMember(projectId: string, userId: string): Promise<void> {
+    try {
+      await lastValueFrom(
+        this.http.post(`${this.api}/projects/${projectId}/members`, {
+          userId: userId,
+        }),
+      );
+    } catch (err: any) {
+      let message = "Erreur lors de l'ajout du membre.";
+      if (err?.error?.message) message = err.error.message;
+      throw new Error(message);
+    }
+  }
+
+  /**
+   * Remove a member from a project.
+   * @param projectId - The ID of the project
+   * @param userId - The ID of the user to remove as member
+   */
+  async removeMember(projectId: string, userId: string): Promise<void> {
+    try {
+      await lastValueFrom(this.http.delete(`${this.api}/projects/${projectId}/members/${userId}`));
+    } catch (err: any) {
+      let message = 'Erreur lors de la suppression du membre.';
       if (err?.error?.message) message = err.error.message;
       throw new Error(message);
     }

@@ -59,7 +59,7 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
 
               <div class="sm:shrink-0">
                 <button
-                  (click)="test()"
+                  (click)="handleLogout()"
                   class="btn btn-ghost w-full sm:w-auto flex items-center justify-center gap-2 cursor-pointer"
                   aria-label="Se déconnecter"
                 >
@@ -103,8 +103,8 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
                 <app-project-card [project]="p"></app-project-card>
               }
               <div class="flex justify-center items-center">
-                <a
-                  routerLink="/create-project"
+                <button
+                  (click)="createProject()"
                   class="group btn btn-ghost justify-center border-2 border-gray-300 my-10 hover:border-gray-400 cursor-pointer active:scale-95"
                 >
                   <svg
@@ -123,7 +123,7 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
                   </svg>
 
                   Créer nouveau projet
-                </a>
+                </button>
               </div>
             </div>
           </div>
@@ -162,14 +162,12 @@ export class DashboardComponent {
     console.log('Projects in dashboard:', this.projects);
   }
 
+  createProject() {
+    this.router.navigate(['/project-parameter', 'new']);
+  }
+
   handleLogout() {
     this.auth.logout();
     this.router.navigate(['/login']);
-  }
-
-  test() {
-    this.projectService.fetchUserProjects().then((projects) => {
-      console.log('Projects fetched in dashboard:', projects);
-    });
   }
 }
