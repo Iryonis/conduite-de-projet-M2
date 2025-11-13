@@ -3,6 +3,8 @@ import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
 export interface User {
+  _id?: string;
+  id?: string;
   name: string;
   email: string;
 }
@@ -37,7 +39,7 @@ export class AuthService {
   private _token$ = new BehaviorSubject<string | null>(this.readToken());
   token$ = this._token$.asObservable();
 
-  constructor(private http: HttpClient) {}
+  constructor(private _http: HttpClient) {}
 
   private readUser(): User | null {
     try {
@@ -86,7 +88,7 @@ export class AuthService {
   async login(email: string, password: string): Promise<User> {
     try {
       const res = await firstValueFrom(
-        this.http.post<LoginResponse>(`${this.api}/users/login`, { email, password }),
+        this._http.post<LoginResponse>(`${this.api}/users/login`, { email, password }),
       );
 
       if (res.success && res.data?.token && res.data?.user) {
@@ -103,7 +105,7 @@ export class AuthService {
   async register(name: string, email: string, password: string): Promise<User> {
     try {
       const res = await firstValueFrom(
-        this.http.post<RegisterResponse>(`${this.api}/users/register`, {
+        this._http.post<RegisterResponse>(`${this.api}/users/register`, {
           name,
           email,
           password,

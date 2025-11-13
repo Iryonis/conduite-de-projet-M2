@@ -2,15 +2,23 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
+import { UserService } from './user.service';
 
 export interface Project {
   _id?: string;
   id?: string;
   name: string;
+  owner?: Owner;
   description?: string;
   members?: string[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+interface Owner {
+  _id?: string;
+  name?: string;
+  email?: string;
 }
 
 export interface ProjectsResponse {
@@ -28,6 +36,7 @@ export interface ProjectResponse {
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
   private http = inject(HttpClient);
+  private userService = inject(UserService);
   private api = (import.meta as any).env?.VITE_API_URL ?? '/api';
 
   private projects$ = new BehaviorSubject<Project[]>([]);
@@ -66,19 +75,60 @@ export class ProjectService {
     }
   }
 
-  async createProject(name: string, description: string, members: string[]): Promise<Project> {
-    const body = { name, description, members };
+  /**
+   * A function to create a new project and add members by their emails.
+   * @param name - The name of the project
+   * @param description - The description of the project (optional)
+   * @param memberEmails - Array of member emails to add to the project
+   * @returns - The created Project
+   */
+  async createProject(name: string, description: string, memberEmails: string[]): Promise<Project> {
     try {
-      const res = await this.http.post<ProjectResponse>(`${this.api}/projects`, body).toPromise();
+      // 1. Create the project first
+      const projectBody = { name, description };
+      const projectRes = await this.http
+        .post<ProjectResponse>(`${this.api}/projects`, projectBody)
+        .toPromise();
 
-      if (res?.success && res.data) {
-        const current = this.projects$.value;
-        this.projects$.next([...current, res.data]);
-        return res.data;
+      if (!projectRes?.success || !projectRes.data) {
+        throw new Error(projectRes?.message ?? 'Erreur création projet');
       }
-      throw new Error(res?.message ?? 'Erreur création projet');
+
+      const createdProject = projectRes.data;
+      const projectId = createdProject._id || createdProject.id;
+
+      // 2. Convert emails to user IDs and add members
+      if (memberEmails.length > 0 && projectId) {
+        // Fetch all users to map email -> ID
+        const allUsers = await this.userService.getAllUsers();
+        const emailToIdMap = new Map(allUsers.map((user) => [user.email, user._id || user.id]));
+
+        for (const email of memberEmails) {
+          const userId = emailToIdMap.get(email);
+          if (!userId) {
+            console.warn(`User with email ${email} not found`);
+            continue;
+          }
+
+          try {
+            await this.http
+              .post(`${this.api}/projects/${projectId}/members`, {
+                userId: userId,
+              })
+              .toPromise();
+          } catch (memberErr: any) {
+            console.warn(`Error adding member ${email}:`, memberErr);
+          }
+        }
+      }
+
+      // 3. Update the local list of projects
+      const current = this.projects$.value;
+      this.projects$.next([...current, createdProject]);
+
+      return createdProject;
     } catch (err: any) {
-      let message = 'Erreur lors de la création du projet.';
+      let message = 'Error creating project.';
       if (err?.error?.message) message = err.error.message;
       else if (err?.message) message = err.message;
       throw new Error(message);

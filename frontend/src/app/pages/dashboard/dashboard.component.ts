@@ -98,10 +98,33 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
         } @else {
           <div class="mt-6 sm:mt-8 card">
             <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">Vos projets</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3 sm:gap-4">
-              @for (p of projects; track p.id) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              @for (p of projects; track p._id) {
                 <app-project-card [project]="p"></app-project-card>
               }
+              <div class="flex justify-center items-center">
+                <a
+                  routerLink="/create-project"
+                  class="group btn btn-ghost justify-center border-2 border-gray-300 my-10 hover:border-gray-400 cursor-pointer active:scale-95"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.5"
+                    stroke="currentColor"
+                    class="size-6 mr-2 group-hover:rotate-90 transition-transform duration-200"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 4.5v15m7.5-7.5h-15"
+                    />
+                  </svg>
+
+                  Créer nouveau projet
+                </a>
+              </div>
             </div>
           </div>
         }
@@ -136,7 +159,7 @@ export class DashboardComponent {
 
   async ngOnInit() {
     this.projects = await this.projectService.fetchUserProjects();
-    console.log('Projects in dashboard:', this.projects, this.projects.length);
+    console.log('Projects in dashboard:', this.projects);
   }
 
   handleLogout() {
