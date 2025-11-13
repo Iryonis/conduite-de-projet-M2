@@ -7,7 +7,6 @@ import {
   removeProject,
   addMember,
   removeMember,
-  updateMemberRole,
 } from "../controllers/projectsController.js";
 import {
   getAllUsers,
@@ -54,7 +53,6 @@ router.route("/projects").get(async (req, res) => {
     const userId = req.user.id; // ID de l'utilisateur depuis le token
     const filters = {
       status: req.query.status,
-      visibility: req.query.visibility,
       tags: req.query.tags ? req.query.tags.split(",") : undefined,
     };
     let responses = await getAllProjects(userId, filters);
@@ -219,7 +217,7 @@ router.route("/projects/:id/members").post(async (req, res) => {
   }
   await requireAuth(req, res, async () => {
     const projectId = req.params.id;
-    const { userId, role } = req.body;
+    const { userId } = req.body;
 
     if (!userId) {
       return res
@@ -227,7 +225,7 @@ router.route("/projects/:id/members").post(async (req, res) => {
         .json({ success: false, message: "userId is required" });
     }
 
-    let responses = await addMember(projectId, userId, role);
+    let responses = await addMember(projectId, userId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
@@ -249,34 +247,6 @@ router.route("/projects/:id/members/:userId").delete(async (req, res) => {
     const userId = req.params.userId;
 
     let responses = await removeMember(projectId, userId);
-    if (responses.success) {
-      res.status(200).json(responses);
-    } else {
-      res.status(400).json(responses);
-    }
-  });
-});
-
-// Update member role
-router.route("/projects/:id/members/:userId").patch(async (req, res) => {
-  let token = req.headers["authorization"];
-  if (!token) {
-    return res
-      .status(401)
-      .json({ success: false, message: "No token provided" });
-  }
-  await requireAuth(req, res, async () => {
-    const projectId = req.params.id;
-    const userId = req.params.userId;
-    const { role } = req.body;
-
-    if (!role) {
-      return res
-        .status(400)
-        .json({ success: false, message: "role is required" });
-    }
-
-    let responses = await updateMemberRole(projectId, userId, role);
     if (responses.success) {
       res.status(200).json(responses);
     } else {

@@ -97,20 +97,10 @@ export const validateAddProject = [
     .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
     .withMessage("Statut invalide"),
 
-  body("visibility")
-    .optional()
-    .isIn(["public", "private"])
-    .withMessage("Visibilité invalide"),
-
   body("tags")
     .optional()
     .isArray()
     .withMessage("Les tags doivent être un tableau"),
-
-  body("color")
-    .optional()
-    .matches(/^#[0-9A-Fa-f]{6}$/)
-    .withMessage("Couleur invalide (format hex requis: #RRGGBB)"),
 
   handleValidationErrors,
 ];
@@ -139,20 +129,10 @@ export const validateUpdateProject = [
     .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
     .withMessage("Statut invalide"),
 
-  body("visibility")
-    .optional()
-    .isIn(["public", "private"])
-    .withMessage("Visibilité invalide"),
-
   body("tags")
     .optional()
     .isArray()
     .withMessage("Les tags doivent être un tableau"),
-
-  body("color")
-    .optional()
-    .matches(/^#[0-9A-Fa-f]{6}$/)
-    .withMessage("Couleur invalide (format hex requis: #RRGGBB)"),
 
   handleValidationErrors,
 ];

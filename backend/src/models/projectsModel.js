@@ -14,29 +14,18 @@ const projectSchema = new Schema(
       enum: ["active", "archived", "in_progress", "completed", "on_hold"],
       default: "active",
     },
-    visibility: {
-      type: String,
-      enum: ["public", "private"],
-      default: "private",
-    },
 
     // Relations
     owner: { type: Schema.Types.ObjectId, ref: "User", required: true },
     members: [
       {
         user: { type: Schema.Types.ObjectId, ref: "User" },
-        role: {
-          type: String,
-          enum: ["owner", "admin", "member", "viewer"],
-          default: "member",
-        },
         joinedAt: { type: Date, default: Date.now },
       },
     ],
 
     // Métadonnées
     tags: [{ type: String, trim: true }],
-    color: { type: String, default: "#3b82f6" }, // Couleur pour l'UI
 
     // Statistiques et compteurs
     stats: {
