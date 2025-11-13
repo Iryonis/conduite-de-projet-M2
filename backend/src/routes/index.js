@@ -10,6 +10,7 @@ import {
 } from "../controllers/projectsController.js";
 import {
   getAllUsers,
+  getUserById,
   registerUser,
   loginUser,
 } from "../controllers/authController.js";
@@ -272,6 +273,32 @@ router.route("/projects/:id/members/:userId").delete(async (req, res) => {
  */
 router.route("/users").get(async function (req, res) {
   let responses = await getAllUsers();
+  if (responses.success) {
+    res.status(200).json(responses);
+  } else {
+    res.status(404).json(responses);
+  }
+});
+
+/**
+ * @openapi
+ * /users/{id}:
+ *   get:
+ *     description: Get user by ID
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the user to retrieve
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns the user with the specified ID
+ */
+router.route("/users/:id").get(async function (req, res) {
+  let id = req.params.id;
+  let responses = await getUserById(id);
   if (responses.success) {
     res.status(200).json(responses);
   } else {
