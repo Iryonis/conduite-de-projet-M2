@@ -116,6 +116,7 @@ export class LoginComponent {
     this.loading = true;
     try {
       await this.auth.login(this.email, this.password);
+      await new Promise((resolve) => setTimeout(resolve, 50));
       this.router.navigateByUrl('/');
     } catch (err: any) {
       // 401 = mauvais identifiants

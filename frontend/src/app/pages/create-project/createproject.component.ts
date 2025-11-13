@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../services/auth.service';
+import { ProjectService } from '../../services/project.service';
 
 interface User {
   _id?: string;
@@ -140,6 +141,7 @@ interface User {
 export class CreateProjectComponent {
   private http = inject(HttpClient);
   auth = inject(AuthService);
+  projectService = inject(ProjectService);
   private router = inject(Router);
 
   name = '';
@@ -205,7 +207,7 @@ export class CreateProjectComponent {
       members: this.selectedUsers.map((u) => u.email), // adapter selon backend (ids ou emails)
     };
     try {
-      await this.http.post('/api/projects', body).toPromise();
+      await this.projectService.createProject(body.name, body.description, body.members);
       await this.router.navigateByUrl('/dashboard');
     } catch (err: any) {
       console.error('create project error', err);

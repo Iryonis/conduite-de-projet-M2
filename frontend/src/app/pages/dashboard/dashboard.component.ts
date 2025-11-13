@@ -1,12 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { ProjectService } from '../../services/project.service';
 import { CommonModule } from '@angular/common';
+import { ProjectCardComponent } from '../../components/project_card/project_card.component';
 
 @Component({
   standalone: true,
   selector: 'app-dashboard',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ProjectCardComponent],
   template: `
     <div class="min-h-screen bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -57,7 +59,7 @@ import { CommonModule } from '@angular/common';
 
               <div class="sm:shrink-0">
                 <button
-                  (click)="handleLogout()"
+                  (click)="test()"
                   class="btn btn-ghost w-full sm:w-auto flex items-center justify-center gap-2 cursor-pointer"
                   aria-label="Se déconnecter"
                 >
@@ -81,7 +83,7 @@ import { CommonModule } from '@angular/common';
           </div>
         </div>
 
-        @if (!auth) {
+        @if (projects.length === 0) {
           <div class="mt-6 sm:mt-8 card">
             <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">Vos projets</h3>
             <div class="flex justify-center items-center">
@@ -97,34 +99,9 @@ import { CommonModule } from '@angular/common';
           <div class="mt-6 sm:mt-8 card">
             <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">Vos projets</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3 sm:gap-4">
-              <div
-                role="button"
-                class="min-h-50 border-2 border border-gray-300 rounded-lg p-6 flex flex-col justify-center items-center hover:border-gray-400 cursor-pointer"
-              >
-                <h4 class="text-lg underline self-start">Project name</h4>
-                <h5 class="my-4 text-justify text-gray-700">
-                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum et nunc ac
-                  ligula sollicitudin euismod ullamcorper id magna. Nulla non nibh id turpis
-                  vehicula laoreet vitae at libero. Vestibulum justo ante, commodo in tincidunt vel,
-                  malesuada eget tellus. Orci varius natoque penatibus et magnis dis parturient
-                  montes, nascetur ridiculus mus. Maecenas volutpat vehicula augue ac commodo.
-                  Aenean ipsum felis, placerat vel aliquam at, varius fermentum quam. Morbi
-                  consectetur lectus in mi sollicitudin semper.
-                </h5>
-                <div class="flex gap-8">
-                  <button
-                    class="btn btn-ghost justify-center border-2 border-gray-300 hover:border-gray-400 cursor-pointer active:scale-95"
-                  >
-                    Modifier
-                  </button>
-
-                  <button
-                    class="btn btn-ghost justify-center text-red-500 border-2 border-red-500 hover:bg-red-500 hover:text-white cursor-pointer active:scale-95"
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              </div>
+              @for (p of projects; track p.id) {
+                <app-project-card [project]="p"></app-project-card>
+              }
             </div>
           </div>
         }
@@ -153,10 +130,23 @@ import { CommonModule } from '@angular/common';
 })
 export class DashboardComponent {
   auth = inject(AuthService);
+  projectService = inject(ProjectService);
   private router = inject(Router);
+  projects: any[] = [];
+
+  async ngOnInit() {
+    this.projects = await this.projectService.fetchUserProjects();
+    console.log('Projects in dashboard:', this.projects, this.projects.length);
+  }
 
   handleLogout() {
     this.auth.logout();
     this.router.navigate(['/login']);
+  }
+
+  test() {
+    this.projectService.fetchUserProjects().then((projects) => {
+      console.log('Projects fetched in dashboard:', projects);
+    });
   }
 }

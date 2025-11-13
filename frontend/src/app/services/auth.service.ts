@@ -20,7 +20,7 @@ interface RegisterResponse {
   success: boolean;
   data?: {
     user: User;
-    token?: string; // optionnel selon ton backend
+    token?: string;
   };
   message?: string;
 }
@@ -29,14 +29,16 @@ interface RegisterResponse {
 export class AuthService {
   private storageUserKey = 'user';
   private storageTokenKey = 'token';
-  private api = '/api'; // ou 'http://localhost:5000/api' si pas de proxy.conf.json
+  private api = '/api';
 
   private _user$ = new BehaviorSubject<User | null>(this.readUser());
   user$ = this._user$.asObservable();
 
+  private _token$ = new BehaviorSubject<string | null>(this.readToken());
+  token$ = this._token$.asObservable();
+
   constructor(private http: HttpClient) {}
 
-  /** Lecture locale sécurisée */
   private readUser(): User | null {
     try {
       const raw = localStorage.getItem(this.storageUserKey);
@@ -46,34 +48,7 @@ export class AuthService {
     }
   }
 
-  /** Écrit / efface la session */
-  private setSession(user: User | null, token: string | null) {
-    try {
-      if (user && token) {
-        localStorage.setItem(this.storageUserKey, JSON.stringify(user));
-        localStorage.setItem(this.storageTokenKey, token);
-      } else {
-        localStorage.removeItem(this.storageUserKey);
-        localStorage.removeItem(this.storageTokenKey);
-      }
-    } finally {
-      this._user$.next(user);
-    }
-  }
-
-  /** Récupère le message d'erreur lisible */
-  private extractError(err: unknown, fallback = 'Une erreur est survenue.'): string {
-    const e = err as HttpErrorResponse;
-    return (e?.error && (e.error.message || e.error.error)) || e?.message || fallback;
-  }
-
-  /** Utilisateur courant (synchrone) */
-  get currentUser(): User | null {
-    return this._user$.value;
-  }
-
-  /** JWT pour l'interceptor */
-  get token(): string | null {
+  private readToken(): string | null {
     try {
       return localStorage.getItem(this.storageTokenKey);
     } catch {
@@ -81,7 +56,33 @@ export class AuthService {
     }
   }
 
-  /** LOGIN — via backend */
+  private setSession(user: User | null, token: string | null) {
+    if (user && token) {
+      localStorage.setItem(this.storageUserKey, JSON.stringify(user));
+      localStorage.setItem(this.storageTokenKey, token);
+      this._user$.next(user);
+      this._token$.next(token);
+    } else {
+      localStorage.removeItem(this.storageUserKey);
+      localStorage.removeItem(this.storageTokenKey);
+      this._user$.next(null);
+      this._token$.next(null);
+    }
+  }
+
+  private extractError(err: unknown, fallback = 'Une erreur est survenue.'): string {
+    const e = err as HttpErrorResponse;
+    return (e?.error && (e.error.message || e.error.error)) || e?.message || fallback;
+  }
+
+  get currentUser(): User | null {
+    return this._user$.value;
+  }
+
+  get token(): string | null {
+    return this._token$.value;
+  }
+
   async login(email: string, password: string): Promise<User> {
     try {
       const res = await firstValueFrom(
@@ -99,7 +100,6 @@ export class AuthService {
     }
   }
 
-  /** REGISTER — ne tente PAS de login si pas de token */
   async register(name: string, email: string, password: string): Promise<User> {
     try {
       const res = await firstValueFrom(
@@ -114,24 +114,19 @@ export class AuthService {
         throw new Error(res.message || "Échec de l'inscription.");
       }
 
-      // Si le backend renvoie déjà un token -> connecter directement
       if (res.data.token) {
         this.setSession(res.data.user, res.data.token);
-        return res.data.user;
       }
 
-      // Sinon, ne pas tenter de login (évite l'erreur 401)
       return res.data.user;
     } catch (err) {
       if (err instanceof HttpErrorResponse) {
         throw err;
       }
-      // fallback si autre type d'erreur
       throw err;
     }
   }
 
-  /** Déconnexion complète */
   logout() {
     this.setSession(null, null);
   }
