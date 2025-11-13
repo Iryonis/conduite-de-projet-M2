@@ -50,7 +50,7 @@ router.route("/projects").get(async (req, res) => {
       .json({ success: false, message: "No token provided" });
   }
   await requireAuth(req, res, async () => {
-    const userId = req.user.id; // ID de l'utilisateur depuis le token
+    const userId = req.user.id;
     const filters = {
       status: req.query.status,
       tags: req.query.tags ? req.query.tags.split(",") : undefined,
@@ -119,7 +119,7 @@ router.route("/projects").post(validateAddProject, async (req, res) => {
       .json({ success: false, message: "No token provided" });
   }
   await requireAuth(req, res, async () => {
-    const ownerId = req.user.id; // ID de l'utilisateur depuis le token
+    const ownerId = req.user.id;
     let body = req.body;
     let responses = await addProject(body, ownerId);
     if (responses.success) {
@@ -157,8 +157,9 @@ router.route("/projects/:id").put(validateUpdateProject, async (req, res) => {
   }
   await requireAuth(req, res, async () => {
     let id = req.params.id;
-    let updateData = req.body; // Tout le body comme updateData
-    let responses = await updateProject(id, updateData);
+    const userId = req.user.id;
+    let updateData = req.body;
+    let responses = await updateProject(id, updateData, userId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
@@ -194,7 +195,8 @@ router.route("/projects/:id").delete(validateProjectId, async (req, res) => {
   }
   await requireAuth(req, res, async () => {
     let id = req.params.id;
-    let responses = await removeProject(id);
+    const userId = req.user.id;
+    let responses = await removeProject(id, userId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
@@ -217,6 +219,7 @@ router.route("/projects/:id/members").post(async (req, res) => {
   }
   await requireAuth(req, res, async () => {
     const projectId = req.params.id;
+    const requesterId = req.user.id;
     const { userId } = req.body;
 
     if (!userId) {
@@ -225,7 +228,7 @@ router.route("/projects/:id/members").post(async (req, res) => {
         .json({ success: false, message: "userId is required" });
     }
 
-    let responses = await addMember(projectId, userId);
+    let responses = await addMember(projectId, userId, requesterId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
@@ -244,9 +247,10 @@ router.route("/projects/:id/members/:userId").delete(async (req, res) => {
   }
   await requireAuth(req, res, async () => {
     const projectId = req.params.id;
+    const requesterId = req.user.id;
     const userId = req.params.userId;
 
-    let responses = await removeMember(projectId, userId);
+    let responses = await removeMember(projectId, userId, requesterId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
