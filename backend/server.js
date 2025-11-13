@@ -8,6 +8,8 @@ import morgan from "morgan";
 
 import connectDb from "./src/config/db.js";
 import routes from "./src/routes/index.js";
+import { requestLogger, errorHandler } from "./src/middleware/requestLogger.js";
+import logger from "./src/config/logger.js";
 
 // Charger le .env depuis la racine du projet
 const __filename = fileURLToPath(import.meta.url);
@@ -40,7 +42,11 @@ connectDb();
 
 const openapiSpecification = swaggerJsDoc(options);
 app.use("/docs", serve, setup(openapiSpecification));
+
+// Middlewares de logging
+app.use(requestLogger);
 app.use(morgan("combined"));
+
 app.use(express.json());
 app.use("/api", routes);
 
@@ -48,6 +54,10 @@ app.get("/", function (req, res) {
   res.redirect("/docs");
 });
 
+// Middleware de gestion d'erreurs (doit être en dernier)
+app.use(errorHandler);
+
 app.listen(port, host, () => {
+  logger.info(`Server is running on http://${host}:${port}`);
   console.log(`Server is running on http://${host}:${port}`);
 });
