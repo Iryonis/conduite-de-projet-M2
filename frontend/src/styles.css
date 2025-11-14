@@ -70,28 +70,3 @@
 .subtle {
   @apply text-slate-500;
 }
-
-/** Progress Bar Styling */
-progress {
-  color: red;
-  border: 0;
-  height: 0.5rem;
-  border-radius: 20px;
-}
-progress::-webkit-progress-bar {
-  border: 0;
-  height: 0.5rem;
-  border-radius: 20px;
-}
-progress::-webkit-progress-value {
-  background-color: red !important;
-  border: 0;
-  height: 0.5rem;
-  border-radius: 20px;
-}
-progress::-moz-progress-bar {
-  background-color: red !important;
-  border: 0;
-  height: 0.5rem;
-  border-radius: 20px;
-}

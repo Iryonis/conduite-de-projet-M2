@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ProjectService } from '../../services/project.service';
 import { CommonModule } from '@angular/common';
@@ -8,7 +8,7 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
 @Component({
   standalone: true,
   selector: 'app-dashboard',
-  imports: [CommonModule, RouterLink, ProjectCardComponent],
+  imports: [CommonModule, ProjectCardComponent],
   template: `
     <div class="min-h-screen bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -88,7 +88,7 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
             <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">Vos projets</h3>
             <div class="flex justify-center items-center">
               <a
-                routerLink="/create-project"
+                (click)="createProject()"
                 class="btn btn-ghost justify-center border-2 border-gray-300 my-10 hover:border-gray-400 cursor-pointer active:scale-95"
               >
                 Créer nouveau projet
