@@ -136,8 +136,8 @@ import { UserService } from '../../services/user.service';
                     type="submit"
                     [disabled]="loading || name.trim().length < 2"
                     [ngClass]="{
-                      'bg-gray-400': loading || name.trim().length < 2,
-                      'btn-primary cursor-pointer': !loading && name.trim().length >= 2,
+                      'btn-disabled': loading || name.trim().length < 2,
+                      'btn-primary': !loading && name.trim().length >= 2,
                     }"
                   >
                     {{
@@ -150,9 +150,7 @@ import { UserService } from '../../services/user.service';
                           : 'Créer le projet'
                     }}
                   </button>
-                  <button type="button" class="btn btn-ghost cursor-pointer" (click)="cancel()">
-                    Annuler
-                  </button>
+                  <button type="button" class="btn btn-ghost" (click)="cancel()">Annuler</button>
                 </div>
               </form>
             </div>

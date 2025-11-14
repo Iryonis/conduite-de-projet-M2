@@ -92,20 +92,24 @@ import { CommonModule } from '@angular/common';
                   <button class="btn btn-ghost w-full cursor-pointer" (click)="modifyProject()">
                     Modifier le projet
                   </button>
-                  <button
-                    (click)="deleteProject()"
-                    class="btn btn-ghost w-full justify-center text-red-500 border-2 border-red-500 hover:bg-red-500 hover:text-white cursor-pointer active:scale-95"
-                  >
+                  <button (click)="confirmDelete()" class="btn btn-danger w-full">
                     Supprimer le projet
                   </button>
                 } @else {
-                  <button
-                    (click)="leaveProject()"
-                    class="btn btn-ghost w-full justify-center text-red-500 border-2 border-red-500 hover:bg-red-500 hover:text-white cursor-pointer active:scale-95"
-                  >
+                  <button (click)="confirmDelete()" class="btn btn-danger w-full">
                     Quitter le projet
                   </button>
                 }
+                <label id="delete_bar_label" class="text-sm text-gray-600 hidden"
+                  >Êtes-vous sûr ? L'action est définitive.</label
+                >
+                <div id="delete_bar_container" class="w-full hidden mt-2">
+                  <div
+                    id="delete_bar_fill"
+                    class="h-2 w-0 bg-red-500 rounded-full"
+                    style="transition: width 3s linear;"
+                  ></div>
+                </div>
               </div>
             </div>
           </div>
@@ -120,6 +124,9 @@ export class ProjectDashboardComponent implements OnInit {
   private auth = inject(AuthService);
   private projectService = inject(ProjectService);
   private projectId: string | null = null;
+  private deleteTimer?: number;
+  private animationInProgress = false;
+  private canDelete: boolean = false;
 
   project: Project | null = null;
   loading = true;
@@ -129,6 +136,10 @@ export class ProjectDashboardComponent implements OnInit {
     return this.project?.owner?._id === this.auth.currentUser?._id;
   }
 
+  /**
+   * Fetch project data on init.
+   * @returns Promise<void>
+   */
   async ngOnInit() {
     this.projectId = this.route.snapshot.paramMap.get('id');
     if (!this.projectId) {
@@ -146,23 +157,116 @@ export class ProjectDashboardComponent implements OnInit {
     }
   }
 
+  /**
+   * Navigate back to the dashboard.
+   * @returns void
+   */
   goBack() {
     this.router.navigate(['/dashboard']);
   }
 
+  /**
+   * Navigate to the project modification page.
+   * @returns void
+   */
   modifyProject() {
     this.router.navigate(['/project-parameter', this.projectId, 'edit']);
   }
 
-  deleteProject() {
-    if (this.projectId) {
-      this.projectService.deleteProject(this.projectId);
+  /**
+   * Function using an animation to let the user a few seconds to confirm deletion.
+   * @returns void
+   */
+  private waitConfirmation() {
+    if (this.animationInProgress) return;
+
+    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
+    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
+    const bar_label = document.getElementById('delete_bar_label') as HTMLLabelElement | null;
+    const delete_button = document.querySelector('.btn-danger') as HTMLButtonElement | null;
+
+    if (!container || !fill || !bar_label) {
+      return;
+    }
+
+    // Prepare animation
+    container.classList.remove('hidden');
+    bar_label.classList.remove('hidden');
+    fill.style.transition = 'none';
+    fill.style.width = '0%';
+
+    // force reflow pour garantir que la transition s'appliquera
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    fill.offsetWidth;
+
+    // Start animation (3s)
+    fill.style.transition = 'width 3s linear';
+    fill.style.width = '100%';
+
+    // Disable the button during the animation
+    delete_button?.setAttribute('disabled', 'true');
+    delete_button?.classList.add('btn-disabled');
+
+    this.animationInProgress = true;
+    this.canDelete = false;
+
+    // Timer for the end of the animation
+    this.deleteTimer = window.setTimeout(() => {
+      this.animationInProgress = false;
+      this.canDelete = true;
+      delete_button?.removeAttribute('disabled');
+      delete_button?.classList.remove('btn-disabled');
+      bar_label.textContent = 'Cliquez à nouveau pour confirmer';
+    }, 3000); // 3s
+  }
+
+  /**
+   * Function that first confirms deletion/leaving of the project, then executes it on second call.
+   * @returns void
+   */
+  confirmDelete() {
+    if (!this.canDelete) {
+      this.waitConfirmation();
+      return;
+    }
+
+    // Reset visual
+    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
+    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
+    const bar_label = document.getElementById('delete_bar_label') as HTMLLabelElement | null;
+
+    if (this.deleteTimer) {
+      clearTimeout(this.deleteTimer);
+      this.deleteTimer = undefined;
+    }
+
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.width = '0%';
+    }
+    container?.classList.add('hidden');
+    bar_label?.classList.add('hidden');
+
+    // Actual deletion / leaving
+    if (this.isOwner) {
+      if (this.projectId) {
+        this.projectService.deleteProject(this.projectId);
+      }
+    } else {
+      if (this.projectId) {
+        this.projectService.removeMember(this.projectId, this.auth.currentUser?._id || '');
+      }
     }
     this.router.navigate(['/dashboard']);
   }
 
-  leaveProject() {
-    this.projectService.removeMember(this.projectId!, this.auth.currentUser?._id || '');
-    this.router.navigate(['/dashboard']);
+  /**
+   * Cleanup on destroy
+   */
+  ngOnDestroy() {
+    if (this.deleteTimer) {
+      clearTimeout(this.deleteTimer);
+      this.deleteTimer = undefined;
+    }
   }
 }
