@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { BehaviorSubject, Observable, throwError, lastValueFrom } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
 import { UserService } from './user.service';
@@ -31,12 +31,14 @@ export interface ProjectsResponse {
   success: boolean;
   data?: Project[];
   message?: string;
+  errors?: Array<{ field: string; message: string }>;
 }
 
 export interface ProjectResponse {
   success: boolean;
   data?: Project;
   message?: string;
+  errors?: Array<{ field: string; message: string }>;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -56,6 +58,34 @@ export class ProjectService {
     return this.loading$.asObservable();
   }
 
+  /**
+   * Extracts a user-friendly error message from an unknown error object.
+   * @param err - The error object to extract the message from
+   * @param fallback - The fallback error message to use if no specific message is found
+   * @returns The extracted error message
+   */
+  private extractError(err: unknown, fallback = 'Une erreur est survenue.'): string {
+    const e = err as HttpErrorResponse;
+    const errorData = e?.error;
+
+    // Handle validation errors (array of errors)
+    if (errorData?.errors && Array.isArray(errorData.errors)) {
+      return errorData.errors.map((err: any) => `${errorData.message}: ${err.message}`).join(' | ');
+    }
+
+    // Handle single message
+    if (errorData?.message) {
+      return errorData.message;
+    }
+
+    // Fallback
+    return e?.message || fallback;
+  }
+
+  /**
+   * Fetch all projects for the current user.
+   * @returns A promise that resolves to an array of Projects
+   */
   async fetchUserProjects(): Promise<Project[]> {
     this.loading$.next(true);
     try {
@@ -73,9 +103,7 @@ export class ProjectService {
 
       return res?.data ?? [];
     } catch (err: any) {
-      let message = 'Erreur lors de la récupération des projets.';
-      if (err?.error?.message) message = err.error.message;
-      throw new Error(message);
+      throw new Error(this.extractError(err, 'Erreur lors de la récupération des projets.'));
     } finally {
       this.loading$.next(false);
     }
@@ -95,10 +123,7 @@ export class ProjectService {
       }
       throw new Error(res?.message ?? 'Projet non trouvé');
     } catch (err: any) {
-      let message = 'Erreur lors de la récupération du projet.';
-      if (err?.error?.message) message = err.error.message;
-      else if (err?.message) message = err.message;
-      throw new Error(message);
+      throw new Error(this.extractError(err, 'Erreur lors de la récupération du projet.'));
     }
   }
 
@@ -155,10 +180,7 @@ export class ProjectService {
 
       return createdProject;
     } catch (err: any) {
-      let message = 'Error creating project.';
-      if (err?.error?.message) message = err.error.message;
-      else if (err?.message) message = err.message;
-      throw new Error(message);
+      throw new Error(this.extractError(err, 'Erreur lors de la création du projet.'));
     }
   }
 
@@ -175,9 +197,7 @@ export class ProjectService {
       }
       throw new Error(res?.message ?? 'Erreur mise à jour projet');
     } catch (err: any) {
-      let message = 'Erreur lors de la mise à jour du projet.';
-      if (err?.error?.message) message = err.error.message;
-      throw new Error(message);
+      throw new Error(this.extractError(err, 'Erreur lors de la mise à jour du projet.'));
     }
   }
 
@@ -187,9 +207,7 @@ export class ProjectService {
       const current = this.projects$.value;
       this.projects$.next(current.filter((p) => p._id !== id && p.id !== id));
     } catch (err: any) {
-      let message = 'Erreur lors de la suppression du projet.';
-      if (err?.error?.message) message = err.error.message;
-      throw new Error(message);
+      throw new Error(this.extractError(err, 'Erreur lors de la suppression du projet.'));
     }
   }
 
@@ -206,9 +224,7 @@ export class ProjectService {
         }),
       );
     } catch (err: any) {
-      let message = "Erreur lors de l'ajout du membre.";
-      if (err?.error?.message) message = err.error.message;
-      throw new Error(message);
+      throw new Error(this.extractError(err, "Erreur lors de l'ajout du membre."));
     }
   }
 
@@ -221,9 +237,7 @@ export class ProjectService {
     try {
       await lastValueFrom(this.http.delete(`${this.api}/projects/${projectId}/members/${userId}`));
     } catch (err: any) {
-      let message = 'Erreur lors de la suppression du membre.';
-      if (err?.error?.message) message = err.error.message;
-      throw new Error(message);
+      throw new Error(this.extractError(err, 'Erreur lors de la suppression du membre.'));
     }
   }
 

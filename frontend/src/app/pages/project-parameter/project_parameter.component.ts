@@ -45,6 +45,7 @@ import { UserService } from '../../services/user.service';
                   <input
                     id="name"
                     name="name"
+                    maxlength="100"
                     class="input w-full"
                     [(ngModel)]="name"
                     required
@@ -54,16 +55,17 @@ import { UserService } from '../../services/user.service';
                   />
                   @if (name.trim().length > 0 && name.trim().length < 2) {
                     <p class="text-sm text-red-600 mt-1">
-                      Le nom doit contenir au moins 2 caractères.
+                      Le nom doit contenir entre 2 et 100 caractères.
                     </p>
                   }
                 </div>
 
                 <div>
-                  <label class="label" for="description">Description</label>
+                  <label class="label" for="description">Description*</label>
                   <textarea
                     id="description"
                     name="description"
+                    maxlength="1000"
                     class="input w-full min-h-[100px] resize-vertical"
                     [(ngModel)]="description"
                     [disabled]="loading"
