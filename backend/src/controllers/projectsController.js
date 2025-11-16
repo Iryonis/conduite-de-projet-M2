@@ -205,8 +205,11 @@ export async function removeMember(projectId, userId, requesterId) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur qui fait la requête est le owner
-    if (project.owner.toString() !== requesterId.toString()) {
+    // Vérifier que l'utilisateur qui fait la requête est le owner ou si c'est lui même qui se retire
+    if (
+      project.owner.toString() !== requesterId.toString() &&
+      userId.toString() !== requesterId.toString()
+    ) {
       return {
         success: false,
         message: "Only the project owner can remove members",
