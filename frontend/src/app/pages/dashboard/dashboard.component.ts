@@ -159,7 +159,6 @@ export class DashboardComponent {
 
   async ngOnInit() {
     this.projects = await this.projectService.fetchUserProjects();
-    console.log('Projects in dashboard:', this.projects);
   }
 
   createProject() {

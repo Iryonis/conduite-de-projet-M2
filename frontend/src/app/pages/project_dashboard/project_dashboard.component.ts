@@ -12,7 +12,7 @@ import { CommonModule } from '@angular/common';
     <div class="min-h-screen bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         @if (loading) {
-          <div class="flex justify-center items-center h-64">
+          <div class="flex justify-between items-center h-64">
             <div class="text-lg text-gray-600">Chargement...</div>
           </div>
         } @else if (error) {
@@ -39,21 +39,44 @@ import { CommonModule } from '@angular/common';
                   />
                 </svg>
               </button>
-              <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">{{ project.name }}</h1>
-              @if (isOwner) {
-                <span class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
-                  >Propriétaire</span
+              <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 break-all">
+                {{ project.name }}
+              </h1>
+              <div class="ml-auto">
+                @if (isOwner) {
+                  <span class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
+                    >Propriétaire</span
+                  >
+                } @else {
+                  <span class="px-2 py-1 bg-green-100 text-green-800 text-sm rounded-full"
+                    >Membre</span
+                  >
+                }
+                <h4
+                  class="px-2 py-1 my-2 bg-blue-100 text-blue-800 text-sm text-center rounded-full"
+                  [class.bg-green-100]="project.status === 'active'"
+                  [class.text-green-800]="project.status === 'active'"
+                  [class.bg-yellow-100]="project.status === 'on_hold'"
+                  [class.text-yellow-800]="project.status === 'on_hold'"
+                  [class.bg-red-100]="project.status === 'archived'"
+                  [class.text-red-800]="project.status === 'archived'"
                 >
-              } @else {
-                <span class="px-2 py-1 bg-green-100 text-green-800 text-sm rounded-full"
-                  >Membre</span
-                >
-              }
+                  {{
+                    project.status === 'active'
+                      ? 'Actif'
+                      : project.status === 'on_hold'
+                        ? 'En attente'
+                        : project.status === 'archived'
+                          ? 'Archivé'
+                          : 'Statut inconnu'
+                  }}
+                </h4>
+              </div>
             </div>
 
             <div class="card">
               <h2 class="text-xl font-semibold text-gray-900 mb-2">Description</h2>
-              <p class="text-gray-600">
+              <p class="text-gray-600 break-all">
                 {{ project.description || 'Aucune description disponible.' }}
               </p>
             </div>
@@ -88,6 +111,10 @@ import { CommonModule } from '@angular/common';
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Paramètres</h3>
               <div class="space-y-2">
+                <p>
+                  Dernière modification le :
+                  {{ project.updatedAt | date: 'dd MMMM yyyy à HH:mm' : undefined : 'fr' }}
+                </p>
                 @if (isOwner) {
                   <button class="btn btn-ghost w-full cursor-pointer" (click)="modifyProject()">
                     Modifier le projet

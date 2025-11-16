@@ -72,6 +72,26 @@ import { UserService } from '../../services/user.service';
                   ></textarea>
                 </div>
 
+                @if (isEditMode) {
+                  <div>
+                    <label class="label" for="status">Statut du projet</label>
+                    <select
+                      id="status"
+                      name="status"
+                      class="input w-full"
+                      [(ngModel)]="status"
+                      [disabled]="loading || !isEditMode"
+                      [class.bg-red-100]="status === 'archived'"
+                      [class.bg-yellow-100]="status === 'on_hold'"
+                      [class.bg-green-100]="status === 'active'"
+                    >
+                      <option value="active" class="bg-green-100">Actif</option>
+                      <option value="on_hold" class="bg-yellow-100">En attente</option>
+                      <option value="archived" class="bg-red-100">Archivé</option>
+                    </select>
+                  </div>
+                }
+
                 <div>
                   <label class="label" for="user-search">Ajouter des utilisateurs</label>
                   <div class="relative">
@@ -172,6 +192,7 @@ export class ProjectParameterComponent implements OnInit {
   // Form states
   name = '';
   description = '';
+  status: 'active' | 'on_hold' | 'archived' = 'active';
   searchQuery = '';
   usersResults: User[] = [];
   selectedUsers: User[] = [];
@@ -220,6 +241,7 @@ export class ProjectParameterComponent implements OnInit {
       // Fill the form with project data
       this.name = this.currentProject.name;
       this.description = this.currentProject.description || '';
+      this.status = (this.currentProject.status as 'active' | 'on_hold' | 'archived') || 'active';
 
       // Load current project members (excluding the owner)
       const members = this.currentProject.members || [];
@@ -308,6 +330,7 @@ export class ProjectParameterComponent implements OnInit {
         await this.projectService.updateProject(this.projectId, {
           name: this.name.trim(),
           description: this.description.trim(),
+          status: this.status,
         });
 
         // Handle member changes
@@ -350,7 +373,12 @@ export class ProjectParameterComponent implements OnInit {
     const newMemberIds = new Set(newMembers.map((m) => m._id || m.id));
 
     const membersToAdd = newMembers.filter((m) => !currentMemberIds.has(m._id || m.id));
-    const membersToRemove: User[] = currentMembers.filter((m) => !newMemberIds.has(m._id || m.id));
+
+    const membersToRemove: User[] = currentMembers.filter(
+      (m) =>
+        !newMemberIds.has(m._id || m.id) && // Isn't in new members
+        (m._id || m.id) !== this.currentProject?.owner?._id, // Isn't the owner
+    );
 
     // Add new members
     for (const member of membersToAdd) {

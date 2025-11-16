@@ -8,6 +8,7 @@ export interface Project {
   _id?: string;
   id?: string;
   name: string;
+  status?: string;
   owner?: User;
   description?: string;
   members?: Member[];
