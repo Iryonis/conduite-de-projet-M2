@@ -1,9 +1,9 @@
 export default {
   parserPreset: {
     parserOpts: {
-      // capture : type (fix|feature|test), numéro d'issue (chiffres), puis le message
-      headerPattern: /^\[(fix|feature|test)\]\[I(\d+)\]\s(.+)$/,
-      headerCorrespondence: ["type", "issue", "message"],
+      // capture : type (fix|feature|test|doc) puis le message
+      headerPattern: /^\[(fix|feature|test|doc)\]\s(.+)$/,
+      headerCorrespondence: ["type", "message"],
     },
   },
   plugins: [
@@ -14,7 +14,7 @@ export default {
             ? [true, ""]
             : [
                 false,
-                "Format incorrect. Le message de commit doit commencer par [fix|feature|test][I<n>] suivi d'un espace et du message.\nExemple valide : [fix][I15] Correction du bug de login",
+                "Format incorrect. Le message de commit doit commencer par [fix|feature|test|doc] suivi d'un espace et du message.\nExemple valide : [fix] Correction du bug de login",
               ],
       },
     },
