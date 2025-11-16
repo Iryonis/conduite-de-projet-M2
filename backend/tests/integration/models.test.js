@@ -1,14 +1,6 @@
 // tests/integration/models.test.js
-process.env.NODE_ENV = "test";
 
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  beforeAll,
-  afterAll,
-} from "vitest";
+import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import User from "../../src/models/userModel.js";
 import Project from "../../src/models/projectsModel.js";
 import { connectTestDB, closeTestDB } from "../helpers/setupTestDB.js";
@@ -256,7 +248,13 @@ describe("Project Model", () => {
     });
 
     it("devrait accepter tous les statuts valides", async () => {
-      const statuses = ["active", "archived", "in_progress", "completed", "on_hold"];
+      const statuses = [
+        "active",
+        "archived",
+        "in_progress",
+        "completed",
+        "on_hold",
+      ];
 
       for (const status of statuses) {
         const project = await Project.create({
@@ -323,7 +321,9 @@ describe("Project Model", () => {
         });
         expect.fail("Devrait échouer");
       } catch (error) {
-        expect(error.message).toMatch(/required|Path `description` is required/);
+        expect(error.message).toMatch(
+          /required|Path `description` is required/,
+        );
       }
     });
 
@@ -432,7 +432,7 @@ describe("Project Model", () => {
       await project.save();
 
       expect(project.updatedAt.getTime()).toBeGreaterThan(
-        originalUpdatedAt.getTime()
+        originalUpdatedAt.getTime(),
       );
     });
   });

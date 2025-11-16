@@ -1,15 +1,7 @@
 // tests/integration/authController.integration.test.js
-process.env.JWT_SECRET = "test-secret-key";
-process.env.NODE_ENV = "test";
+import { JWT_SECRET } from "../../src/config/jwt.js";
 
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  beforeAll,
-  afterAll,
-} from "vitest";
+import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import jwt from "jsonwebtoken";
 import User from "../../src/models/userModel.js";
 import { connectTestDB, closeTestDB } from "../helpers/setupTestDB.js";
@@ -87,8 +79,8 @@ describe("authController.registerUser - Tests d'intégration", () => {
     const token = result.data.token;
 
     // Vérifier que le token est valide
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    expect(decoded.id).toBe(result.data.user._id);
+    const decoded = jwt.verify(token, JWT_SECRET);
+    expect(decoded.id).toBe(result.data.user._id.toString());
   });
 
   it("devrait échouer avec des données invalides", async () => {
@@ -116,7 +108,7 @@ describe("authController.loginUser - Tests d'intégration", () => {
   it("devrait connecter avec des identifiants corrects", async () => {
     const result = await authController.loginUser(
       "test@example.com",
-      "CorrectPassword123"
+      "CorrectPassword123",
     );
 
     expect(result.success).toBe(true);
@@ -125,14 +117,14 @@ describe("authController.loginUser - Tests d'intégration", () => {
     expect(result.data.token).toBeTruthy();
 
     // Vérifier le token
-    const decoded = jwt.verify(result.data.token, process.env.JWT_SECRET);
-    expect(decoded.id).toBe(result.data.user._id);
+    const decoded = jwt.verify(result.data.token, JWT_SECRET);
+    expect(decoded.id).toBe(result.data.user._id.toString());
   });
 
   it("devrait échouer avec un email inexistant", async () => {
     const result = await authController.loginUser(
       "nonexistent@example.com",
-      "AnyPassword123"
+      "AnyPassword123",
     );
 
     expect(result.success).toBe(false);
@@ -142,7 +134,7 @@ describe("authController.loginUser - Tests d'intégration", () => {
   it("devrait échouer avec un mot de passe incorrect", async () => {
     const result = await authController.loginUser(
       "test@example.com",
-      "WrongPassword456"
+      "WrongPassword456",
     );
 
     expect(result.success).toBe(false);
@@ -162,11 +154,12 @@ describe("authController.loginUser - Tests d'intégration", () => {
   it("devrait permettre plusieurs connexions successives", async () => {
     const result1 = await authController.loginUser(
       "test@example.com",
-      "CorrectPassword123"
+      "CorrectPassword123",
     );
+
     const result2 = await authController.loginUser(
       "test@example.com",
-      "CorrectPassword123"
+      "CorrectPassword123",
     );
 
     expect(result1.success).toBe(true);

@@ -1,7 +1,4 @@
 // tests/unit/authController.unit.test.js
-// IMPORTANT: Définir JWT_SECRET AVANT tout import
-process.env.JWT_SECRET = "test-secret-key";
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock du modèle User
@@ -129,14 +126,17 @@ describe("authController.loginUser - Tests unitaires", () => {
 
     const result = await authController.loginUser(
       "test@example.com",
-      "password123"
+      "password123",
     );
 
     expect(result.success).toBe(true);
     expect(result.data.user).toHaveProperty("_id", "user123");
     expect(result.data.user).not.toHaveProperty("password");
     expect(result.data.token).toBe("jwt-token-456");
-    expect(bcrypt.compare).toHaveBeenCalledWith("password123", "hashedPassword");
+    expect(bcrypt.compare).toHaveBeenCalledWith(
+      "password123",
+      "hashedPassword",
+    );
   });
 
   it("devrait échouer si l'email n'existe pas", async () => {
@@ -146,7 +146,7 @@ describe("authController.loginUser - Tests unitaires", () => {
 
     const result = await authController.loginUser(
       "nonexistent@example.com",
-      "password123"
+      "password123",
     );
 
     expect(result.success).toBe(false);
@@ -168,7 +168,7 @@ describe("authController.loginUser - Tests unitaires", () => {
 
     const result = await authController.loginUser(
       "test@example.com",
-      "wrongpassword"
+      "wrongpassword",
     );
 
     expect(result.success).toBe(false);
@@ -193,7 +193,7 @@ describe("authController.loginUser - Tests unitaires", () => {
 
     const result = await authController.loginUser(
       "test@example.com",
-      "password123"
+      "password123",
     );
 
     expect(result.success).toBe(false);
@@ -234,7 +234,9 @@ describe("authController.getAllUsers - Tests unitaires", () => {
   });
 
   it("devrait gérer les erreurs", async () => {
-    User.countDocuments.mockRejectedValue(new Error("Database error"));
+    User.countDocuments.mockImplementation(() =>
+      Promise.reject(new Error("Database error")),
+    );
 
     const result = await authController.getAllUsers();
 

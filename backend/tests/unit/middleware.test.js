@@ -1,6 +1,5 @@
 // tests/unit/middleware.test.js
-// IMPORTANT: Définir JWT_SECRET AVANT tout import
-process.env.JWT_SECRET = "test-secret-key";
+import { JWT_SECRET } from "../../src/config/jwt.js";
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import jwt from "jsonwebtoken";
@@ -21,7 +20,7 @@ describe("requireAuth middleware", () => {
   });
 
   it("devrait permettre l'accès avec un token valide", () => {
-    const token = jwt.sign({ id: "user123" }, process.env.JWT_SECRET);
+    const token = jwt.sign({ id: "user123" }, JWT_SECRET);
     req.headers["authorization"] = token;
 
     requireAuth(req, res, next);
@@ -56,7 +55,7 @@ describe("requireAuth middleware", () => {
   });
 
   it("devrait rejeter un token expiré", () => {
-    const token = jwt.sign({ id: "user123" }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: "user123" }, JWT_SECRET, {
       expiresIn: "-1h",
     });
     req.headers["authorization"] = token;

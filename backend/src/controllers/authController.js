@@ -5,10 +5,10 @@ import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/jwt.js";
 
 // Get all users (for debug)
 export async function getAllUsers() {
-  let total = await User.countDocuments({});
-  let limit = parseInt(total);
-
   try {
+    let total = await User.countDocuments({});
+    let limit = parseInt(total);
+
     const users = await User.find().limit(limit);
     return {
       success: true,
@@ -16,7 +16,7 @@ export async function getAllUsers() {
       total: total.toString(),
     };
   } catch (err) {
-    return { success: false, message: "Users not found " + err };
+    return { success: false, message: "Users not found " + err.message };
   }
 }
 
@@ -47,8 +47,9 @@ export async function registerUser(body) {
     const user = await User.create({ name, email, password });
 
     // Générer le token JWT
-    const token = jwt.sign({ id: user._id }, JWT_SECRET, {
+    const token = jwt.sign({ id: user._id, iat: Date.now() }, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN,
+      algorithm: "HS256",
     });
 
     // Retourner l'utilisateur SANS le password + le token
@@ -103,8 +104,9 @@ export async function loginUser(email, password) {
     }
 
     // Générer le token JWT
-    const token = jwt.sign({ id: user._id }, JWT_SECRET, {
+    const token = jwt.sign({ id: user._id, iat: Date.now() }, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN,
+      algorithm: "HS256",
     });
 
     // Retourner l'utilisateur SANS le password + le token

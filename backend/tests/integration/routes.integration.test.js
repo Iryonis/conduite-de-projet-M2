@@ -1,15 +1,6 @@
 // tests/integration/routes.integration.test.js
-process.env.JWT_SECRET = "test-secret-key";
-process.env.NODE_ENV = "test";
 
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-  beforeAll,
-  afterAll,
-} from "vitest";
+import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import supertest from "supertest";
 import express from "express";
 import User from "../../src/models/userModel.js";
@@ -505,7 +496,7 @@ describe("Routes des projets - Tests d'intégration", () => {
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
         const member = res.body.data.members.find(
-          (m) => m.user._id === testUser2Id
+          (m) => m.user._id === testUser2Id,
         );
         expect(member.role).toBe("admin");
       });
