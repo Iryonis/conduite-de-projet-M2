@@ -65,7 +65,7 @@ services:
     container_name: m2cdp-frontend-dev
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-80}:5173"
+      - "${FRONTEND_PORT:-80}:4200"
     depends_on:
       - backend
     networks:
@@ -74,7 +74,7 @@ services:
       - ./frontend:/app
       - /app/node_modules
     environment:
-      - VITE_API_URL=/api
+      - API_URL=/api
     command: npm run dev -- --host 0.0.0.0
 
 networks:
