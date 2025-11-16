@@ -4,7 +4,7 @@ import { Schema, model } from "mongoose";
 const projectSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
-    description: { type: String, required: true, trim: true },
+    description: { type: String, required: false, trim: true },
 
     // Gestion de projet
     status: {

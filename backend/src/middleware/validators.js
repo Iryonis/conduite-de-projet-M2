@@ -85,13 +85,6 @@ export const validateAddProject = [
     .isLength({ min: 2, max: 100 })
     .withMessage("Le nom doit contenir entre 2 et 100 caractères"),
 
-  body("description")
-    .trim()
-    .notEmpty()
-    .withMessage("La description est requise")
-    .isLength({ max: 1000 })
-    .withMessage("La description ne doit pas dépasser 1000 caractères"),
-
   body("status")
     .optional()
     .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
