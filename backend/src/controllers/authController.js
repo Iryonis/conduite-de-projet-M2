@@ -20,6 +20,27 @@ export async function getAllUsers() {
   }
 }
 
+// Get user by ID
+export async function getUserById(id) {
+  try {
+    const user = await User.findById(id).select("-password");
+
+    if (!user) {
+      return { success: false, message: "User not found" };
+    }
+
+    return {
+      success: true,
+      data: user,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error retrieving user: " + err.message,
+    };
+  }
+}
+
 // Register - Inscription avec génération de token
 export async function registerUser(body) {
   try {

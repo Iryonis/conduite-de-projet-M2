@@ -12,16 +12,12 @@ Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1
 GET http://localhost:5000/api/projects?status=active
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
-### getAllProjects - Filtrer par visibility
-GET http://localhost:5000/api/projects?visibility=private
-Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
-
 ### getAllProjects - Filtrer par tags (un ou plusieurs)
 GET http://localhost:5000/api/projects?tags=backend,urgent
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getAllProjects - Combiner plusieurs filtres
-GET http://localhost:5000/api/projects?status=in_progress&visibility=private&tags=backend
+GET http://localhost:5000/api/projects?status=in_progress&tags=backend
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectById
@@ -37,9 +33,7 @@ Content-Type: application/json
     "name": "Projet Test",
     "description": "Une description détaillée du projet",
     "status": "active",
-    "visibility": "private",
-    "tags": ["backend", "urgent"],
-    "color": "#3b82f6"
+    "tags": ["backend", "urgent"]
 }
 
 ### updateProject
@@ -51,8 +45,7 @@ Content-Type: application/json
     "name": "Projet Test Modifié",
     "description": "description modifiée",
     "status": "in_progress",
-    "tags": ["backend", "high-priority"],
-    "color": "#ef4444"
+    "tags": ["backend", "high-priority"]
 }
 
 ### removeProject
@@ -69,19 +62,9 @@ Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1
 Content-Type: application/json
 
 {
-    "userId": "690909f71348ef59e8d7c198b",
-    "role": "member"
+    "userId": "690909f71348ef59e8d7c198b"
 }
 
 ### removeMember - Retirer un membre du projet
 DELETE http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
-
-### updateMemberRole - Changer le rôle d'un membre
-PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b
-Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
-Content-Type: application/json
-
-{
-    "role": "admin"
-}

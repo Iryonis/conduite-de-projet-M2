@@ -12,9 +12,8 @@ export async function getAllProjects(userId = null, filters = {}) {
       };
     }
 
-    // Filtres additionnels (status, visibility, tags)
+    // Filtres additionnels (status, tags)
     if (filters.status) query.status = filters.status;
-    if (filters.visibility) query.visibility = filters.visibility;
     if (filters.tags) query.tags = { $in: filters.tags };
 
     const projects = await Project.find(query)
@@ -62,7 +61,6 @@ export async function addProject(body, ownerId) {
       members: [
         {
           user: ownerId,
-          role: "owner",
           joinedAt: new Date(),
         },
       ],
@@ -80,17 +78,24 @@ export async function addProject(body, ownerId) {
 }
 
 // Update an existing project
-export async function updateProject(id, updateData) {
+export async function updateProject(id, updateData, userId) {
   try {
+    const project = await Project.findById(id);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur est le owner
+    if (project.owner.toString() !== userId.toString()) {
+      return {
+        success: false,
+        message: "Only the project owner can update the project",
+      };
+    }
+
     // Filtrer les champs non modifiables
-    const allowedFields = [
-      "name",
-      "description",
-      "status",
-      "visibility",
-      "tags",
-      "color",
-    ];
+    const allowedFields = ["name", "description", "status", "tags"];
     const filteredData = {};
 
     allowedFields.forEach((field) => {
@@ -99,18 +104,14 @@ export async function updateProject(id, updateData) {
       }
     });
 
-    const project = await Project.findByIdAndUpdate(id, filteredData, {
+    const updatedProject = await Project.findByIdAndUpdate(id, filteredData, {
       new: true,
       runValidators: true,
     })
       .populate("owner", "name email")
       .populate("members.user", "name email");
 
-    if (project) {
-      return { success: true, data: project };
-    } else {
-      return { success: false, message: "Project not found" };
-    }
+    return { success: true, data: updatedProject };
   } catch (err) {
     return {
       success: false,
@@ -120,18 +121,29 @@ export async function updateProject(id, updateData) {
 }
 
 // Remove an existing project
-export async function removeProject(id) {
+export async function removeProject(id, userId) {
   try {
-    const project = await Project.findByIdAndDelete(id);
-    if (project) {
-      return {
-        success: true,
-        message: "Project deleted successfully",
-        data: project,
-      };
-    } else {
+    const project = await Project.findById(id);
+
+    if (!project) {
       return { success: false, message: "Project not found" };
     }
+
+    // Vérifier que l'utilisateur est le owner
+    if (project.owner.toString() !== userId.toString()) {
+      return {
+        success: false,
+        message: "Only the project owner can delete the project",
+      };
+    }
+
+    await Project.findByIdAndDelete(id);
+
+    return {
+      success: true,
+      message: "Project deleted successfully",
+      data: project,
+    };
   } catch (err) {
     return {
       success: false,
@@ -141,12 +153,20 @@ export async function removeProject(id) {
 }
 
 // Add a member to a project
-export async function addMember(projectId, userId, role = "member") {
+export async function addMember(projectId, userId, requesterId) {
   try {
     const project = await Project.findById(projectId);
 
     if (!project) {
       return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur qui fait la requête est le owner
+    if (project.owner.toString() !== requesterId.toString()) {
+      return {
+        success: false,
+        message: "Only the project owner can add members",
+      };
     }
 
     // Vérifier si le membre existe déjà
@@ -161,7 +181,6 @@ export async function addMember(projectId, userId, role = "member") {
     // Ajouter le membre
     project.members.push({
       user: userId,
-      role: role,
       joinedAt: new Date(),
     });
 
@@ -178,12 +197,23 @@ export async function addMember(projectId, userId, role = "member") {
 }
 
 // Remove a member from a project
-export async function removeMember(projectId, userId) {
+export async function removeMember(projectId, userId, requesterId) {
   try {
     const project = await Project.findById(projectId);
 
     if (!project) {
       return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur qui fait la requête est le owner ou si c'est lui même qui se retire
+    if (
+      project.owner.toString() !== requesterId.toString() &&
+      userId.toString() !== requesterId.toString()
+    ) {
+      return {
+        success: false,
+        message: "Only the project owner can remove members",
+      };
     }
 
     // Empêcher la suppression du owner
@@ -205,43 +235,5 @@ export async function removeMember(projectId, userId) {
     return { success: true, data: updatedProject };
   } catch (err) {
     return { success: false, message: "Error removing member: " + err.message };
-  }
-}
-
-// Update member role
-export async function updateMemberRole(projectId, userId, newRole) {
-  try {
-    const project = await Project.findById(projectId);
-
-    if (!project) {
-      return { success: false, message: "Project not found" };
-    }
-
-    const member = project.members.find(
-      (m) => m.user.toString() === userId.toString(),
-    );
-
-    if (!member) {
-      return { success: false, message: "Member not found" };
-    }
-
-    // Empêcher de changer le rôle du owner
-    if (project.owner.toString() === userId.toString()) {
-      return { success: false, message: "Cannot change owner role" };
-    }
-
-    member.role = newRole;
-    await project.save();
-
-    const updatedProject = await Project.findById(projectId)
-      .populate("owner", "name email")
-      .populate("members.user", "name email");
-
-    return { success: true, data: updatedProject };
-  } catch (err) {
-    return {
-      success: false,
-      message: "Error updating member role: " + err.message,
-    };
   }
 }

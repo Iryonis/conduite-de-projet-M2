@@ -1,0 +1,384 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { AuthService, User } from '../../services/auth.service';
+import { ProjectService, Project } from '../../services/project.service';
+import { UserService } from '../../services/user.service';
+
+@Component({
+  standalone: true,
+  selector: 'app-project-parameter',
+  imports: [CommonModule, FormsModule],
+  template: `
+    <div class="min-h-screen bg-gray-50">
+      <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div class="mb-6 sm:mb-8">
+          <div class="flex items-center gap-3 mb-4">
+            <button
+              (click)="cancel()"
+              class="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+            >
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
+            </button>
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">
+              {{ isEditMode ? 'Modifier le projet' : 'Créer un projet' }}
+            </h1>
+          </div>
+
+          @if (pageLoading) {
+            <div class="flex justify-center items-center h-64">
+              <div class="text-lg text-gray-600">Chargement...</div>
+            </div>
+          } @else {
+            <div class="card w-full">
+              <form (ngSubmit)="submit()" class="space-y-6">
+                <div>
+                  <label class="label" for="name">Nom du projet*</label>
+                  <input
+                    id="name"
+                    name="name"
+                    maxlength="100"
+                    class="input w-full"
+                    [(ngModel)]="name"
+                    required
+                    minlength="2"
+                    [disabled]="loading"
+                    autocomplete="off"
+                  />
+                  @if (name.trim().length > 0 && name.trim().length < 2) {
+                    <p class="text-sm text-red-600 mt-1">
+                      Le nom doit contenir entre 2 et 100 caractères.
+                    </p>
+                  }
+                </div>
+
+                <div>
+                  <label class="label" for="description">Description*</label>
+                  <textarea
+                    id="description"
+                    name="description"
+                    maxlength="1000"
+                    class="input w-full min-h-[100px] resize-vertical"
+                    [(ngModel)]="description"
+                    [disabled]="loading"
+                  ></textarea>
+                </div>
+
+                <div>
+                  <label class="label" for="user-search">Ajouter des utilisateurs</label>
+                  <div class="relative">
+                    <input
+                      id="user-search"
+                      name="user-search"
+                      class="input w-full"
+                      placeholder="Rechercher par nom ou email..."
+                      [(ngModel)]="searchQuery"
+                      (ngModelChange)="onSearchChange()"
+                      [disabled]="loading"
+                      autocomplete="off"
+                    />
+                    @if (usersResults.length && searchQuery) {
+                      <div
+                        class="absolute z-10 mt-1 w-full bg-white border border-slate-200 rounded shadow-sm max-h-44 overflow-auto"
+                      >
+                        @for (u of usersResults; track u.email) {
+                          <button
+                            type="button"
+                            (click)="addUser(u)"
+                            class="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center justify-between cursor-pointer"
+                          >
+                            <div>
+                              <div class="text-sm font-medium text-slate-900">{{ u.name }}</div>
+                              <div class="text-xs text-slate-500">{{ u.email }}</div>
+                            </div>
+                            <div class="text-sm font-bold text-blue-600 hover:text-blue-800">
+                              Ajouter
+                            </div>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <span
+                      *ngFor="let u of selectedUsers"
+                      class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-sm"
+                    >
+                      <span class="font-medium">{{ u.name }}</span>
+                      <button
+                        type="button"
+                        (click)="removeUser(u)"
+                        class="text-3xl text-red-600 cursor-pointer -translate-y-0.5"
+                      >
+                        ×
+                      </button>
+                    </span>
+                    <div *ngIf="!selectedUsers.length" class="text-xs text-slate-500">
+                      Aucun utilisateur ajouté
+                    </div>
+                  </div>
+                </div>
+
+                <div *ngIf="error" class="p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <p class="text-sm text-red-800">{{ error }}</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <button
+                    class="btn"
+                    type="submit"
+                    [disabled]="loading || name.trim().length < 2"
+                    [ngClass]="{
+                      'btn-disabled': loading || name.trim().length < 2,
+                      'btn-primary': !loading && name.trim().length >= 2,
+                    }"
+                  >
+                    {{
+                      loading
+                        ? isEditMode
+                          ? 'Modification...'
+                          : 'Création...'
+                        : isEditMode
+                          ? 'Modifier le projet'
+                          : 'Créer le projet'
+                    }}
+                  </button>
+                  <button type="button" class="btn btn-ghost" (click)="cancel()">Annuler</button>
+                </div>
+              </form>
+            </div>
+          }
+        </div>
+      </main>
+    </div>
+  `,
+})
+export class ProjectParameterComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private auth = inject(AuthService);
+  private projectService = inject(ProjectService);
+  private userService = inject(UserService);
+
+  // Form states
+  name = '';
+  description = '';
+  searchQuery = '';
+  usersResults: User[] = [];
+  selectedUsers: User[] = [];
+  loading = false;
+  pageLoading = true;
+  error = '';
+
+  // Mode
+  isEditMode = false;
+  projectId?: string;
+  currentProject?: Project;
+
+  private searchTimer?: any;
+  private allUsers: User[] = [];
+
+  /**
+   * Determine mode (creation or edition) and loads necessary data
+   */
+  async ngOnInit() {
+    try {
+      this.projectId = this.route.snapshot.paramMap.get('id') || undefined;
+      this.isEditMode = !!this.projectId;
+
+      this.allUsers = await this.userService.getAllUsers();
+
+      if (this.isEditMode && this.projectId) {
+        await this.loadProject();
+      }
+    } catch (err: any) {
+      this.error = err.message || 'Erreur lors du chargement';
+    } finally {
+      this.pageLoading = false;
+    }
+  }
+
+  /**
+   * Load the project data for edition
+   * @returns void
+   */
+  private async loadProject() {
+    if (!this.projectId) return;
+
+    try {
+      this.currentProject = await this.projectService.getProjectById(this.projectId);
+
+      // Fill the form with project data
+      this.name = this.currentProject.name;
+      this.description = this.currentProject.description || '';
+
+      // Load current project members (excluding the owner)
+      const members = this.currentProject.members || [];
+      const ownerId = this.currentProject.owner?._id;
+      this.selectedUsers = members
+        .map((member: any) => member.user)
+        .filter((user: User | undefined) => !!user && user._id !== ownerId) as User[];
+
+      // Check if the user is the owner or throw error
+      if (this.currentProject.owner?._id !== this.auth.currentUser?._id) {
+        throw new Error("Vous n'avez pas les droits pour modifier ce projet");
+      }
+    } catch (err: any) {
+      throw new Error(err.message || 'Erreur lors du chargement du projet');
+    }
+  }
+
+  /**
+   * Search users when the search query changes
+   * @returns void
+   */
+  onSearchChange() {
+    this.error = '';
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    const q = this.searchQuery?.trim();
+    if (!q) {
+      this.usersResults = [];
+      return;
+    }
+    this.searchTimer = setTimeout(() => this.searchUsers(q), 300);
+  }
+
+  /**
+   * Search users based on the query
+   * @param query - The query
+   */
+  private searchUsers(query: string) {
+    const q = query.toLowerCase();
+    const selectedEmails = new Set(this.selectedUsers.map((u) => u.email));
+
+    this.usersResults = this.allUsers.filter(
+      (user) =>
+        !selectedEmails.has(user.email) &&
+        (user.name.toLowerCase().includes(q) || user.email.toLowerCase().includes(q)) &&
+        user._id !== this.auth.currentUser?._id,
+    );
+  }
+
+  /**
+   * Add a user to the selected users list
+   * @param u - User to add
+   */
+  addUser(u: User) {
+    if (!this.selectedUsers.find((s) => s.email === u.email)) {
+      this.selectedUsers.push(u);
+    }
+    this.searchQuery = '';
+    this.usersResults = [];
+  }
+
+  /**
+   * Remove a user from the selected users list
+   * @param u - User to remove
+   */
+  removeUser(u: User) {
+    this.selectedUsers = this.selectedUsers.filter((s) => s.email !== u.email);
+  }
+
+  /**
+   * Submit the form to create or update the project
+   * @returns void
+   */
+  async submit() {
+    if (this.loading) return;
+    this.error = '';
+
+    if (!this.name.trim()) {
+      this.error = 'Le nom du projet est requis.';
+      return;
+    }
+
+    this.loading = true;
+    try {
+      if (this.isEditMode && this.projectId) {
+        // Edit mode
+        await this.projectService.updateProject(this.projectId, {
+          name: this.name.trim(),
+          description: this.description.trim(),
+        });
+
+        // Handle member changes
+        await this.updateProjectMembers();
+
+        await this.router.navigate(['/project', this.projectId]);
+      } else {
+        // Create mode
+        await this.projectService.createProject(
+          this.name.trim(),
+          this.description.trim(),
+          this.selectedUsers.map((u) => u.email),
+        );
+        await this.router.navigateByUrl('/dashboard');
+      }
+    } catch (err: any) {
+      console.error('Project operation error', err);
+      this.error =
+        err?.message ||
+        `Erreur lors de la ${this.isEditMode ? 'modification' : 'création'} du projet.`;
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  /**
+   * Handle updating project members in edit mode
+   * @returns void
+   */
+  private async updateProjectMembers() {
+    if (!this.projectId || !this.currentProject) return;
+
+    // Compare current members with new ones
+    const currentMembers: User[] = (this.currentProject.members || [])
+      .map((m: any) => m.user)
+      .filter((u: any) => !!u) as User[];
+    const newMembers = this.selectedUsers;
+
+    const currentMemberIds = new Set(currentMembers.map((m) => m._id || m.id));
+    const newMemberIds = new Set(newMembers.map((m) => m._id || m.id));
+
+    const membersToAdd = newMembers.filter((m) => !currentMemberIds.has(m._id || m.id));
+    const membersToRemove: User[] = currentMembers.filter((m) => !newMemberIds.has(m._id || m.id));
+
+    // Add new members
+    for (const member of membersToAdd) {
+      try {
+        await this.projectService.addMember(this.projectId, member._id || member.id || '');
+      } catch (err) {
+        console.warn(`Error adding ${member.name}:`, err);
+      }
+    }
+
+    // Remove old members
+    for (const member of membersToRemove) {
+      try {
+        await this.projectService.removeMember(this.projectId, member._id || member.id || '');
+      } catch (err) {
+        console.warn(`Error removing ${member.name}:`, err);
+      }
+    }
+  }
+
+  /**
+   * Cancel and navigate back
+   */
+  cancel() {
+    if (this.isEditMode && this.projectId) {
+      this.router.navigate(['/project', this.projectId]);
+    } else {
+      this.router.navigateByUrl('/dashboard');
+    }
+  }
+}
