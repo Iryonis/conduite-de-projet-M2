@@ -12,7 +12,7 @@ RUN npm install
 # Copier le reste du code (sera monté en volume)
 COPY . .
 
-EXPOSE 5173
+EXPOSE 4200
 
 ENV NODE_ENV=development
 

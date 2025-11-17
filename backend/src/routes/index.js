@@ -5,9 +5,12 @@ import {
   addProject,
   updateProject,
   removeProject,
+  addMember,
+  removeMember,
 } from "../controllers/projectsController.js";
 import {
   getAllUsers,
+  getUserById,
   registerUser,
   loginUser,
 } from "../controllers/authController.js";
@@ -48,7 +51,12 @@ router.route("/projects").get(async (req, res) => {
       .json({ success: false, message: "No token provided" });
   }
   await requireAuth(req, res, async () => {
-    let responses = await getAllProjects();
+    const userId = req.user.id;
+    const filters = {
+      status: req.query.status,
+      tags: req.query.tags ? req.query.tags.split(",") : undefined,
+    };
+    let responses = await getAllProjects(userId, filters);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
@@ -112,8 +120,9 @@ router.route("/projects").post(validateAddProject, async (req, res) => {
       .json({ success: false, message: "No token provided" });
   }
   await requireAuth(req, res, async () => {
+    const ownerId = req.user.id;
     let body = req.body;
-    let responses = await addProject(body);
+    let responses = await addProject(body, ownerId);
     if (responses.success) {
       res.status(201).json(responses);
     } else {
@@ -149,8 +158,9 @@ router.route("/projects/:id").put(validateUpdateProject, async (req, res) => {
   }
   await requireAuth(req, res, async () => {
     let id = req.params.id;
-    let { name, age } = req.body;
-    let responses = await updateProject(id, name, age);
+    const userId = req.user.id;
+    let updateData = req.body;
+    let responses = await updateProject(id, updateData, userId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
@@ -186,11 +196,66 @@ router.route("/projects/:id").delete(validateProjectId, async (req, res) => {
   }
   await requireAuth(req, res, async () => {
     let id = req.params.id;
-    let responses = await removeProject(id);
+    const userId = req.user.id;
+    let responses = await removeProject(id, userId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
       res.status(404).json(responses);
+    }
+  });
+});
+
+// ========================================
+// ROUTES POUR LA GESTION DES MEMBRES
+// ========================================
+
+// Add member to project
+router.route("/projects/:id/members").post(async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const projectId = req.params.id;
+    const requesterId = req.user.id;
+    const { userId } = req.body;
+
+    if (!userId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "userId is required" });
+    }
+
+    let responses = await addMember(projectId, userId, requesterId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+// Remove member from project
+router.route("/projects/:id/members/:userId").delete(async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const projectId = req.params.id;
+    const requesterId = req.user.id;
+    const userId = req.params.userId;
+
+    let responses = await removeMember(projectId, userId, requesterId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
     }
   });
 });
@@ -208,6 +273,32 @@ router.route("/projects/:id").delete(validateProjectId, async (req, res) => {
  */
 router.route("/users").get(async function (req, res) {
   let responses = await getAllUsers();
+  if (responses.success) {
+    res.status(200).json(responses);
+  } else {
+    res.status(404).json(responses);
+  }
+});
+
+/**
+ * @openapi
+ * /users/{id}:
+ *   get:
+ *     description: Get user by ID
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the user to retrieve
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns the user with the specified ID
+ */
+router.route("/users/:id").get(async function (req, res) {
+  let id = req.params.id;
+  let responses = await getUserById(id);
   if (responses.success) {
     res.status(200).json(responses);
   } else {

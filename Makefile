@@ -31,6 +31,7 @@ help:
 	@echo ""
 	@echo "UTILITAIRES"
 	@echo "  make clean           Tout arreter et nettoyer"
+	@echo "  make db-reset        Vider la base de donnees"
 	@echo "  make shell-backend   Shell du backend"
 	@echo "  make shell-frontend  Shell du frontend"
 	@echo "  make shell-mongo     Shell MongoDB"
@@ -114,3 +115,7 @@ shell-redis:
 clean:
 	docker compose down -v
 	docker compose -f docker-compose.dev.yml down -v
+
+db-reset:
+	docker exec m2cdp-mongodb-dev mongosh --eval "db.getSiblingDB('mongodb').dropDatabase()"
+	docker exec m2cdp-mongodb-dev mongosh --eval "db.getSiblingDB('M2CDP').dropDatabase()"

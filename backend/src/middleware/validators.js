@@ -85,11 +85,15 @@ export const validateAddProject = [
     .isLength({ min: 2, max: 100 })
     .withMessage("Le nom doit contenir entre 2 et 100 caractères"),
 
-  body("describe")
+  body("status")
     .optional()
-    .trim()
-    .isLength({ max: 500 })
-    .withMessage("La description ne doit pas dépasser 500 caractères"),
+    .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
+    .withMessage("Statut invalide"),
+
+  body("tags")
+    .optional()
+    .isArray()
+    .withMessage("Les tags doivent être un tableau"),
 
   handleValidationErrors,
 ];
@@ -107,11 +111,21 @@ export const validateUpdateProject = [
     .isLength({ min: 2, max: 100 })
     .withMessage("Le nom doit contenir entre 2 et 100 caractères"),
 
-  body("describe")
+  body("description")
     .optional()
     .trim()
-    .isLength({ max: 500 })
-    .withMessage("La description ne doit pas dépasser 500 caractères"),
+    .isLength({ max: 1000 })
+    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+
+  body("status")
+    .optional()
+    .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
+    .withMessage("Statut invalide"),
+
+  body("tags")
+    .optional()
+    .isArray()
+    .withMessage("Les tags doivent être un tableau"),
 
   handleValidationErrors,
 ];

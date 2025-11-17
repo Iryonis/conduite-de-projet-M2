@@ -1,70 +1,239 @@
-import Project from '../models/projectsModel.js';
+import Project from "../models/projectsModel.js";
 
-// Get all projects
-export async function getAllProjects() {
-    let total = await Project.countDocuments({});
-    let limit = parseInt(total);
+// Get all projects (with filters and populate)
+export async function getAllProjects(userId = null, filters = {}) {
+  try {
+    let query = {};
 
-    try {
-        const projects = await Project.find().limit(limit);
-        return {
-            success: true,
-            data: projects,
-            total: total.toString(),
-        }
-    } catch (err) {
-        return { success: false, message: "Projects not found " + err };
+    // Filtrer par propriétaire ou membre
+    if (userId) {
+      query = {
+        $or: [{ owner: userId }, { "members.user": userId }],
+      };
     }
+
+    // Filtres additionnels (status, tags)
+    if (filters.status) query.status = filters.status;
+    if (filters.tags) query.tags = { $in: filters.tags };
+
+    const projects = await Project.find(query)
+      .populate("owner", "name email")
+      .populate("members.user", "name email")
+      .sort({ updatedAt: -1 });
+
+    return {
+      success: true,
+      data: projects,
+      total: projects.length,
+    };
+  } catch (err) {
+    return { success: false, message: "Projects not found: " + err.message };
+  }
 }
 
 // Get project by Id
 export async function getProjectById(id) {
-    try {
-        const project = await Project.findById(id);
-        if (project) {
-            return { success: true, data: project };
-        } else {
-            return { success: false, message: "Project not found" };
-        }
-    } catch (err) {
-        return { success: false, message: "Error retrieving project: " + err };
+  try {
+    const project = await Project.findById(id)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    if (project) {
+      return { success: true, data: project };
+    } else {
+      return { success: false, message: "Project not found" };
     }
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error retrieving project: " + err.message,
+    };
+  }
 }
 
 // Add a new project, returns the added project
-export async function addProject(body) {
-    try {
-        const project = await Project.create(body);
-        return { success: true, data: project };
-    } catch (err) {
-        return { success: false, message: "Error adding project: " + err };
-    }
+export async function addProject(body, ownerId) {
+  try {
+    // Créer le projet avec le owner
+    const projectData = {
+      ...body,
+      owner: ownerId,
+      members: [
+        {
+          user: ownerId,
+          joinedAt: new Date(),
+        },
+      ],
+    };
+
+    const project = await Project.create(projectData);
+    const populatedProject = await Project.findById(project._id)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: populatedProject };
+  } catch (err) {
+    return { success: false, message: "Error adding project: " + err.message };
+  }
 }
 
 // Update an existing project
-export async function updateProject(id, name = null, describe = null) {
-    try {
-        const project = await Project.findByIdAndUpdate(id, { name, describe }, { new: true });
-        if (project) {
-            return { success: true, data: project };
-        } else {
-            return { success: false, message: "Project not found" };
-        }
-    } catch (err) {
-        return { success: false, message: "Error updating project: " + err };
+export async function updateProject(id, updateData, userId) {
+  try {
+    const project = await Project.findById(id);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
     }
+
+    // Vérifier que l'utilisateur est le owner
+    if (project.owner.toString() !== userId.toString()) {
+      return {
+        success: false,
+        message: "Only the project owner can update the project",
+      };
+    }
+
+    // Filtrer les champs non modifiables
+    const allowedFields = ["name", "description", "status", "tags"];
+    const filteredData = {};
+
+    allowedFields.forEach((field) => {
+      if (updateData[field] !== undefined) {
+        filteredData[field] = updateData[field];
+      }
+    });
+
+    const updatedProject = await Project.findByIdAndUpdate(id, filteredData, {
+      new: true,
+      runValidators: true,
+    })
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: updatedProject };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error updating project: " + err.message,
+    };
+  }
 }
 
 // Remove an existing project
-export async function removeProject(id) {
-    try {
-        const project = await Project.findByIdAndDelete(id);
-        if (project) {
-            return { success: true, data: project };
-        } else {
-            return { success: false, message: "Project not found" };
-        }
-    } catch (err) {
-        return { success: false, message: "Error removing project: " + err };
+export async function removeProject(id, userId) {
+  try {
+    const project = await Project.findById(id);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
     }
+
+    // Vérifier que l'utilisateur est le owner
+    if (project.owner.toString() !== userId.toString()) {
+      return {
+        success: false,
+        message: "Only the project owner can delete the project",
+      };
+    }
+
+    await Project.findByIdAndDelete(id);
+
+    return {
+      success: true,
+      message: "Project deleted successfully",
+      data: project,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error removing project: " + err.message,
+    };
+  }
+}
+
+// Add a member to a project
+export async function addMember(projectId, userId, requesterId) {
+  try {
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur qui fait la requête est le owner
+    if (project.owner.toString() !== requesterId.toString()) {
+      return {
+        success: false,
+        message: "Only the project owner can add members",
+      };
+    }
+
+    // Vérifier si le membre existe déjà
+    const existingMember = project.members.find(
+      (m) => m.user.toString() === userId.toString(),
+    );
+
+    if (existingMember) {
+      return { success: false, message: "User is already a member" };
+    }
+
+    // Ajouter le membre
+    project.members.push({
+      user: userId,
+      joinedAt: new Date(),
+    });
+
+    await project.save();
+
+    const updatedProject = await Project.findById(projectId)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: updatedProject };
+  } catch (err) {
+    return { success: false, message: "Error adding member: " + err.message };
+  }
+}
+
+// Remove a member from a project
+export async function removeMember(projectId, userId, requesterId) {
+  try {
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur qui fait la requête est le owner ou si c'est lui même qui se retire
+    if (
+      project.owner.toString() !== requesterId.toString() &&
+      userId.toString() !== requesterId.toString()
+    ) {
+      return {
+        success: false,
+        message: "Only the project owner can remove members",
+      };
+    }
+
+    // Empêcher la suppression du owner
+    if (project.owner.toString() === userId.toString()) {
+      return { success: false, message: "Cannot remove the project owner" };
+    }
+
+    // Retirer le membre
+    project.members = project.members.filter(
+      (m) => m.user.toString() !== userId.toString(),
+    );
+
+    await project.save();
+
+    const updatedProject = await Project.findById(projectId)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: updatedProject };
+  } catch (err) {
+    return { success: false, message: "Error removing member: " + err.message };
+  }
 }
