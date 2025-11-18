@@ -129,3 +129,113 @@ export const validateUpdateProject = [
 
   handleValidationErrors,
 ];
+
+// ==========================================
+// VALIDATIONS POUR LES ISSUES
+// ==========================================
+
+export const validateIssueId = [
+  param("id")
+    .notEmpty()
+    .withMessage("L'ID de l'issue est requis")
+    .isMongoId()
+    .withMessage("L'ID de l'issue n'est pas valide"),
+
+  handleValidationErrors,
+];
+
+export const validateCreateIssue = [
+  body("projectId")
+    .notEmpty()
+    .withMessage("L'ID du projet est requis")
+    .isMongoId()
+    .withMessage("L'ID du projet n'est pas valide"),
+
+  body("title")
+    .trim()
+    .notEmpty()
+    .withMessage("Le titre de l'issue est requis")
+    .isLength({ min: 2, max: 200 })
+    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+
+  body("description")
+    .optional()
+    .trim()
+    .isLength({ max: 5000 })
+    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+
+  body("priority")
+    .optional()
+    .isIn(["low", "medium", "high", "critical"])
+    .withMessage("Priorité invalide"),
+
+  body("labels")
+    .optional()
+    .isArray()
+    .withMessage("Les labels doivent être un tableau"),
+
+  body("assignedTo")
+    .optional()
+    .isMongoId()
+    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+
+  handleValidationErrors,
+];
+
+export const validateUpdateIssue = [
+  param("id")
+    .notEmpty()
+    .withMessage("L'ID de l'issue est requis")
+    .isMongoId()
+    .withMessage("L'ID de l'issue n'est pas valide"),
+
+  body("title")
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 200 })
+    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+
+  body("description")
+    .optional()
+    .trim()
+    .isLength({ max: 5000 })
+    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+
+  body("priority")
+    .optional()
+    .isIn(["low", "medium", "high", "critical"])
+    .withMessage("Priorité invalide"),
+
+  body("labels")
+    .optional()
+    .isArray()
+    .withMessage("Les labels doivent être un tableau"),
+
+  handleValidationErrors,
+];
+
+export const validateAssignIssue = [
+  param("id")
+    .notEmpty()
+    .withMessage("L'ID de l'issue est requis")
+    .isMongoId()
+    .withMessage("L'ID de l'issue n'est pas valide"),
+
+  body("assignedTo")
+    .notEmpty()
+    .withMessage("L'ID de l'utilisateur assigné est requis")
+    .isMongoId()
+    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+
+  handleValidationErrors,
+];
+
+export const validateProjectIdParam = [
+  param("projectId")
+    .notEmpty()
+    .withMessage("L'ID du projet est requis")
+    .isMongoId()
+    .withMessage("L'ID du projet n'est pas valide"),
+
+  handleValidationErrors,
+];
