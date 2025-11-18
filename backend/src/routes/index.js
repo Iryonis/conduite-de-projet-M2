@@ -14,6 +14,15 @@ import {
   registerUser,
   loginUser,
 } from "../controllers/authController.js";
+import {
+  createIssue,
+  updateIssue,
+  closeIssue,
+  assignIssue,
+  getProjectIssues,
+  getIssueById,
+  reopenIssue,
+} from "../controllers/issuesController.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
   validateRegister,
@@ -21,6 +30,11 @@ import {
   validateProjectId,
   validateAddProject,
   validateUpdateProject,
+  validateCreateIssue,
+  validateUpdateIssue,
+  validateAssignIssue,
+  validateIssueId,
+  validateProjectIdParam,
 } from "../middleware/validators.js";
 
 const router = Router();
@@ -259,6 +273,298 @@ router.route("/projects/:id/members/:userId").delete(async (req, res) => {
     }
   });
 });
+
+// ========================================
+// ROUTES POUR LA GESTION DES ISSUES
+// ========================================
+
+/**
+ * @openapi
+ * /projects/{projectId}/issues:
+ *   get:
+ *     description: Get all issues for a project with optional filters
+ *     parameters:
+ *       - name: projectId
+ *         in: path
+ *         required: true
+ *         description: ID of the project
+ *         schema:
+ *           type: string
+ *       - name: status
+ *         in: query
+ *         description: Filter by status
+ *         schema:
+ *           type: string
+ *       - name: assignedTo
+ *         in: query
+ *         description: Filter by assigned user ID
+ *         schema:
+ *           type: string
+ *       - name: priority
+ *         in: query
+ *         description: Filter by priority
+ *         schema:
+ *           type: string
+ *       - name: sortBy
+ *         in: query
+ *         description: Sort field (date, title, status, issueNumber, priority)
+ *         schema:
+ *           type: string
+ *       - name: order
+ *         in: query
+ *         description: Sort order (asc or desc)
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns all issues for the project
+ */
+router
+  .route("/projects/:projectId/issues")
+  .get(validateProjectIdParam, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const projectId = req.params.projectId;
+      const userId = req.user.id;
+      const filters = {
+        status: req.query.status,
+        assignedTo: req.query.assignedTo,
+        priority: req.query.priority,
+        createdBy: req.query.createdBy,
+        labels: req.query.labels ? req.query.labels.split(",") : undefined,
+        sortBy: req.query.sortBy || "date",
+        order: req.query.order || "desc",
+      };
+
+      let responses = await getProjectIssues(projectId, userId, filters);
+      if (responses.success) {
+        res.status(200).json(responses);
+      } else {
+        res.status(404).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /projects/{projectId}/issues:
+ *   post:
+ *     description: Create a new issue for a project
+ *     parameters:
+ *       - name: projectId
+ *         in: path
+ *         required: true
+ *         description: ID of the project
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '201':
+ *         description: Issue created successfully
+ */
+router
+  .route("/projects/:projectId/issues")
+  .post(validateCreateIssue, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const userId = req.user.id;
+      let body = { ...req.body, projectId: req.params.projectId };
+      let responses = await createIssue(body, userId);
+      if (responses.success) {
+        res.status(201).json(responses);
+      } else {
+        res.status(400).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /issues/{id}:
+ *   get:
+ *     description: Get issue by ID
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the issue to retrieve
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns the issue with the specified ID
+ */
+router.route("/issues/:id").get(validateIssueId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const issueId = req.params.id;
+    const userId = req.user.id;
+    let responses = await getIssueById(issueId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /issues/{id}:
+ *   put:
+ *     description: Update an existing issue
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the issue to update
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Issue updated successfully
+ */
+router.route("/issues/:id").put(validateUpdateIssue, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const issueId = req.params.id;
+    const userId = req.user.id;
+    let updateData = req.body;
+    let responses = await updateIssue(issueId, updateData, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /issues/{id}/close:
+ *   patch:
+ *     description: Close an issue
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the issue to close
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Issue closed successfully
+ */
+router.route("/issues/:id/close").patch(validateIssueId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const issueId = req.params.id;
+    const userId = req.user.id;
+    let responses = await closeIssue(issueId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /issues/{id}/reopen:
+ *   patch:
+ *     description: Reopen a closed issue
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the issue to reopen
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Issue reopened successfully
+ */
+router.route("/issues/:id/reopen").patch(validateIssueId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const issueId = req.params.id;
+    const userId = req.user.id;
+    let responses = await reopenIssue(issueId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /issues/{id}/assign:
+ *   patch:
+ *     description: Assign an issue to a user
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the issue to assign
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Issue assigned successfully
+ */
+router
+  .route("/issues/:id/assign")
+  .patch(validateAssignIssue, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const issueId = req.params.id;
+      const userId = req.user.id;
+      const { assignedTo } = req.body;
+      let responses = await assignIssue(issueId, assignedTo, userId);
+      if (responses.success) {
+        res.status(200).json(responses);
+      } else {
+        res.status(400).json(responses);
+      }
+    });
+  });
 
 ///////////////////////////////////////////////////////////////////////////////////
 
