@@ -9,8 +9,8 @@ export default {
   plugins: [
     {
       rules: {
-        "header-format": ({ type, issue, message }) =>
-          type && issue && message
+        "header-format": ({ type, message }) =>
+          type && message
             ? [true, ""]
             : [
                 false,
