@@ -1,0 +1,388 @@
+import Issue from "../models/issuesModel.js";
+import Project from "../models/projectsModel.js";
+
+// Créer une nouvelle issue
+export async function createIssue(body, userId) {
+  try {
+    const { projectId, title, description, priority, labels, assignedTo } =
+      body;
+
+    // Vérifier que le projet existe
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to create an issue",
+      };
+    }
+
+    // Calculer le prochain numéro d'issue pour ce projet
+    const lastIssue = await Issue.findOne({ project: projectId })
+      .sort({ issueNumber: -1 })
+      .limit(1);
+
+    const issueNumber = lastIssue ? lastIssue.issueNumber + 1 : 1;
+
+    // Créer l'issue
+    const issueData = {
+      title,
+      description,
+      project: projectId,
+      issueNumber,
+      createdBy: userId,
+      status: "open",
+    };
+
+    if (priority) issueData.priority = priority;
+    if (labels) issueData.labels = labels;
+    if (assignedTo) issueData.assignedTo = assignedTo;
+
+    const issue = await Issue.create(issueData);
+
+    // Mettre à jour les statistiques du projet
+    project.stats.issuesCount += 1;
+    project.stats.openIssuesCount += 1;
+    project.issues.push(issue._id);
+    await project.save();
+
+    const populatedIssue = await Issue.findById(issue._id)
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: populatedIssue };
+  } catch (err) {
+    return { success: false, message: "Error creating issue: " + err.message };
+  }
+}
+
+// Modifier une issue
+export async function updateIssue(issueId, updateData, userId) {
+  try {
+    const issue = await Issue.findById(issueId).populate("project");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = issue.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to update this issue",
+      };
+    }
+
+    // Filtrer les champs modifiables
+    const allowedFields = ["title", "description", "priority", "labels"];
+    const filteredData = {};
+
+    allowedFields.forEach((field) => {
+      if (updateData[field] !== undefined) {
+        filteredData[field] = updateData[field];
+      }
+    });
+
+    const updatedIssue = await Issue.findByIdAndUpdate(issueId, filteredData, {
+      new: true,
+      runValidators: true,
+    })
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedIssue };
+  } catch (err) {
+    return { success: false, message: "Error updating issue: " + err.message };
+  }
+}
+
+// Fermer une issue
+export async function closeIssue(issueId, userId) {
+  try {
+    const issue = await Issue.findById(issueId).populate("project");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = issue.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to close this issue",
+      };
+    }
+
+    // Vérifier si l'issue n'est pas déjà fermée
+    if (issue.status === "closed") {
+      return { success: false, message: "Issue is already closed" };
+    }
+
+    // Mettre à jour l'issue
+    issue.status = "closed";
+    issue.closedAt = new Date();
+    await issue.save();
+
+    // Mettre à jour les statistiques du projet
+    await Project.findByIdAndUpdate(issue.project._id, {
+      $inc: { "stats.openIssuesCount": -1, "stats.closedIssuesCount": 1 },
+    });
+
+    const updatedIssue = await Issue.findById(issueId)
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedIssue };
+  } catch (err) {
+    return { success: false, message: "Error closing issue: " + err.message };
+  }
+}
+
+// Assigner une issue à un utilisateur
+export async function assignIssue(issueId, assignedUserId, userId) {
+  try {
+    const issue = await Issue.findById(issueId).populate("project");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = issue.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to assign this issue",
+      };
+    }
+
+    // Vérifier que l'utilisateur assigné est membre du projet
+    const isAssignedUserMember =
+      project.members.some(
+        (m) => m.user.toString() === assignedUserId.toString(),
+      ) || project.owner.toString() === assignedUserId.toString();
+
+    if (!isAssignedUserMember) {
+      return {
+        success: false,
+        message: "Assigned user must be a member of the project",
+      };
+    }
+
+    // Assigner l'issue
+    issue.assignedTo = assignedUserId;
+    await issue.save();
+
+    const updatedIssue = await Issue.findById(issueId)
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedIssue };
+  } catch (err) {
+    return { success: false, message: "Error assigning issue: " + err.message };
+  }
+}
+
+// Récupérer les issues d'un projet avec filtres
+export async function getProjectIssues(projectId, userId, filters = {}) {
+  try {
+    // Vérifier que le projet existe
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to view its issues",
+      };
+    }
+
+    // Construire la requête avec filtres
+    let query = { project: projectId };
+
+    // Filtre par statut
+    if (filters.status) {
+      query.status = filters.status;
+    }
+
+    // Filtre par assigné
+    if (filters.assignedTo) {
+      query.assignedTo = filters.assignedTo;
+    }
+
+    // Filtre par priorité
+    if (filters.priority) {
+      query.priority = filters.priority;
+    }
+
+    // Filtre par créateur
+    if (filters.createdBy) {
+      query.createdBy = filters.createdBy;
+    }
+
+    // Filtre par labels
+    if (filters.labels && filters.labels.length > 0) {
+      query.labels = { $in: filters.labels };
+    }
+
+    // Construire le tri
+    let sortOptions = {};
+    if (filters.sortBy) {
+      switch (filters.sortBy) {
+        case "date":
+          sortOptions = { createdAt: filters.order === "asc" ? 1 : -1 };
+          break;
+        case "title":
+          sortOptions = { title: filters.order === "asc" ? 1 : -1 };
+          break;
+        case "status":
+          sortOptions = { status: filters.order === "asc" ? 1 : -1 };
+          break;
+        case "issueNumber":
+          sortOptions = { issueNumber: filters.order === "asc" ? 1 : -1 };
+          break;
+        case "priority":
+          sortOptions = { priority: filters.order === "asc" ? 1 : -1 };
+          break;
+        default:
+          sortOptions = { createdAt: -1 };
+      }
+    } else {
+      sortOptions = { createdAt: -1 };
+    }
+
+    const issues = await Issue.find(query)
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email")
+      .sort(sortOptions);
+
+    return {
+      success: true,
+      data: issues,
+      total: issues.length,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error retrieving issues: " + err.message,
+    };
+  }
+}
+
+// Récupérer une issue par son ID
+export async function getIssueById(issueId, userId) {
+  try {
+    const issue = await Issue.findById(issueId)
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = await Project.findById(issue.project._id);
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to view this issue",
+      };
+    }
+
+    return { success: true, data: issue };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error retrieving issue: " + err.message,
+    };
+  }
+}
+
+// Rouvrir une issue fermée
+export async function reopenIssue(issueId, userId) {
+  try {
+    const issue = await Issue.findById(issueId).populate("project");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = issue.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to reopen this issue",
+      };
+    }
+
+    // Vérifier si l'issue n'est pas déjà ouverte
+    if (issue.status === "open") {
+      return { success: false, message: "Issue is already open" };
+    }
+
+    // Mettre à jour l'issue
+    const wasClosedBefore = issue.status === "closed";
+    issue.status = "open";
+    issue.closedAt = null;
+    await issue.save();
+
+    // Mettre à jour les statistiques du projet si l'issue était fermée
+    if (wasClosedBefore) {
+      await Project.findByIdAndUpdate(issue.project._id, {
+        $inc: { "stats.openIssuesCount": 1, "stats.closedIssuesCount": -1 },
+      });
+    }
+
+    const updatedIssue = await Issue.findById(issueId)
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedIssue };
+  } catch (err) {
+    return { success: false, message: "Error reopening issue: " + err.message };
+  }
+}
