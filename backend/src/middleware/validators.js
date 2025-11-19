@@ -239,3 +239,107 @@ export const validateProjectIdParam = [
 
   handleValidationErrors,
 ];
+
+// ==========================================
+// VALIDATIONS POUR LES TÂCHES
+// ==========================================
+
+export const validateTaskId = [
+  param("id")
+    .notEmpty()
+    .withMessage("L'ID de la tâche est requis")
+    .isMongoId()
+    .withMessage("L'ID de la tâche n'est pas valide"),
+
+  handleValidationErrors,
+];
+
+export const validateCreateTask = [
+  param("issueId")
+    .notEmpty()
+    .withMessage("L'ID de l'issue est requis")
+    .isMongoId()
+    .withMessage("L'ID de l'issue n'est pas valide"),
+
+  body("title")
+    .trim()
+    .notEmpty()
+    .withMessage("Le titre de la tâche est requis")
+    .isLength({ min: 2, max: 200 })
+    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+
+  body("description")
+    .optional()
+    .trim()
+    .isLength({ max: 5000 })
+    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+
+  body("priority")
+    .optional()
+    .isIn(["low", "medium", "high", "critical"])
+    .withMessage("Priorité invalide"),
+
+  body("assignedTo")
+    .optional()
+    .isMongoId()
+    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+
+  body("dueDate")
+    .optional()
+    .isISO8601()
+    .withMessage("La date d'échéance doit être une date valide"),
+
+  handleValidationErrors,
+];
+
+export const validateUpdateTask = [
+  param("id")
+    .notEmpty()
+    .withMessage("L'ID de la tâche est requis")
+    .isMongoId()
+    .withMessage("L'ID de la tâche n'est pas valide"),
+
+  body("title")
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 200 })
+    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+
+  body("description")
+    .optional()
+    .trim()
+    .isLength({ max: 5000 })
+    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+
+  body("priority")
+    .optional()
+    .isIn(["low", "medium", "high", "critical"])
+    .withMessage("Priorité invalide"),
+
+  body("status")
+    .optional()
+    .isIn(["todo", "in_progress", "done"])
+    .withMessage("Statut invalide"),
+
+  body("assignedTo")
+    .optional()
+    .isMongoId()
+    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+
+  body("dueDate")
+    .optional()
+    .isISO8601()
+    .withMessage("La date d'échéance doit être une date valide"),
+
+  handleValidationErrors,
+];
+
+export const validateIssueIdParam = [
+  param("issueId")
+    .notEmpty()
+    .withMessage("L'ID de l'issue est requis")
+    .isMongoId()
+    .withMessage("L'ID de l'issue n'est pas valide"),
+
+  handleValidationErrors,
+];
