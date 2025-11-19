@@ -23,6 +23,13 @@ import {
   getIssueById,
   reopenIssue,
 } from "../controllers/issuesController.js";
+import {
+  createTask,
+  updateTask,
+  deleteTask,
+  getIssueTasks,
+  getTaskById,
+} from "../controllers/tasksController.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
   validateRegister,
@@ -35,6 +42,10 @@ import {
   validateAssignIssue,
   validateIssueId,
   validateProjectIdParam,
+  validateCreateTask,
+  validateUpdateTask,
+  validateTaskId,
+  validateIssueIdParam,
 } from "../middleware/validators.js";
 
 const router = Router();
@@ -565,6 +576,229 @@ router
       }
     });
   });
+
+// ========================================
+// ROUTES POUR LA GESTION DES TÂCHES
+// ========================================
+
+/**
+ * @openapi
+ * /issues/{issueId}/tasks:
+ *   get:
+ *     description: Get all tasks for an issue with optional filters
+ *     parameters:
+ *       - name: issueId
+ *         in: path
+ *         required: true
+ *         description: ID of the issue
+ *         schema:
+ *           type: string
+ *       - name: status
+ *         in: query
+ *         description: Filter by status (todo, in_progress, done)
+ *         schema:
+ *           type: string
+ *       - name: assignedTo
+ *         in: query
+ *         description: Filter by assigned user ID
+ *         schema:
+ *           type: string
+ *       - name: priority
+ *         in: query
+ *         description: Filter by priority (low, medium, high, critical)
+ *         schema:
+ *           type: string
+ *       - name: createdBy
+ *         in: query
+ *         description: Filter by creator user ID
+ *         schema:
+ *           type: string
+ *       - name: sortBy
+ *         in: query
+ *         description: Sort field (date, title, status, priority, dueDate)
+ *         schema:
+ *           type: string
+ *       - name: order
+ *         in: query
+ *         description: Sort order (asc or desc)
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns all tasks for the issue
+ */
+router
+  .route("/issues/:issueId/tasks")
+  .get(validateIssueIdParam, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const issueId = req.params.issueId;
+      const userId = req.user.id;
+      const filters = {
+        status: req.query.status,
+        assignedTo: req.query.assignedTo,
+        priority: req.query.priority,
+        createdBy: req.query.createdBy,
+        sortBy: req.query.sortBy || "date",
+        order: req.query.order || "desc",
+      };
+
+      let responses = await getIssueTasks(issueId, userId, filters);
+      if (responses.success) {
+        res.status(200).json(responses);
+      } else {
+        res.status(404).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /issues/{issueId}/tasks:
+ *   post:
+ *     description: Create a new task for an issue
+ *     parameters:
+ *       - name: issueId
+ *         in: path
+ *         required: true
+ *         description: ID of the issue
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '201':
+ *         description: Task created successfully
+ */
+router
+  .route("/issues/:issueId/tasks")
+  .post(validateCreateTask, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const userId = req.user.id;
+      let body = { ...req.body, issueId: req.params.issueId };
+      let responses = await createTask(body, userId);
+      if (responses.success) {
+        res.status(201).json(responses);
+      } else {
+        res.status(400).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /tasks/{id}:
+ *   get:
+ *     description: Get task by ID
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the task to retrieve
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns the task with the specified ID
+ */
+router.route("/tasks/:id").get(validateTaskId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const taskId = req.params.id;
+    const userId = req.user.id;
+    let responses = await getTaskById(taskId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /tasks/{id}:
+ *   put:
+ *     description: Update an existing task
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the task to update
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Task updated successfully
+ */
+router.route("/tasks/:id").put(validateUpdateTask, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const taskId = req.params.id;
+    const userId = req.user.id;
+    let updateData = req.body;
+    let responses = await updateTask(taskId, updateData, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /tasks/{id}:
+ *   delete:
+ *     description: Delete an existing task
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the task to delete
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Task deleted successfully
+ */
+router.route("/tasks/:id").delete(validateTaskId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const taskId = req.params.id;
+    const userId = req.user.id;
+    let responses = await deleteTask(taskId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
 
 ///////////////////////////////////////////////////////////////////////////////////
 

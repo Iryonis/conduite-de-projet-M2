@@ -21,7 +21,7 @@ GET http://localhost:5000/api/projects?status=in_progress&tags=backend
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectById
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1 # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### addProject
@@ -37,7 +37,7 @@ Content-Type: application/json
 }
 
 ### updateProject
-PUT http://localhost:5000/api/projects/690371cec53969810c4394a1
+PUT http://localhost:5000/api/projects/690371cec53969810c4394a1 # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
@@ -49,7 +49,7 @@ Content-Type: application/json
 }
 
 ### removeProject
-DELETE http://localhost:5000/api/projects/690371d3c53969810c4394a5
+DELETE http://localhost:5000/api/projects/690371d3c53969810c4394a5 # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### ========================================
@@ -57,14 +57,14 @@ Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1
 ### ========================================
 
 ### addMember - Ajouter un membre au projet
-POST http://localhost:5000/api/projects/690371cec53969810c4394a1/members
+POST http://localhost:5000/api/projects/690371cec53969810c4394a1/members # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
-    "userId": "690909f71348ef59e8d7c198b"
+    "userId": "690909f71348ef59e8d7c198b" # userId
 }
 
 ### removeMember - Retirer un membre du projet
-DELETE http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b
+DELETE http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b # projectId, userId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8

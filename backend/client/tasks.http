@@ -1,0 +1,76 @@
+### Default URL
+GET http://localhost:5000/
+
+### Default API URL
+GET http://localhost:5000/api/
+
+### getIssueTasks - Toutes les tâches d'une issue
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getIssueTasks - Filtrer par statut
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks?status=in_progress # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getIssueTasks - Filtrer par priorité
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks?priority=high # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getIssueTasks - Filtrer par utilisateur assigné
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks?assignedTo=690909f71348ef59e8d7c198b # issueId, userId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getIssueTasks - Trier par titre (ordre alphabétique)
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks?sortBy=title&order=asc # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getIssueTasks - Trier par date d'échéance
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks?sortBy=dueDate&order=asc # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getIssueTasks - Combiner plusieurs filtres
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks?status=todo&priority=high&sortBy=priority&order=desc # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### createTask
+POST http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "title": "Ma première tâche",
+    "description": "Description de la tâche",
+    "priority": "medium",
+    "dueDate": "2025-12-31T23:59:59.999Z"
+}
+
+### createTask - Avec assignation
+POST http://localhost:5000/api/issues/690371cec53969810c4394a2/tasks # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "title": "Tâche assignée",
+    "description": "Cette tâche est assignée à un utilisateur",
+    "priority": "high",
+    "assignedTo": "690909f71348ef59e8d7c198b" # userId
+}
+
+### getTaskById
+GET http://localhost:5000/api/tasks/690371cec53969810c4394a3 # taskId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### updateTask
+PUT http://localhost:5000/api/tasks/690371cec53969810c4394a3 # taskId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "title": "Tâche modifiée",
+    "status": "in_progress",
+    "priority": "critical"
+}
+
+### deleteTask
+DELETE http://localhost:5000/api/tasks/690371cec53969810c4394a3 # taskId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8

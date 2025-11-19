@@ -5,52 +5,52 @@ GET http://localhost:5000/
 GET http://localhost:5000/api/
 
 ### getProjectIssues - Toutes les issues d'un projet
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Filtrer par status
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?status=open
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?status=open # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Filtrer par priorité
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?priority=high
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?priority=high # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Filtrer par utilisateur assigné
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?assignedTo=690909f71348ef59e8d7c198a
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?assignedTo=690909f71348ef59e8d7c198a # projectId, userId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Filtrer par labels
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?labels=bug,ui
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?labels=bug,ui # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Trier par titre (ordre alphabétique)
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?sortBy=title&order=asc
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?sortBy=title&order=asc # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Trier par date (plus récentes d'abord)
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?sortBy=date&order=desc
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?sortBy=date&order=desc # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Trier par numéro d'issue
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?sortBy=issueNumber&order=asc
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?sortBy=issueNumber&order=asc # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getProjectIssues - Combiner plusieurs filtres
-GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?status=open&priority=high&sortBy=date&order=desc
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?status=open&priority=high&sortBy=date&order=desc # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getIssueById
-GET http://localhost:5000/api/issues/690371cec53969810c4394a2
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2 # issueId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### createIssue
-POST http://localhost:5000/api/projects/690371cec53969810c4394a1/issues
+POST http://localhost:5000/api/projects/690371cec53969810c4394a1/issues # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
-    "projectId": "690371cec53969810c4394a1",
+    "projectId": "690371cec53969810c4394a1", # projectId
     "title": "Corriger le bug d'affichage",
     "description": "Le bouton de connexion ne s'affiche pas correctement sur mobile",
     "priority": "high",
@@ -58,12 +58,12 @@ Content-Type: application/json
 }
 
 ### createIssue - Avec assignation
-POST http://localhost:5000/api/projects/690371cec53969810c4394a1/issues
+POST http://localhost:5000/api/projects/690371cec53969810c4394a1/issues # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
-    "projectId": "690371cec53969810c4394a1",
+    "projectId": "690371cec53969810c4394a1", # projectId
     "title": "Implémenter la fonctionnalité de recherche",
     "description": "Ajouter une barre de recherche dans la navigation principale",
     "priority": "medium",
@@ -72,7 +72,7 @@ Content-Type: application/json
 }
 
 ### updateIssue
-PUT http://localhost:5000/api/issues/690371cec53969810c4394a2
+PUT http://localhost:5000/api/issues/690371cec53969810c4394a2 # issueId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
@@ -84,18 +84,18 @@ Content-Type: application/json
 }
 
 ### assignIssue
-PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/assign
+PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/assign # issueId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
-    "assignedTo": "690909f71348ef59e8d7c198b"
+    "assignedTo": "690909f71348ef59e8d7c198b" # userId
 }
 
 ### closeIssue
-PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/close
+PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/close # issueId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### reopenIssue
-PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/reopen
+PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/reopen # issueId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
