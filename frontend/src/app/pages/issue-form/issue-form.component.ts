@@ -61,6 +61,8 @@ import { UserService } from '../../services/user.service';
             <input
               id="title"
               type="text"
+              minlength="2"
+              maxlength="100"
               [(ngModel)]="title"
               name="title"
               placeholder="Titre de l'issue"
@@ -74,6 +76,7 @@ import { UserService } from '../../services/user.service';
             <label for="description" class="label">Description</label>
             <textarea
               id="description"
+              maxlength="1000"
               [(ngModel)]="description"
               name="description"
               placeholder="Description détaillée de l'issue"
@@ -88,8 +91,14 @@ import { UserService } from '../../services/user.service';
             <div>
               <label for="status" class="label">Statut</label>
               <select id="status" [(ngModel)]="status" name="status" class="input w-full">
-                @for (option of statusOptions; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
+                @if (isEditMode()) {
+                  @for (option of statusOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                } @else {
+                  @for (option of statusOptions.slice(0, 1); track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
                 }
               </select>
             </div>
@@ -122,12 +131,15 @@ import { UserService } from '../../services/user.service';
             <input
               id="labels"
               type="text"
+              maxlength="129"
               [(ngModel)]="labels"
               name="labels"
               placeholder="Séparez les labels par des virgules (ex: bug, urgent, frontend)"
               class="input w-full"
             />
-            <p class="text-sm text-gray-500 mt-1">Séparez les labels par des virgules</p>
+            <p class="text-sm text-gray-500 mt-1">
+              Séparez les labels par des virgules ; 5 labels maximum
+            </p>
           </div>
 
           <!-- Buttons -->
@@ -188,9 +200,7 @@ export class IssueFormComponent implements OnInit {
   statusOptions = [
     { value: 'open', label: 'Ouvert' },
     { value: 'in_progress', label: 'En cours' },
-    { value: 'resolved', label: 'Résolu' },
     { value: 'closed', label: 'Fermé' },
-    { value: 'wont_fix', label: 'Ne sera pas corrigé' },
   ];
 
   priorityOptions = [
@@ -258,6 +268,13 @@ export class IssueFormComponent implements OnInit {
     // Validation
     if (!this.title().trim()) {
       this.error.set('Le titre est requis');
+      return;
+    } else if (
+      this.labels()
+        .split(',')
+        .some((l) => l.trim().length > 25)
+    ) {
+      this.error.set('Chaque label ne doit pas dépasser 25 caractères');
       return;
     }
 

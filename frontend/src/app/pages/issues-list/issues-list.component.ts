@@ -33,8 +33,13 @@ import { UserService } from '../../services/user.service';
               <p class="text-gray-400">{{ project()!.name }}</p>
             }
           </div>
-          <button (click)="createIssue()" class="btn btn-primary">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <button (click)="createIssue()" class="btn btn-primary group">
+            <svg
+              class="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-200"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -56,7 +61,7 @@ import { UserService } from '../../services/user.service';
 
       <!-- Filters and Search -->
       <div class="card p-6 mb-6">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
           <!-- Search -->
           <div class="md:col-span-4">
             <input
@@ -120,7 +125,7 @@ import { UserService } from '../../services/user.service';
                 selectedAssignee.set('');
                 onFilterChange()
               "
-              class="btn btn-ghost w-full"
+              class="btn btn-ghost border-4 border-red-200 w-full"
             >
               Réinitialiser
             </button>
@@ -186,7 +191,7 @@ import { UserService } from '../../services/user.service';
                   </div>
 
                   <h3
-                    class="text-xl font-semibold mb-2 group-hover:text-blue-400 transition-colors"
+                    class="text-xl font-semibold mb-2 group-hover:text-blue-400 transition-colors break-all"
                   >
                     {{ issue.title }}
                   </h3>
@@ -217,6 +222,7 @@ import { UserService } from '../../services/user.service';
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             stroke-width="2"
+                            aria-hidden="true"
                             d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                           />
                         </svg>
@@ -229,8 +235,11 @@ import { UserService } from '../../services/user.service';
 
                     @if (issue.labels && issue.labels.length > 0) {
                       <div class="flex items-center gap-2">
-                        @for (label of issue.labels; track label) {
-                          <span class="px-2 py-0.5 bg-gray-700 rounded text-xs">{{ label }}</span>
+                        @for (label of issue.labels; track $index) {
+                          <span
+                            class="px-2 py-0.5 bg-gray-300 text-gray-800 border border-gray-800 rounded text-xs"
+                            >{{ label }}</span
+                          >
                         }
                       </div>
                     }
@@ -291,9 +300,7 @@ export class IssuesListComponent implements OnInit {
     { value: '', label: 'Tous les statuts' },
     { value: 'open', label: 'Ouvert' },
     { value: 'in_progress', label: 'En cours' },
-    { value: 'resolved', label: 'Résolu' },
     { value: 'closed', label: 'Fermé' },
-    { value: 'wont_fix', label: 'Ne sera pas corrigé' },
   ];
 
   priorityOptions = [
@@ -334,7 +341,7 @@ export class IssuesListComponent implements OnInit {
         status: this.selectedStatus() || undefined,
         priority: this.selectedPriority() || undefined,
         assignedTo: this.selectedAssignee() || undefined,
-        sortBy: 'date',
+        date: 'date',
         order: 'desc',
       };
 
@@ -359,18 +366,29 @@ export class IssuesListComponent implements OnInit {
 
   applySearchFilter() {
     const query = this.searchQuery().toLowerCase();
-    if (!query) {
-      this.filteredIssues.set(this.issues());
-      return;
+
+    let filtered = this.issues();
+
+    // Apply search filter
+    if (query) {
+      filtered = filtered.filter((issue) => {
+        return (
+          issue.title.toLowerCase().includes(query) ||
+          issue.description?.toLowerCase().includes(query) ||
+          issue.issueNumber.toString().includes(query) ||
+          issue.labels?.some((label) => label.toLowerCase().includes(query))
+        );
+      });
     }
 
-    const filtered = this.issues().filter((issue) => {
-      return (
-        issue.title.toLowerCase().includes(query) ||
-        issue.description?.toLowerCase().includes(query) ||
-        issue.issueNumber.toString().includes(query) ||
-        issue.labels?.some((label) => label.toLowerCase().includes(query))
-      );
+    // Filter to keep closed issues at the end
+    filtered.sort((a, b) => {
+      const aIsClosed = a.status === 'closed';
+      const bIsClosed = b.status === 'closed';
+
+      if (aIsClosed && !bIsClosed) return 1;
+      if (!aIsClosed && bIsClosed) return -1;
+      return 0;
     });
 
     this.filteredIssues.set(filtered);
@@ -411,9 +429,7 @@ export class IssuesListComponent implements OnInit {
     const statusLabels: Record<string, string> = {
       open: 'Ouvert',
       in_progress: 'En cours',
-      resolved: 'Résolu',
       closed: 'Fermé',
-      wont_fix: 'Ne sera pas corrigé',
     };
     return statusLabels[status] || status;
   }

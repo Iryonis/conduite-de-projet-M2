@@ -155,14 +155,14 @@ export const validateCreateIssue = [
     .trim()
     .notEmpty()
     .withMessage("Le titre de l'issue est requis")
-    .isLength({ min: 2, max: 200 })
-    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+    .isLength({ min: 2, max: 100 })
+    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
 
   body("description")
     .optional()
     .trim()
-    .isLength({ max: 5000 })
-    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+    .isLength({ max: 1000 })
+    .withMessage("La description ne doit pas dépasser 1000 caractères"),
 
   body("priority")
     .optional()
@@ -192,14 +192,14 @@ export const validateUpdateIssue = [
   body("title")
     .optional()
     .trim()
-    .isLength({ min: 2, max: 200 })
-    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+    .isLength({ min: 2, max: 100 })
+    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
 
   body("description")
     .optional()
     .trim()
-    .isLength({ max: 5000 })
-    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+    .isLength({ max: 1000 })
+    .withMessage("La description ne doit pas dépasser 1000 caractères"),
 
   body("priority")
     .optional()

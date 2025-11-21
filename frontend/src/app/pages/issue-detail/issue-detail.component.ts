@@ -155,7 +155,7 @@ import { AuthService } from '../../services/auth.service';
                 <div class="card">
                   <h2 class="text-xl font-semibold text-gray-900 mb-4">Labels</h2>
                   <div class="flex flex-wrap gap-2">
-                    @for (label of issue()!.labels; track label) {
+                    @for (label of issue()!.labels; track $index) {
                       <span class="px-3 py-1 bg-gray-200 text-gray-800 rounded-full text-sm">{{
                         label
                       }}</span>
@@ -261,6 +261,9 @@ export class IssueDetailComponent implements OnInit {
   error = signal<string>('');
   actionLoading = signal<string>(''); // Track which action is loading
 
+  private loadingTimeout: any;
+  private readonly LOADING_DELAY = 300;
+
   async ngOnInit() {
     // Get current user
     const user = this.authService.currentUser;
@@ -291,8 +294,12 @@ export class IssueDetailComponent implements OnInit {
   }
 
   async loadIssue() {
-    this.loading.set(true);
     this.error.set('');
+
+    // Commence le délai avant d'afficher le loading
+    this.loadingTimeout = setTimeout(() => {
+      this.loading.set(true);
+    }, this.LOADING_DELAY);
 
     try {
       const issue = await this.issueService.getIssueById(this.issueId());
@@ -300,20 +307,23 @@ export class IssueDetailComponent implements OnInit {
     } catch (err: any) {
       this.error.set(err.message);
     } finally {
+      // Annule le timeout si le loading n'a pas encore été affiché
+      clearTimeout(this.loadingTimeout);
       this.loading.set(false);
     }
   }
 
   async closeIssue() {
-    if (!confirm('Êtes-vous sûr de vouloir fermer cette issue ?')) {
-      return;
-    }
+    this.loadingTimeout = setTimeout(() => {
+      this.actionLoading.set('close');
+    }, this.LOADING_DELAY);
 
-    this.actionLoading.set('close');
     try {
       await this.issueService.closeIssue(this.issueId());
+      clearTimeout(this.loadingTimeout);
       await this.loadIssue();
     } catch (err: any) {
+      clearTimeout(this.loadingTimeout);
       this.error.set(err.message);
     } finally {
       this.actionLoading.set('');
@@ -321,11 +331,16 @@ export class IssueDetailComponent implements OnInit {
   }
 
   async reopenIssue() {
-    this.actionLoading.set('reopen');
+    this.loadingTimeout = setTimeout(() => {
+      this.actionLoading.set('reopen');
+    }, this.LOADING_DELAY);
+
     try {
       await this.issueService.reopenIssue(this.issueId());
+      clearTimeout(this.loadingTimeout);
       await this.loadIssue();
     } catch (err: any) {
+      clearTimeout(this.loadingTimeout);
       this.error.set(err.message);
     } finally {
       this.actionLoading.set('');
@@ -410,5 +425,14 @@ export class IssueDetailComponent implements OnInit {
       hour: '2-digit',
       minute: '2-digit',
     });
+  }
+
+  /**
+   * Cleans up any pending timeouts when the component is destroyed.
+   */
+  ngOnDestroy() {
+    if (this.loadingTimeout) {
+      clearTimeout(this.loadingTimeout);
+    }
   }
 }
