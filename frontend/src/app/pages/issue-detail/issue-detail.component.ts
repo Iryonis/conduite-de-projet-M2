@@ -34,21 +34,22 @@ import { AuthService } from '../../services/auth.service';
         @if (!loading() && issue()) {
           <!-- Header -->
           <div class="mb-8">
-            <button (click)="backToList()" class="btn btn-ghost mb-4 flex items-center gap-2">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-              Retour aux issues
-            </button>
-
             <div class="flex items-start justify-between gap-4 flex-wrap">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-3 mb-2 flex-wrap">
+                  <button
+                    class="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                    (click)="backToList()"
+                  >
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 19l-7-7 7-7"
+                      />
+                    </svg>
+                  </button>
                   <span class="text-gray-500 font-mono text-lg">#{{ issue()!.issueNumber }}</span>
                   <span
                     class="px-3 py-1 rounded-full text-sm font-semibold"
@@ -75,10 +76,14 @@ import { AuthService } from '../../services/auth.service';
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         stroke-width="2"
+                        aria-hidden="true"
                         d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
                       />
                     </svg>
-                    <button (click)="backToProject()" class="hover:text-blue-600 transition-colors">
+                    <button
+                      (click)="backToProject()"
+                      class="hover:text-blue-600 transition-colors cursor-pointer"
+                    >
                       {{ project()!.name }}
                     </button>
                   </div>
@@ -94,6 +99,7 @@ import { AuthService } from '../../services/auth.service';
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         stroke-width="2"
+                        aria-hidden="true"
                         d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                       />
                     </svg>
@@ -163,19 +169,13 @@ import { AuthService } from '../../services/auth.service';
                   </div>
                 </div>
               }
-
-              <!-- Activity / Comments Section (placeholder) -->
-              <div class="card">
-                <h2 class="text-xl font-semibold text-gray-900 mb-4">Activité</h2>
-                <p class="text-gray-500 italic">Aucune activité pour le moment</p>
-              </div>
             </div>
 
             <!-- Sidebar -->
             <div class="space-y-6">
               <!-- Assignee -->
               <div class="card">
-                <h3 class="font-semibold text-gray-900 mb-3">Assigné à</h3>
+                <h3 class="font-semibold text-gray-900 mb-3">Assignée à</h3>
                 @if (issue()!.assignedTo) {
                   <div class="flex items-center gap-2">
                     <div
@@ -191,13 +191,13 @@ import { AuthService } from '../../services/auth.service';
                     </div>
                   </div>
                 } @else {
-                  <p class="text-gray-500 text-sm">Non assigné</p>
+                  <p class="text-gray-500 text-sm">Non assignée</p>
                 }
               </div>
 
               <!-- Creator -->
               <div class="card">
-                <h3 class="font-semibold text-gray-900 mb-3">Créé par</h3>
+                <h3 class="font-semibold text-gray-900 mb-3">Créée par</h3>
                 @if (issue()!.createdBy) {
                   <div class="flex items-center gap-2">
                     <div

@@ -102,8 +102,21 @@ import { CommonModule } from '@angular/common';
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
-              <div class="space-y-2">
-                <button (click)="createIssue()" class="btn btn-primary w-full">
+              <div class="flex flex-col justify-between gap-10">
+                <button (click)="createIssue()" class="btn btn-primary w-full group">
+                  <svg
+                    class="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-200"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
                   Nouvelle issue
                 </button>
                 <button (click)="viewAllIssues()" class="btn btn-ghost w-full">

@@ -14,23 +14,26 @@ import { UserService } from '../../services/user.service';
     <div class="max-w-7xl mx-auto">
       <!-- Header -->
       <div class="mb-8">
-        <button (click)="backToProject()" class="btn btn-ghost mb-4 flex items-center gap-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M15 19l-7-7 7-7"
-            />
-          </svg>
-          Retour au projet
-        </button>
-
         <div class="flex items-center justify-between">
           <div>
-            <h1 class="text-4xl font-bold mb-2">Issues</h1>
+            <div class="flex items-center gap-2">
+              <button
+                class="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                (click)="backToProject()"
+              >
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+              <h1 class="text-4xl font-bold mb-2">Issues</h1>
+            </div>
             @if (project()) {
-              <p class="text-gray-400">{{ project()!.name }}</p>
+              <p class="text-gray-400 translate-x-10">{{ project()!.name }}</p>
             }
           </div>
           <button (click)="createIssue()" class="btn btn-primary group">
@@ -208,6 +211,7 @@ import { UserService } from '../../services/user.service';
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             stroke-width="2"
+                            aria-hidden="true"
                             d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
                           />
                         </svg>

@@ -128,25 +128,6 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
             </div>
           </div>
         }
-
-        <div class="mt-6 sm:mt-8 card">
-          <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">
-            Actions rapides
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            <button class="btn btn-primary justify-center">Nouvelle action</button>
-            <button
-              class="btn btn-ghost justify-center border-2 border-gray-300 hover:border-gray-400"
-            >
-              Voir l'historique
-            </button>
-            <button
-              class="btn btn-ghost justify-center border-2 border-gray-300 hover:border-gray-400"
-            >
-              Paramètres
-            </button>
-          </div>
-        </div>
       </main>
     </div>
   `,
