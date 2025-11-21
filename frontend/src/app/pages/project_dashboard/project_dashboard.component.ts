@@ -101,10 +101,14 @@ import { CommonModule } from '@angular/common';
           <!-- Actions du projet -->
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des tâches</h3>
+              <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
               <div class="space-y-2">
-                <button class="btn btn-primary w-full">Nouvelle tâche</button>
-                <button class="btn btn-ghost w-full">Voir toutes les tâches</button>
+                <button (click)="createIssue()" class="btn btn-primary w-full">
+                  Nouvelle issue
+                </button>
+                <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
+                  Voir toutes les issues
+                </button>
               </div>
             </div>
 
@@ -198,6 +202,22 @@ export class ProjectDashboardComponent implements OnInit {
    */
   modifyProject() {
     this.router.navigate(['/project-parameter', this.projectId, 'edit']);
+  }
+
+  /**
+   * Navigate to create a new issue.
+   * @returns void
+   */
+  createIssue() {
+    this.router.navigate(['/project', this.projectId, 'issues', 'new']);
+  }
+
+  /**
+   * Navigate to view all issues.
+   * @returns void
+   */
+  viewAllIssues() {
+    this.router.navigate(['/project', this.projectId, 'issues']);
   }
 
   /**

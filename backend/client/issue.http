@@ -41,16 +41,16 @@ GET http://localhost:5000/api/projects/690371cec53969810c4394a1/issues?status=op
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### getIssueById
-GET http://localhost:5000/api/issues/690371cec53969810c4394a2 # issueId
+GET http://localhost:5000/api/issues/690371cec53969810c4394a2
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### createIssue
-POST http://localhost:5000/api/projects/690371cec53969810c4394a1/issues # projectId
+POST http://localhost:5000/api/projects/6916027cc874ce25a77b1530/issues
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
-    "projectId": "690371cec53969810c4394a1", # projectId
+    "projectId": "690371cec53969810c4394a1",
     "title": "Corriger le bug d'affichage",
     "description": "Le bouton de connexion ne s'affiche pas correctement sur mobile",
     "priority": "high",
