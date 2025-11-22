@@ -139,7 +139,13 @@ export class DashboardComponent {
   projects: any[] = [];
 
   async ngOnInit() {
-    this.projects = await this.projectService.fetchUserProjects();
+    // S'abonner aux changements de projets pour les mises à jour en temps réel
+    this.projectService.getProjects().subscribe((projects) => {
+      this.projects = projects;
+    });
+
+    // Charger les projets initialement
+    await this.projectService.fetchUserProjects();
   }
 
   createProject() {

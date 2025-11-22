@@ -14,7 +14,26 @@ vi.mock("../../src/models/projectsModel.js", () => {
   };
 });
 
+// Mock des modèles Task et Issue
+vi.mock("../../src/models/tasksModel.js", () => {
+  return {
+    default: {
+      deleteMany: vi.fn(),
+    },
+  };
+});
+
+vi.mock("../../src/models/issuesModel.js", () => {
+  return {
+    default: {
+      deleteMany: vi.fn(),
+    },
+  };
+});
+
 import Project from "../../src/models/projectsModel.js";
+import Task from "../../src/models/tasksModel.js";
+import Issue from "../../src/models/issuesModel.js";
 import * as projectsController from "../../src/controllers/projectsController.js";
 
 beforeEach(() => {
@@ -41,7 +60,9 @@ describe("projectsController.getAllProjects - Tests unitaires", () => {
   });
 
   it("devrait filtrer par statut", async () => {
-    const mockProjects = [{ _id: "1", name: "Active Project", status: "active" }];
+    const mockProjects = [
+      { _id: "1", name: "Active Project", status: "active" },
+    ];
 
     Project.find.mockReturnValue({
       populate: vi.fn().mockReturnThis(),
@@ -54,7 +75,7 @@ describe("projectsController.getAllProjects - Tests unitaires", () => {
 
     expect(result.success).toBe(true);
     expect(Project.find).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "active" })
+      expect.objectContaining({ status: "active" }),
     );
   });
 
@@ -69,7 +90,7 @@ describe("projectsController.getAllProjects - Tests unitaires", () => {
     });
 
     expect(Project.find).toHaveBeenCalledWith(
-      expect.objectContaining({ tags: { $in: ["javascript", "react"] } })
+      expect.objectContaining({ tags: { $in: ["javascript", "react"] } }),
     );
   });
 
@@ -122,7 +143,6 @@ describe("projectsController.getProjectById - Tests unitaires", () => {
 
   it("devrait gérer les erreurs", async () => {
     Project.findById.mockReturnValue({
-      populate: vi.fn().mockReturnThis(),
       populate: vi.fn().mockRejectedValue(new Error("Database error")),
     });
 
@@ -164,7 +184,7 @@ describe("projectsController.addProject - Tests unitaires", () => {
             user: "owner123",
           }),
         ]),
-      })
+      }),
     );
   });
 
@@ -197,7 +217,7 @@ describe("projectsController.updateProject - Tests unitaires", () => {
     const result = await projectsController.updateProject(
       "project123",
       updateData,
-      "owner123"
+      "owner123",
     );
 
     expect(result.success).toBe(true);
@@ -225,13 +245,13 @@ describe("projectsController.updateProject - Tests unitaires", () => {
     await projectsController.updateProject(
       "project123",
       updateData,
-      "owner123"
+      "owner123",
     );
 
     expect(Project.findByIdAndUpdate).toHaveBeenCalledWith(
       "project123",
       expect.not.objectContaining({ owner: expect.anything() }),
-      expect.anything()
+      expect.anything(),
     );
   });
 
@@ -241,7 +261,7 @@ describe("projectsController.updateProject - Tests unitaires", () => {
     const result = await projectsController.updateProject(
       "nonexistent",
       {},
-      "owner123"
+      "owner123",
     );
 
     expect(result.success).toBe(false);
@@ -251,12 +271,21 @@ describe("projectsController.updateProject - Tests unitaires", () => {
 
 describe("projectsController.removeProject - Tests unitaires", () => {
   it("devrait supprimer un projet", async () => {
-    const mockProject = { _id: "project123", name: "To Delete", owner: "owner123" };
-    
+    const mockProject = {
+      _id: "project123",
+      name: "To Delete",
+      owner: "owner123",
+    };
+
     Project.findById.mockResolvedValue(mockProject);
+    Task.deleteMany.mockResolvedValue({ deletedCount: 5 });
+    Issue.deleteMany.mockResolvedValue({ deletedCount: 3 });
     Project.findByIdAndDelete.mockResolvedValue(mockProject);
 
-    const result = await projectsController.removeProject("project123", "owner123");
+    const result = await projectsController.removeProject(
+      "project123",
+      "owner123",
+    );
 
     expect(result.success).toBe(true);
     expect(result.message).toBe("Project deleted successfully");
@@ -266,7 +295,10 @@ describe("projectsController.removeProject - Tests unitaires", () => {
   it("devrait retourner une erreur si le projet n'existe pas", async () => {
     Project.findById.mockResolvedValue(null);
 
-    const result = await projectsController.removeProject("nonexistent", "owner123");
+    const result = await projectsController.removeProject(
+      "nonexistent",
+      "owner123",
+    );
 
     expect(result.success).toBe(false);
     expect(result.message).toBe("Project not found");
@@ -283,19 +315,19 @@ describe("projectsController.addMember - Tests unitaires", () => {
     };
 
     const populateChain = {
-      populate: vi.fn().mockResolvedValue({ ...mockProject, members: [{ user: "user123" }] }),
+      populate: vi
+        .fn()
+        .mockResolvedValue({ ...mockProject, members: [{ user: "user123" }] }),
     };
 
-    Project.findById
-      .mockResolvedValueOnce(mockProject)
-      .mockReturnValueOnce({
-        populate: vi.fn().mockReturnValue(populateChain),
-      });
+    Project.findById.mockResolvedValueOnce(mockProject).mockReturnValueOnce({
+      populate: vi.fn().mockReturnValue(populateChain),
+    });
 
     const result = await projectsController.addMember(
       "project123",
       "user123",
-      "owner123"
+      "owner123",
     );
 
     expect(result.success).toBe(true);
@@ -314,7 +346,7 @@ describe("projectsController.addMember - Tests unitaires", () => {
     const result = await projectsController.addMember(
       "project123",
       "user123",
-      "owner123"
+      "owner123",
     );
 
     expect(result.success).toBe(false);
@@ -335,16 +367,14 @@ describe("projectsController.removeMember - Tests unitaires", () => {
       populate: vi.fn().mockResolvedValue({ ...mockProject, members: [] }),
     };
 
-    Project.findById
-      .mockResolvedValueOnce(mockProject)
-      .mockReturnValueOnce({
-        populate: vi.fn().mockReturnValue(populateChain),
-      });
+    Project.findById.mockResolvedValueOnce(mockProject).mockReturnValueOnce({
+      populate: vi.fn().mockReturnValue(populateChain),
+    });
 
     const result = await projectsController.removeMember(
       "project123",
       "member456",
-      "owner123"
+      "owner123",
     );
 
     expect(result.success).toBe(true);
@@ -363,7 +393,7 @@ describe("projectsController.removeMember - Tests unitaires", () => {
     const result = await projectsController.removeMember(
       "project123",
       "owner123",
-      "owner123"
+      "owner123",
     );
 
     expect(result.success).toBe(false);

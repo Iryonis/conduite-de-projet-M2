@@ -284,7 +284,7 @@ export class ProjectDashboardComponent implements OnInit {
    * Function that first confirms deletion/leaving of the project, then executes it on second call.
    * @returns void
    */
-  confirmDelete() {
+  async confirmDelete() {
     if (!this.canDelete) {
       this.waitConfirmation();
       return;
@@ -308,16 +308,20 @@ export class ProjectDashboardComponent implements OnInit {
     bar_label?.classList.add('hidden');
 
     // Actual deletion / leaving
-    if (this.isOwner) {
-      if (this.projectId) {
-        this.projectService.deleteProject(this.projectId);
+    try {
+      if (this.isOwner) {
+        if (this.projectId) {
+          await this.projectService.deleteProject(this.projectId);
+        }
+      } else {
+        if (this.projectId) {
+          await this.projectService.removeMember(this.projectId, this.auth.currentUser?._id || '');
+        }
       }
-    } else {
-      if (this.projectId) {
-        this.projectService.removeMember(this.projectId, this.auth.currentUser?._id || '');
-      }
+      this.router.navigate(['/dashboard']);
+    } catch (err: any) {
+      this.error = err.message || 'Erreur lors de la suppression';
     }
-    this.router.navigate(['/dashboard']);
   }
 
   /**

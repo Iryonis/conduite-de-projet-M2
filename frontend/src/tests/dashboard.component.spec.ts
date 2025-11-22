@@ -23,6 +23,12 @@ describe('DashboardComponent', () => {
       fetchUserProjects: jasmine
         .createSpy('fetchUserProjects')
         .and.returnValue(Promise.resolve([] as Project[])),
+      getProjects: jasmine.createSpy('getProjects').and.returnValue({
+        subscribe: (callback: (_projects: Project[]) => void) => {
+          callback([]);
+          return { unsubscribe: () => {} };
+        },
+      }),
     };
 
     await TestBed.configureTestingModule({
@@ -51,9 +57,15 @@ describe('DashboardComponent', () => {
       { id: '1', name: 'Project A' } as any,
       { id: '2', name: 'Project B' } as any,
     ];
-    projectServiceMock.fetchUserProjects.and.returnValue(
-      Promise.resolve(mockProjects),
-    );
+
+    projectServiceMock.getProjects.and.returnValue({
+      subscribe: (callback: (_projects: Project[]) => void) => {
+        callback(mockProjects);
+        return { unsubscribe: () => {} };
+      },
+    });
+
+    projectServiceMock.fetchUserProjects.and.returnValue(Promise.resolve(mockProjects));
 
     fixture.detectChanges();
     await fixture.whenStable();
@@ -64,10 +76,7 @@ describe('DashboardComponent', () => {
 
   it('should navigate to project parameter on createProject()', () => {
     component.createProject();
-    expect(router.navigate).toHaveBeenCalledWith([
-      '/project-parameter',
-      'new',
-    ]);
+    expect(router.navigate).toHaveBeenCalledWith(['/project-parameter', 'new']);
   });
 
   it('should logout and navigate to login on handleLogout()', () => {
