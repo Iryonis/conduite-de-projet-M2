@@ -1,4 +1,6 @@
 import Project from "../models/projectsModel.js";
+import Issue from "../models/issuesModel.js";
+import Task from "../models/tasksModel.js";
 
 // Get all projects (with filters and populate)
 export async function getAllProjects(userId = null, filters = {}) {
@@ -136,6 +138,10 @@ export async function removeProject(id, userId) {
         message: "Only the project owner can delete the project",
       };
     }
+
+    // Supprimer les tâches et issues associées
+    await Task.deleteMany({ project: id });
+    await Issue.deleteMany({ project: id });
 
     await Project.findByIdAndDelete(id);
 

@@ -145,7 +145,7 @@ export const validateIssueId = [
 ];
 
 export const validateCreateIssue = [
-  body("projectId")
+  param("projectId")
     .notEmpty()
     .withMessage("L'ID du projet est requis")
     .isMongoId()

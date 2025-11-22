@@ -12,7 +12,7 @@ const issueSchema = new Schema(
     // Statut
     status: {
       type: String,
-      enum: ["open", "closed", "in_progress", "resolved", "wont_fix"],
+      enum: ["open", "closed", "in_progress"],
       default: "open",
     },
 

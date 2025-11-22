@@ -88,7 +88,13 @@ export async function updateIssue(issueId, updateData, userId) {
     }
 
     // Filtrer les champs modifiables
-    const allowedFields = ["title", "description", "priority", "labels"];
+    const allowedFields = [
+      "title",
+      "description",
+      "priority",
+      "labels",
+      "status",
+    ];
     const filteredData = {};
 
     allowedFields.forEach((field) => {
