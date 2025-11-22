@@ -210,6 +210,10 @@ export class IssueFormComponent implements OnInit {
     { value: 'critical', label: 'Critique' },
   ];
 
+  /**
+   * Component initialization lifecycle hook.
+   * It loads the project and issue details based on route parameters.
+   */
   async ngOnInit() {
     this.route.params.subscribe(async (params) => {
       const projectId = params['projectId'];
@@ -229,6 +233,9 @@ export class IssueFormComponent implements OnInit {
     });
   }
 
+  /**
+   * Loads the project details based on the current project ID.
+   */
   async loadProject() {
     try {
       const project = await this.projectService.getProjectById(this.projectId());
@@ -238,6 +245,9 @@ export class IssueFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads all users for assignment options.
+   */
   async loadUsers() {
     try {
       const users = await this.userService.getAllUsers();
@@ -247,6 +257,9 @@ export class IssueFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads the issue details based on the current issue ID.
+   */
   async loadIssue() {
     try {
       const issue = await this.issueService.getIssueById(this.issueId()!);
@@ -261,6 +274,10 @@ export class IssueFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Handles the form submission for creating or updating an issue.
+   * @returns A promise that resolves when the operation is complete.
+   */
   async onSubmit() {
     this.error.set('');
     this.success.set('');
@@ -286,6 +303,7 @@ export class IssueFormComponent implements OnInit {
         title: this.title().trim(),
         description: this.description().trim() || undefined,
         priority: this.priority(),
+        status: this.status(),
         assignedTo: this.assignedTo() || undefined,
         labels: this.labels()
           .split(',')
@@ -300,7 +318,6 @@ export class IssueFormComponent implements OnInit {
           this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);
         }, 1000);
       } else {
-        console.log(this.projectId());
         const newIssue = await this.issueService.createIssue(this.projectId(), data);
         this.success.set('Issue créée avec succès !');
         setTimeout(() => {
@@ -319,6 +336,9 @@ export class IssueFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Cancels the form and navigates back to the appropriate page.
+   */
   cancel() {
     if (this.isEditMode()) {
       this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);

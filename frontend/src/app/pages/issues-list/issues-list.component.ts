@@ -300,6 +300,7 @@ export class IssuesListComponent implements OnInit {
   selectedPriority = signal<string>('');
   selectedAssignee = signal<string>('');
 
+  // Options for filters
   statusOptions = [
     { value: '', label: 'Tous les statuts' },
     { value: 'open', label: 'Ouvert' },
@@ -307,6 +308,7 @@ export class IssuesListComponent implements OnInit {
     { value: 'closed', label: 'Fermé' },
   ];
 
+  // Options for filters
   priorityOptions = [
     { value: '', label: 'Toutes les priorités' },
     { value: 'low', label: 'Basse' },
@@ -315,6 +317,10 @@ export class IssuesListComponent implements OnInit {
     { value: 'critical', label: 'Critique' },
   ];
 
+  /**
+   * Initializes the component by loading the project and its issues based on route parameters.
+   * @returns A promise that resolves when initialization is complete.
+   */
   async ngOnInit() {
     this.route.params.subscribe(async (params) => {
       const id = params['projectId'];
@@ -327,6 +333,10 @@ export class IssuesListComponent implements OnInit {
     });
   }
 
+  /**
+   * Loads the project details based on the current project ID.
+   * @returns A promise that resolves when the project is loaded.
+   */
   async loadProject() {
     try {
       const project = await this.projectService.getProjectById(this.projectId());
@@ -336,6 +346,10 @@ export class IssuesListComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads the issues for the current project applying selected filters.
+   * @returns A promise that resolves when the issues are loaded.
+   */
   async loadIssues() {
     this.loading.set(true);
     this.error.set('');
@@ -359,6 +373,10 @@ export class IssuesListComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads all users for the assignee filter.
+   * @returns A promise that resolves when users are loaded.
+   */
   async loadUsers() {
     try {
       const users = await this.userService.getAllUsers();
@@ -368,6 +386,9 @@ export class IssuesListComponent implements OnInit {
     }
   }
 
+  /**
+   * Applies the search filter to the list of issues.
+   */
   applySearchFilter() {
     const query = this.searchQuery().toLowerCase();
 
@@ -398,6 +419,7 @@ export class IssuesListComponent implements OnInit {
     this.filteredIssues.set(filtered);
   }
 
+  // Event handlers
   onSearchChange() {
     this.applySearchFilter();
   }
@@ -406,6 +428,7 @@ export class IssuesListComponent implements OnInit {
     this.loadIssues();
   }
 
+  // Navigation methods
   createIssue() {
     this.router.navigate(['/project', this.projectId(), 'issues', 'new']);
   }
@@ -418,17 +441,25 @@ export class IssuesListComponent implements OnInit {
     this.router.navigate(['/project', this.projectId()]);
   }
 
+  /**
+   * Fetches the CSS class for the status badge based on the issue status.
+   * @param status The status of the issue.
+   * @returns The CSS class string for the status badge.
+   */
   getStatusBadgeClass(status: string): string {
     const statusClasses: Record<string, string> = {
       open: 'bg-blue-500/20 text-blue-800 border border-blue-800',
       in_progress: 'bg-purple-500/20 text-purple-800 border border-purple-800',
-      resolved: 'bg-green-500/20 text-green-800 border border-green-800',
       closed: 'bg-gray-500/20 text-gray-800 border border-gray-800',
-      wont_fix: 'bg-red-500/20 text-red-800 border border-red-800',
     };
     return statusClasses[status] || statusClasses['open'];
   }
 
+  /**
+   * Fetches the label for the status badge based on the issue status.
+   * @param status The status of the issue.
+   * @returns The label string for the status badge.
+   */
   getStatusLabel(status: string): string {
     const statusLabels: Record<string, string> = {
       open: 'Ouvert',
@@ -438,6 +469,11 @@ export class IssuesListComponent implements OnInit {
     return statusLabels[status] || status;
   }
 
+  /**
+   * Fetches the CSS class for the priority badge based on the issue priority.
+   * @param priority The priority of the issue.
+   * @returns The CSS class string for the priority badge.
+   */
   getPriorityBadgeClass(priority: string): string {
     const priorityClasses: Record<string, string> = {
       low: 'bg-green-500/20 text-green-800 border border-green-800',
@@ -448,6 +484,11 @@ export class IssuesListComponent implements OnInit {
     return priorityClasses[priority] || priorityClasses['medium'];
   }
 
+  /**
+   * Fetches the label for the priority badge based on the issue priority.
+   * @param priority The priority of the issue.
+   * @returns The label string for the priority badge.
+   */
   getPriorityLabel(priority: string): string {
     const priorityLabels: Record<string, string> = {
       low: 'Basse',
@@ -458,6 +499,11 @@ export class IssuesListComponent implements OnInit {
     return priorityLabels[priority] || priority;
   }
 
+  /**
+   * Formats a date string into a localized date string.
+   * @param date The date string to format.
+   * @returns The formatted date string or 'N/A' if the date is undefined.
+   */
   formatDate(date: string | undefined): string {
     if (!date) return 'N/A';
     return new Date(date).toLocaleDateString('fr-FR');

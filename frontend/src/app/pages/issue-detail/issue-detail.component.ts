@@ -179,7 +179,8 @@ import { AuthService } from '../../services/auth.service';
                 @if (issue()!.assignedTo) {
                   <div class="flex items-center gap-2">
                     <div
-                      class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold"
+                      class="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold"
+                      [style.backgroundColor]="colorFromId(issue()!.assignedTo!._id)"
                     >
                       {{ issue()!.assignedTo!.name?.charAt(0)?.toUpperCase() }}
                     </div>
@@ -201,7 +202,8 @@ import { AuthService } from '../../services/auth.service';
                 @if (issue()!.createdBy) {
                   <div class="flex items-center gap-2">
                     <div
-                      class="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center text-white font-semibold"
+                      class="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold"
+                      [style.backgroundColor]="colorFromId(issue()!.createdBy!._id)"
                     >
                       {{ issue()!.createdBy!.name?.charAt(0)?.toUpperCase() }}
                     </div>
@@ -262,8 +264,13 @@ export class IssueDetailComponent implements OnInit {
   actionLoading = signal<string>(''); // Track which action is loading
 
   private loadingTimeout: any;
-  private readonly LOADING_DELAY = 300;
+  private readonly LOADING_DELAY = 300; // Time in ms before showing loading spinner
 
+  /**
+   * Component initialization lifecycle hook.
+   * It initializes the component by setting the current user ID,
+   * and loading the project and issue details based on route parameters.
+   */
   async ngOnInit() {
     // Get current user
     const user = this.authService.currentUser;
@@ -284,6 +291,9 @@ export class IssueDetailComponent implements OnInit {
     });
   }
 
+  /**
+   * Load the project details.
+   */
   async loadProject() {
     try {
       const project = await this.projectService.getProjectById(this.projectId());
@@ -293,10 +303,14 @@ export class IssueDetailComponent implements OnInit {
     }
   }
 
+  /**
+   * Load the issue details.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
   async loadIssue() {
     this.error.set('');
 
-    // Commence le délai avant d'afficher le loading
+    // Start the delay before showing the loading spinner
     this.loadingTimeout = setTimeout(() => {
       this.loading.set(true);
     }, this.LOADING_DELAY);
@@ -307,12 +321,16 @@ export class IssueDetailComponent implements OnInit {
     } catch (err: any) {
       this.error.set(err.message);
     } finally {
-      // Annule le timeout si le loading n'a pas encore été affiché
+      // Cancel the timeout if the loading spinner hasn't been shown yet
       clearTimeout(this.loadingTimeout);
       this.loading.set(false);
     }
   }
 
+  /**
+   * Close the issue.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
   async closeIssue() {
     this.loadingTimeout = setTimeout(() => {
       this.actionLoading.set('close');
@@ -330,6 +348,10 @@ export class IssueDetailComponent implements OnInit {
     }
   }
 
+  /**
+   * Reopen a closed issue.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
   async reopenIssue() {
     this.loadingTimeout = setTimeout(() => {
       this.actionLoading.set('reopen');
@@ -347,6 +369,28 @@ export class IssueDetailComponent implements OnInit {
     }
   }
 
+  /**
+   * A function to generate a color from a given id.
+   * @param id - The id of the person
+   * @returns the color in hsl format
+   */
+  colorFromId(id?: string): string {
+    if (!id) return '#9CA3AF'; // gray-400 fallback
+
+    // djb2 hash
+    let hash = 5381;
+    for (let i = 0; i < id.length; i++) {
+      hash = (hash * 33) ^ id.charCodeAt(i);
+    }
+    const hue = Math.abs(hash) % 360;
+    const saturation = 62;
+    const lightness = 48;
+
+    // CSS formatting
+    return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+  }
+
+  // Functions to navigate between issue-related views
   editIssue() {
     this.router.navigate(['/project', this.projectId(), 'issues', this.issueId(), 'edit']);
   }
@@ -358,7 +402,12 @@ export class IssueDetailComponent implements OnInit {
   backToProject() {
     this.router.navigate(['/project', this.projectId()]);
   }
+  //
 
+  /**
+   * Permission check to see if the current user can edit the issue.
+   * @returns whether the current user can edit the issue
+   */
   canEdit(): boolean {
     const project = this.project();
     const issue = this.issue();
@@ -374,28 +423,39 @@ export class IssueDetailComponent implements OnInit {
     return isOwner || isCreator || !!isMember;
   }
 
+  /**
+   * Returns the CSS class for the status badge based on the issue status.
+   * @param status - The current status of the issue
+   * @returns the CSS class for the status badge
+   */
   getStatusBadgeClass(status: string): string {
     const statusClasses: Record<string, string> = {
       open: 'bg-blue-100 text-blue-800 border border-blue-200',
       in_progress: 'bg-purple-100 text-purple-800 border border-purple-200',
-      resolved: 'bg-green-100 text-green-800 border border-green-200',
       closed: 'bg-gray-100 text-gray-800 border border-gray-200',
-      wont_fix: 'bg-red-100 text-red-800 border border-red-200',
     };
     return statusClasses[status] || statusClasses['open'];
   }
 
+  /**
+   * Returns the French label for the issue status.
+   * @param status - The current status of the issue
+   * @returns the user-friendly label for the status
+   */
   getStatusLabel(status: string): string {
     const statusLabels: Record<string, string> = {
       open: 'Ouvert',
       in_progress: 'En cours',
-      resolved: 'Résolu',
       closed: 'Fermé',
-      wont_fix: 'Ne sera pas corrigé',
     };
     return statusLabels[status] || status;
   }
 
+  /**
+   * Returns the CSS class for the priority badge based on the issue priority.
+   * @param priority - The priority level of the issue
+   * @returns the CSS class for the priority badge
+   */
   getPriorityBadgeClass(priority: string): string {
     const priorityClasses: Record<string, string> = {
       low: 'bg-green-100 text-green-800 border border-green-200',
@@ -406,6 +466,11 @@ export class IssueDetailComponent implements OnInit {
     return priorityClasses[priority] || priorityClasses['medium'];
   }
 
+  /**
+   * Returns the French label for the issue priority.
+   * @param priority - The priority level of the issue
+   * @returns the user-friendly label for the priority
+   */
   getPriorityLabel(priority: string): string {
     const priorityLabels: Record<string, string> = {
       low: 'Basse',
@@ -416,6 +481,11 @@ export class IssueDetailComponent implements OnInit {
     return priorityLabels[priority] || priority;
   }
 
+  /**
+   * Formats a date string into a more readable French locale format.
+   * @param date - The date string to format
+   * @returns the formatted date string in French locale
+   */
   formatDate(date: string | undefined): string {
     if (!date) return 'N/A';
     return new Date(date).toLocaleDateString('fr-FR', {

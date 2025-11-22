@@ -8,7 +8,7 @@ export interface Issue {
   title: string;
   description?: string;
   issueNumber: number;
-  status: 'open' | 'closed' | 'in_progress' | 'resolved' | 'wont_fix';
+  status: 'open' | 'closed' | 'in_progress';
   priority: 'low' | 'medium' | 'high' | 'critical';
   labels?: string[];
   project: string;
