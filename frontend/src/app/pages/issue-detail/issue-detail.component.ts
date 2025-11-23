@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { IssueService, Issue } from '../../services/issue.service';
+import { TaskService, Task } from '../../services/task.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -241,6 +242,135 @@ import { AuthService } from '../../services/auth.service';
               </div>
             </div>
           </div>
+
+          <!-- Tasks Section -->
+          <div class="mt-8">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <h2 class="text-2xl font-bold text-gray-900">Tâches</h2>
+                @if (tasks().length > 0) {
+                  <span
+                    class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-semibold"
+                  >
+                    {{ tasks().length }}
+                  </span>
+                }
+              </div>
+              @if (canEdit()) {
+                <button (click)="createTask()" class="btn btn-primary flex items-center">
+                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                  Nouvelle tâche
+                </button>
+              }
+            </div>
+
+            @if (loadingTasks()) {
+              <div class="text-center py-8">
+                <div
+                  class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500 mx-auto"
+                ></div>
+                <p class="text-gray-600 mt-3">Chargement des tâches...</p>
+              </div>
+            }
+
+            @if (!loadingTasks() && tasks().length === 0) {
+              <div class="card text-center py-12">
+                <svg
+                  class="w-12 h-12 mx-auto mb-3 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                  />
+                </svg>
+                <p class="text-gray-600 mb-4">Aucune tâche pour cette issue</p>
+                @if (canEdit()) {
+                  <button (click)="createTask()" class="btn btn-primary">Créer une tâche</button>
+                }
+              </div>
+            }
+
+            @if (!loadingTasks() && tasks().length > 0) {
+              <div class="space-y-3">
+                @for (task of tasks(); track task._id || task.id) {
+                  <div
+                    (click)="viewTask(task._id || task.id!)"
+                    class="card hover:border-blue-400 transition-all cursor-pointer group p-4"
+                  >
+                    <div class="flex items-start justify-between gap-4">
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 mb-2 flex-wrap">
+                          <span
+                            class="px-2 py-0.5 rounded text-xs font-semibold"
+                            [class]="getTaskStatusBadgeClass(task.status)"
+                          >
+                            {{ getTaskStatusLabel(task.status) }}
+                          </span>
+                          <span
+                            class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                            [class]="getPriorityBadgeClass(task.priority)"
+                          >
+                            {{ getPriorityLabel(task.priority) }}
+                          </span>
+                        </div>
+                        <h3
+                          class="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors mb-1"
+                        >
+                          {{ task.title }}
+                        </h3>
+                        @if (task.description) {
+                          <p class="text-sm text-gray-600 line-clamp-1">{{ task.description }}</p>
+                        }
+                        @if (task.assignedTo) {
+                          <div class="flex items-center gap-2 mt-2 text-sm text-gray-600">
+                            <svg
+                              class="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                              />
+                            </svg>
+                            <span>{{ task.assignedTo.name }}</span>
+                          </div>
+                        }
+                      </div>
+                      <svg
+                        class="w-5 h-5 text-gray-400 group-hover:text-blue-600 transition-colors flex-shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
         }
       </div>
     </div>
@@ -248,6 +378,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class IssueDetailComponent implements OnInit {
   private issueService = inject(IssueService);
+  private taskService = inject(TaskService);
   private projectService = inject(ProjectService);
   private authService = inject(AuthService);
   private router = inject(Router);
@@ -257,9 +388,11 @@ export class IssueDetailComponent implements OnInit {
   issueId = signal<string>('');
   issue = signal<Issue | null>(null);
   project = signal<Project | null>(null);
+  tasks = signal<Task[]>([]);
   currentUserId = signal<string>('');
 
   loading = signal<boolean>(false);
+  loadingTasks = signal<boolean>(false);
   error = signal<string>('');
   actionLoading = signal<string>(''); // Track which action is loading
 
@@ -287,6 +420,7 @@ export class IssueDetailComponent implements OnInit {
         this.issueId.set(issueId);
         await this.loadProject();
         await this.loadIssue();
+        await this.loadTasks();
       }
     });
   }
@@ -324,6 +458,21 @@ export class IssueDetailComponent implements OnInit {
       // Cancel the timeout if the loading spinner hasn't been shown yet
       clearTimeout(this.loadingTimeout);
       this.loading.set(false);
+    }
+  }
+
+  /**
+   * Load the tasks for this issue.
+   */
+  async loadTasks() {
+    this.loadingTasks.set(true);
+    try {
+      const tasks = await this.taskService.getTasksByIssue(this.issueId());
+      this.tasks.set(tasks);
+    } catch (err: any) {
+      console.error('Erreur lors du chargement des tâches:', err);
+    } finally {
+      this.loadingTasks.set(false);
     }
   }
 
@@ -495,6 +644,49 @@ export class IssueDetailComponent implements OnInit {
       hour: '2-digit',
       minute: '2-digit',
     });
+  }
+
+  /**
+   * Navigate to create a new task for this issue.
+   */
+  createTask() {
+    this.router.navigate(['/project', this.projectId(), 'issues', this.issueId(), 'tasks', 'new']);
+  }
+
+  /**
+   * Navigate to view task details.
+   * @param taskId - The ID of the task to view
+   */
+  viewTask(taskId: string) {
+    this.router.navigate(['/project', this.projectId(), 'issues', this.issueId(), 'tasks', taskId]);
+  }
+
+  /**
+   * Returns the CSS class for task status badge.
+   * @param status - The current status of the task
+   * @returns the CSS class for the status badge
+   */
+  getTaskStatusBadgeClass(status: string): string {
+    const classes: Record<string, string> = {
+      todo: 'bg-gray-100 text-gray-800 border border-gray-300',
+      in_progress: 'bg-blue-100 text-blue-800 border border-blue-300',
+      done: 'bg-green-100 text-green-800 border border-green-300',
+    };
+    return classes[status] || classes['todo'];
+  }
+
+  /**
+   * Returns the French label for task status.
+   * @param status - The current status of the task
+   * @returns the user-friendly label for the status
+   */
+  getTaskStatusLabel(status: string): string {
+    const labels: Record<string, string> = {
+      todo: 'À faire',
+      in_progress: 'En cours',
+      done: 'Terminée',
+    };
+    return labels[status] || status;
   }
 
   /**

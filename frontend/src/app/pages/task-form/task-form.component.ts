@@ -1,0 +1,322 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { TaskService } from '../../services/task.service';
+import { IssueService, Issue } from '../../services/issue.service';
+import { UserService } from '../../services/user.service';
+
+@Component({
+  selector: 'app-task-form',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `
+    <div class="min-h-screen bg-gray-50 p-8">
+      <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="mb-8">
+          <button (click)="cancel()" class="btn btn-ghost mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+            Annuler
+          </button>
+
+          <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
+            @if (isEditMode()) {
+              Modifier la tâche
+            } @else {
+              Nouvelle tâche
+            }
+          </h1>
+          @if (issue()) {
+            <p class="text-gray-600">Issue: #{{ issue()!.issueNumber }} - {{ issue()!.title }}</p>
+          }
+        </div>
+
+        <!-- Error message -->
+        @if (error()) {
+          <div class="card bg-red-50 border border-red-200 p-4 mb-6">
+            <p class="text-red-800">{{ error() }}</p>
+          </div>
+        }
+
+        <!-- Success message -->
+        @if (success()) {
+          <div class="card bg-green-50 border border-green-200 p-4 mb-6">
+            <p class="text-green-800">{{ success() }}</p>
+          </div>
+        }
+
+        <!-- Form -->
+        <form (ngSubmit)="onSubmit()" class="card space-y-6">
+          <!-- Title -->
+          <div>
+            <label for="title" class="label">Titre *</label>
+            <input
+              id="title"
+              type="text"
+              [(ngModel)]="title"
+              name="title"
+              placeholder="Titre de la tâche"
+              class="input w-full"
+              required
+            />
+          </div>
+
+          <!-- Description -->
+          <div>
+            <label for="description" class="label">Description</label>
+            <textarea
+              id="description"
+              [(ngModel)]="description"
+              name="description"
+              placeholder="Description détaillée de la tâche"
+              class="input w-full min-h-[120px]"
+              rows="5"
+            ></textarea>
+          </div>
+
+          <!-- Status, Priority, Due Date -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Status -->
+            <div>
+              <label for="status" class="label">Statut</label>
+              <select id="status" [(ngModel)]="status" name="status" class="input w-full">
+                @for (option of statusOptions; track $index) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+
+            <!-- Priority -->
+            <div>
+              <label for="priority" class="label">Priorité</label>
+              <select id="priority" [(ngModel)]="priority" name="priority" class="input w-full">
+                @for (option of priorityOptions; track $index) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+
+            <!-- Due Date -->
+            <div>
+              <label for="dueDate" class="label">Date d'échéance</label>
+              <input
+                id="dueDate"
+                type="date"
+                [(ngModel)]="dueDate"
+                name="dueDate"
+                class="input w-full"
+              />
+            </div>
+          </div>
+
+          <!-- Assigned To -->
+          <div>
+            <label for="assignedTo" class="label">Assigné à</label>
+            <select id="assignedTo" [(ngModel)]="assignedTo" name="assignedTo" class="input w-full">
+              <option value="">Non assigné</option>
+              @for (user of allUsers(); track $index) {
+                <option [value]="user._id || user.id">{{ user.name }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Buttons -->
+          <div class="flex gap-4 pt-4">
+            <button type="submit" [disabled]="loading()" class="btn btn-primary flex-1">
+              @if (loading()) {
+                <div class="flex items-center justify-center gap-2">
+                  <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <span>Enregistrement...</span>
+                </div>
+              } @else {
+                @if (isEditMode()) {
+                  Mettre à jour
+                } @else {
+                  Créer la tâche
+                }
+              }
+            </button>
+            <button
+              type="button"
+              (click)="cancel()"
+              [disabled]="loading()"
+              class="btn btn-ghost flex-1"
+            >
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `,
+})
+export class TaskFormComponent implements OnInit {
+  private taskService = inject(TaskService);
+  private issueService = inject(IssueService);
+  private userService = inject(UserService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  projectId = signal<string>('');
+  issueId = signal<string>('');
+  taskId = signal<string | null>(null);
+  issue = signal<Issue | null>(null);
+  allUsers = signal<any[]>([]);
+
+  isEditMode = signal<boolean>(false);
+  loading = signal<boolean>(false);
+  error = signal<string>('');
+  success = signal<string>('');
+
+  // Form fields
+  title = signal<string>('');
+  description = signal<string>('');
+  status = signal<string>('todo');
+  priority = signal<string>('medium');
+  assignedTo = signal<string>('');
+  dueDate = signal<string>('');
+
+  statusOptions = [
+    { value: 'todo', label: 'À faire' },
+    { value: 'in_progress', label: 'En cours' },
+    { value: 'done', label: 'Terminée' },
+  ];
+
+  priorityOptions = [
+    { value: 'low', label: 'Basse' },
+    { value: 'medium', label: 'Moyenne' },
+    { value: 'high', label: 'Haute' },
+    { value: 'critical', label: 'Critique' },
+  ];
+
+  async ngOnInit() {
+    this.route.params.subscribe(async (params) => {
+      const projectId = params['projectId'];
+      const issueId = params['issueId'];
+      const taskId = params['taskId'];
+
+      if (projectId && issueId) {
+        this.projectId.set(projectId);
+        this.issueId.set(issueId);
+        await this.loadIssue();
+        await this.loadUsers();
+
+        if (taskId && taskId !== 'new') {
+          this.taskId.set(taskId);
+          this.isEditMode.set(true);
+          await this.loadTask();
+        }
+      }
+    });
+  }
+
+  async loadIssue() {
+    try {
+      const issue = await this.issueService.getIssueById(this.issueId());
+      this.issue.set(issue);
+    } catch (err: any) {
+      this.error.set(err.message);
+    }
+  }
+
+  async loadUsers() {
+    try {
+      const users = await this.userService.getAllUsers();
+      this.allUsers.set(users);
+    } catch (err: any) {
+      console.error('Erreur lors du chargement des utilisateurs:', err);
+    }
+  }
+
+  async loadTask() {
+    try {
+      const task = await this.taskService.getTaskById(this.taskId()!);
+      this.title.set(task.title);
+      this.description.set(task.description || '');
+      this.status.set(task.status);
+      this.priority.set(task.priority);
+      this.assignedTo.set(task.assignedTo?._id || '');
+      this.dueDate.set(task.dueDate ? task.dueDate.split('T')[0] : '');
+    } catch (err: any) {
+      this.error.set(err.message);
+    }
+  }
+
+  async onSubmit() {
+    this.error.set('');
+    this.success.set('');
+
+    if (!this.title().trim()) {
+      this.error.set('Le titre est requis');
+      return;
+    }
+
+    this.loading.set(true);
+
+    try {
+      const data = {
+        title: this.title().trim(),
+        description: this.description().trim() || undefined,
+        status: this.status(),
+        priority: this.priority(),
+        assignedTo: this.assignedTo() || undefined,
+        dueDate: this.dueDate() || undefined,
+      };
+
+      if (this.isEditMode()) {
+        await this.taskService.updateTask(this.taskId()!, data);
+        this.success.set('Tâche mise à jour avec succès !');
+        setTimeout(() => {
+          this.router.navigate([
+            '/project',
+            this.projectId(),
+            'issues',
+            this.issueId(),
+            'tasks',
+            this.taskId(),
+          ]);
+        }, 1000);
+      } else {
+        const newTask = await this.taskService.createTask(this.issueId(), data);
+        this.success.set('Tâche créée avec succès !');
+        setTimeout(() => {
+          this.router.navigate([
+            '/project',
+            this.projectId(),
+            'issues',
+            this.issueId(),
+            'tasks',
+            newTask._id || newTask.id,
+          ]);
+        }, 1000);
+      }
+    } catch (err: any) {
+      this.error.set(err.message);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  cancel() {
+    if (this.isEditMode()) {
+      this.router.navigate([
+        '/project',
+        this.projectId(),
+        'issues',
+        this.issueId(),
+        'tasks',
+        this.taskId(),
+      ]);
+    } else {
+      this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);
+    }
+  }
+}

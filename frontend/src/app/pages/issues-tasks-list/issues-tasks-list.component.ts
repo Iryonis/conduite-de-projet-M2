@@ -1,0 +1,580 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { IssueService } from '../../services/issue.service';
+import { TaskService } from '../../services/task.service';
+import { ProjectService, Project } from '../../services/project.service';
+import { UserService } from '../../services/user.service';
+
+interface IssueOrTask {
+  _id?: string;
+  id?: string;
+  title: string;
+  description?: string;
+  status: string;
+  priority: string;
+  assignedTo?: any;
+  createdBy?: any;
+  createdAt?: string;
+  labels?: string[];
+  type: 'issue' | 'task';
+  issueNumber?: number;
+  issue?: any;
+  dueDate?: string;
+}
+
+@Component({
+  selector: 'app-issues-tasks-list',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `<div class="min-h-screen bg-gray-50 p-8">
+    <div class="max-w-7xl mx-auto">
+      <!-- Header -->
+      <div class="mb-8">
+        <div class="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <button
+                class="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+                (click)="backToProject()"
+              >
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+              <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Issues & Tâches</h1>
+            </div>
+            @if (project()) {
+              <p class="text-gray-600 ml-14">{{ project()!.name }}</p>
+            }
+          </div>
+          <button (click)="createIssue()" class="btn btn-primary group">
+            <svg
+              class="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-200"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            Nouvelle issue
+          </button>
+        </div>
+      </div>
+
+      @if (error()) {
+        <div class="card bg-red-50 border border-red-200 p-4 mb-6">
+          <p class="text-red-800">{{ error() }}</p>
+        </div>
+      }
+
+      <div class="card p-6 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div class="md:col-span-5">
+            <input
+              type="text"
+              [(ngModel)]="searchQuery"
+              (ngModelChange)="onSearchChange()"
+              placeholder="Rechercher..."
+              class="input w-full"
+            />
+          </div>
+
+          <div>
+            <label class="label">Type</label>
+            <select
+              [(ngModel)]="selectedType"
+              (ngModelChange)="onFilterChange()"
+              class="input w-full"
+            >
+              <option value="">Tous</option>
+              <option value="issue">Issues</option>
+              <option value="task">Tâches</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="label">Statut</label>
+            <select
+              [(ngModel)]="selectedStatus"
+              (ngModelChange)="onFilterChange()"
+              class="input w-full"
+            >
+              <option value="">Tous</option>
+              @for (opt of getCurrentStatusOptions(); track $index) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label class="label">Priorité</label>
+            <select
+              [(ngModel)]="selectedPriority"
+              (ngModelChange)="onFilterChange()"
+              class="input w-full"
+            >
+              <option value="">Toutes</option>
+              <option value="low">Basse</option>
+              <option value="medium">Moyenne</option>
+              <option value="high">Haute</option>
+              <option value="critical">Critique</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="label">Assigné à</label>
+            <select
+              [(ngModel)]="selectedAssignee"
+              (ngModelChange)="onFilterChange()"
+              class="input w-full"
+            >
+              <option value="">Tous</option>
+              @for (user of allUsers(); track $index) {
+                <option [value]="user._id || user.id">{{ user.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex items-end">
+            <button (click)="resetFilters()" class="btn btn-ghost w-full">Réinitialiser</button>
+          </div>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="text-center py-12">
+          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+          <p class="text-gray-600 mt-4">Chargement...</p>
+        </div>
+      }
+
+      @if (!loading() && filteredItems().length === 0) {
+        <div class="text-center py-12">
+          <svg
+            class="w-16 h-16 mx-auto mb-4 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
+          </svg>
+          <p class="text-gray-600 text-lg">Aucun élément trouvé</p>
+          <button (click)="createIssue()" class="btn btn-primary mt-4">Créer une issue</button>
+        </div>
+      }
+
+      @if (!loading() && filteredItems().length > 0) {
+        <div class="space-y-4">
+          @for (item of filteredItems(); track item._id || item.id) {
+            <div
+              (click)="viewItem(item)"
+              class="card p-6 hover:border-blue-400 transition-all cursor-pointer group border-l-4"
+              [class.border-l-blue-500]="item.type === 'issue'"
+              [class.border-l-green-500]="item.type === 'task'"
+            >
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-3 mb-2 flex-wrap">
+                    @if (item.type === 'issue') {
+                      <span
+                        class="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-300 flex items-center gap-1"
+                      >
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                          <path
+                            fill-rule="evenodd"
+                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                            clip-rule="evenodd"
+                          />
+                        </svg>
+                        Issue #{{ item.issueNumber }}
+                      </span>
+                    } @else {
+                      <span
+                        class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-800 border border-green-300 flex items-center gap-1"
+                      >
+                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                          <path
+                            fill-rule="evenodd"
+                            d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z"
+                            clip-rule="evenodd"
+                          />
+                        </svg>
+                        Tâche
+                      </span>
+                    }
+
+                    <span
+                      class="px-2 py-1 rounded text-xs font-semibold"
+                      [class]="getStatusBadgeClass(item.status, item.type)"
+                    >
+                      {{ getStatusLabel(item.status, item.type) }}
+                    </span>
+
+                    <span
+                      class="px-2 py-1 rounded-full text-xs font-semibold"
+                      [class]="getPriorityBadgeClass(item.priority)"
+                    >
+                      {{ getPriorityLabel(item.priority) }}
+                    </span>
+                  </div>
+
+                  <h3
+                    class="text-xl font-semibold mb-2 group-hover:text-blue-600 transition-colors break-words"
+                  >
+                    {{ item.title }}
+                  </h3>
+
+                  @if (item.description) {
+                    <p class="text-gray-600 mb-3 line-clamp-2">{{ item.description }}</p>
+                  }
+
+                  @if (item.type === 'task' && item.issue) {
+                    <div class="flex items-center gap-2 text-sm text-gray-600 mb-2">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M13 7l5 5m0 0l-5 5m5-5H6"
+                        />
+                      </svg>
+                      <span>Issue: #{{ item.issue.issueNumber }} - {{ item.issue.title }}</span>
+                    </div>
+                  }
+
+                  <div class="flex flex-wrap gap-4 text-sm text-gray-600">
+                    @if (item.assignedTo) {
+                      <div class="flex items-center gap-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                          />
+                        </svg>
+                        <span>{{ item.assignedTo.name }}</span>
+                      </div>
+                    }
+
+                    @if (item.dueDate && item.type === 'task') {
+                      <div
+                        class="flex items-center gap-1"
+                        [class.text-red-600]="isOverdue(item.dueDate)"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                          />
+                        </svg>
+                        <span>{{ formatDate(item.dueDate) }}</span>
+                      </div>
+                    }
+
+                    @if (item.labels && item.labels.length > 0) {
+                      <div class="flex items-center gap-2">
+                        @for (label of item.labels; track $index) {
+                          <span class="px-2 py-0.5 bg-gray-200 text-gray-800 rounded text-xs">{{
+                            label
+                          }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <svg
+                  class="w-5 h-5 text-gray-400 group-hover:text-blue-600 transition-colors flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="mt-6 text-center text-gray-600 space-y-1">
+          <p>{{ filteredItems().length }} élément(s) sur {{ allItems().length }} au total</p>
+          <p class="text-sm">
+            {{ countByType('issue') }} issues • {{ countByType('task') }} tâches
+          </p>
+        </div>
+      }
+    </div>
+  </div> `,
+})
+export class IssuesTasksListComponent implements OnInit {
+  private issueService = inject(IssueService);
+  private taskService = inject(TaskService);
+  private projectService = inject(ProjectService);
+  private userService = inject(UserService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  projectId = signal<string>('');
+  project = signal<Project | null>(null);
+  allItems = signal<IssueOrTask[]>([]);
+  filteredItems = signal<IssueOrTask[]>([]);
+  allUsers = signal<any[]>([]);
+
+  loading = signal<boolean>(false);
+  error = signal<string>('');
+  searchQuery = signal<string>('');
+
+  selectedType = signal<string>('');
+  selectedStatus = signal<string>('');
+  selectedPriority = signal<string>('');
+  selectedAssignee = signal<string>('');
+
+  async ngOnInit() {
+    this.route.params.subscribe(async (params) => {
+      const id = params['projectId'];
+      if (id) {
+        this.projectId.set(id);
+        await this.loadProject();
+        await this.loadAll();
+        await this.loadUsers();
+      }
+    });
+  }
+
+  async loadProject() {
+    try {
+      const project = await this.projectService.getProjectById(this.projectId());
+      this.project.set(project);
+    } catch (err: any) {
+      this.error.set(err.message);
+    }
+  }
+
+  async loadAll() {
+    this.loading.set(true);
+    this.error.set('');
+
+    try {
+      const filters = {
+        status: this.selectedStatus() || undefined,
+        priority: this.selectedPriority() || undefined,
+        assignedTo: this.selectedAssignee() || undefined,
+      };
+
+      const issues = await this.issueService.getIssuesByProject(this.projectId(), filters);
+      const issueItems: IssueOrTask[] = issues.map((i) => ({ ...i, type: 'issue' as const }));
+
+      const taskPromises = issues.map((issue) =>
+        this.taskService.getTasksByIssue(issue._id || issue.id!, filters),
+      );
+      const tasksArrays = await Promise.all(taskPromises);
+      const tasks = tasksArrays.flat();
+      const taskItems: IssueOrTask[] = tasks.map((t) => ({ ...t, type: 'task' as const }));
+
+      const combined = [...issueItems, ...taskItems];
+
+      combined.sort((a, b) => {
+        const aIsDone = a.status === 'closed' || a.status === 'done';
+        const bIsDone = b.status === 'closed' || b.status === 'done';
+
+        if (aIsDone && !bIsDone) return 1;
+        if (!aIsDone && bIsDone) return -1;
+        return 0;
+      });
+
+      this.allItems.set(combined);
+      this.applyFilters();
+    } catch (err: any) {
+      this.error.set(err.message);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async loadUsers() {
+    try {
+      const users = await this.userService.getAllUsers();
+      this.allUsers.set(users);
+    } catch (err: any) {
+      console.error('Erreur chargement utilisateurs:', err);
+    }
+  }
+
+  applyFilters() {
+    const query = this.searchQuery().toLowerCase();
+    const typeFilter = this.selectedType();
+
+    let filtered = this.allItems();
+
+    if (typeFilter) {
+      filtered = filtered.filter((item) => item.type === typeFilter);
+    }
+
+    if (query) {
+      filtered = filtered.filter((item) => {
+        return (
+          item.title.toLowerCase().includes(query) ||
+          item.description?.toLowerCase().includes(query) ||
+          (item.type === 'issue' && item.issueNumber?.toString().includes(query))
+        );
+      });
+    }
+
+    this.filteredItems.set(filtered);
+  }
+
+  onSearchChange() {
+    this.applyFilters();
+  }
+
+  onFilterChange() {
+    this.loadAll();
+  }
+
+  resetFilters() {
+    this.selectedType.set('');
+    this.selectedStatus.set('');
+    this.selectedPriority.set('');
+    this.selectedAssignee.set('');
+    this.searchQuery.set('');
+    this.loadAll();
+  }
+
+  getCurrentStatusOptions() {
+    if (this.selectedType() === 'task') {
+      return [
+        { value: 'todo', label: 'À faire' },
+        { value: 'in_progress', label: 'En cours' },
+        { value: 'done', label: 'Terminée' },
+      ];
+    }
+    return [
+      { value: 'open', label: 'Ouvert' },
+      { value: 'in_progress', label: 'En cours' },
+      { value: 'resolved', label: 'Résolu' },
+      { value: 'closed', label: 'Fermé' },
+      { value: 'wont_fix', label: 'Ne sera pas corrigé' },
+    ];
+  }
+
+  viewItem(item: IssueOrTask) {
+    if (item.type === 'issue') {
+      this.router.navigate(['/project', this.projectId(), 'issues', item._id || item.id]);
+    } else {
+      const issueId =
+        typeof item.issue === 'string' ? item.issue : item.issue?._id || item.issue?.id;
+      this.router.navigate([
+        '/project',
+        this.projectId(),
+        'issues',
+        issueId,
+        'tasks',
+        item._id || item.id,
+      ]);
+    }
+  }
+
+  createIssue() {
+    this.router.navigate(['/project', this.projectId(), 'issues', 'new']);
+  }
+
+  backToProject() {
+    this.router.navigate(['/project', this.projectId()]);
+  }
+
+  countByType(type: 'issue' | 'task'): number {
+    return this.filteredItems().filter((item) => item.type === type).length;
+  }
+
+  getStatusBadgeClass(status: string, type: string): string {
+    if (type === 'task') {
+      const classes: Record<string, string> = {
+        todo: 'bg-gray-100 text-gray-800 border border-gray-300',
+        in_progress: 'bg-blue-100 text-blue-800 border border-blue-300',
+        done: 'bg-green-100 text-green-800 border border-green-300',
+      };
+      return classes[status] || classes['todo'];
+    }
+    const classes: Record<string, string> = {
+      open: 'bg-blue-100 text-blue-800 border border-blue-300',
+      in_progress: 'bg-purple-100 text-purple-800 border border-purple-300',
+      resolved: 'bg-green-100 text-green-800 border border-green-300',
+      closed: 'bg-gray-100 text-gray-800 border border-gray-300',
+      wont_fix: 'bg-red-100 text-red-800 border border-red-300',
+    };
+    return classes[status] || classes['open'];
+  }
+
+  getStatusLabel(status: string, type: string): string {
+    if (type === 'task') {
+      const labels: Record<string, string> = {
+        todo: 'À faire',
+        in_progress: 'En cours',
+        done: 'Terminée',
+      };
+      return labels[status] || status;
+    }
+    const labels: Record<string, string> = {
+      open: 'Ouvert',
+      in_progress: 'En cours',
+      resolved: 'Résolu',
+      closed: 'Fermé',
+      wont_fix: 'Ne sera pas corrigé',
+    };
+    return labels[status] || status;
+  }
+
+  getPriorityBadgeClass(priority: string): string {
+    const classes: Record<string, string> = {
+      low: 'bg-green-100 text-green-800 border border-green-200',
+      medium: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
+      high: 'bg-orange-100 text-orange-800 border border-orange-200',
+      critical: 'bg-red-100 text-red-800 border border-red-200',
+    };
+    return classes[priority] || classes['medium'];
+  }
+
+  getPriorityLabel(priority: string): string {
+    const labels: Record<string, string> = {
+      low: 'Basse',
+      medium: 'Moyenne',
+      high: 'Haute',
+      critical: 'Critique',
+    };
+    return labels[priority] || priority;
+  }
+
+  formatDate(date: string | undefined): string {
+    if (!date) return 'N/A';
+    return new Date(date).toLocaleDateString('fr-FR');
+  }
+
+  isOverdue(dueDate: string): boolean {
+    return new Date(dueDate) < new Date();
+  }
+}
