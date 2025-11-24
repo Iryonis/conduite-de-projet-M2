@@ -6,8 +6,9 @@ import { IssueService } from '../../services/issue.service';
 import { TaskService } from '../../services/task.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { UserService } from '../../services/user.service';
-import { NewIssueComponent } from '../../components/new_buttons/new_issue.component';
-import { NewTaskComponent } from '../../components/new_buttons/new_task.component';
+import { NewIssueComponent } from '../../components/buttons/new_issue.component';
+import { NewTaskComponent } from '../../components/buttons/new_task.component';
+import { GoBackComponent } from '../../components/buttons/go_back.component';
 
 interface IssueOrTask {
   _id?: string;
@@ -22,14 +23,19 @@ interface IssueOrTask {
   labels?: string[];
   type: 'issue' | 'task';
   issueNumber?: number;
-  issue?: any;
+  issue?: {
+    _id?: string;
+    id?: string;
+    issueNumber: number;
+    title: string;
+  };
   dueDate?: string;
 }
 
 @Component({
   selector: 'app-issues-tasks-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, NewIssueComponent, NewTaskComponent],
+  imports: [CommonModule, FormsModule, NewIssueComponent, NewTaskComponent, GoBackComponent],
   template: `<div class="min-h-screen bg-gray-50 p-8">
     <div class="max-w-7xl mx-auto">
       <!-- Header -->
@@ -37,19 +43,7 @@ interface IssueOrTask {
         <div class="flex items-center justify-between flex-wrap gap-4">
           <div>
             <div class="flex items-center gap-2">
-              <button
-                class="p-2 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
-                (click)="backToProject()"
-              >
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </button>
+              <app-go-back [route]="backRoute"></app-go-back>
               <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Issues & Tâches</h1>
             </div>
             @if (project()) {
@@ -76,7 +70,7 @@ interface IssueOrTask {
               type="text"
               [(ngModel)]="searchQuery"
               (ngModelChange)="onSearchChange()"
-              placeholder="Rechercher..."
+              placeholder="Rechercher un titre, une description, un label..."
               class="input w-full"
             />
           </div>
@@ -179,9 +173,11 @@ interface IssueOrTask {
           @for (item of filteredItems(); track item._id || item.id) {
             <div
               (click)="viewItem(item)"
-              class="card p-6 hover:border-blue-400 transition-all cursor-pointer group border-l-4"
+              class="card p-6 transition-all cursor-pointer group border-l-4"
               [class.border-l-blue-600]="item.type === 'issue'"
               [class.border-l-green-600]="item.type === 'task'"
+              [class.hover:border-blue-500]="item.type === 'issue'"
+              [class.hover:border-green-500]="item.type === 'task'"
             >
               <div class="flex items-start justify-between gap-4">
                 <div class="flex-1 min-w-0">
@@ -190,7 +186,12 @@ interface IssueOrTask {
                       <span
                         class="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-300 flex items-center gap-1"
                       >
-                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                        <svg
+                          class="w-3 h-3"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                          aria-hidden="true"
+                        >
                           <path
                             fill-rule="evenodd"
                             d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
@@ -203,7 +204,12 @@ interface IssueOrTask {
                       <span
                         class="px-2 py-1 rounded text-xs font-semibold bg-green-100 text-green-800 border border-green-300 flex items-center gap-1"
                       >
-                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                        <svg
+                          class="w-3 h-3"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                          aria-hidden="true"
+                        >
                           <path
                             fill-rule="evenodd"
                             d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z"
@@ -230,7 +236,9 @@ interface IssueOrTask {
                   </div>
 
                   <h3
-                    class="text-xl font-semibold mb-2 group-hover:text-blue-600 transition-colors break-words"
+                    class="text-xl font-semibold mb-2 transition-colors break-words"
+                    [class.group-hover:text-green-600]="item.type === 'task'"
+                    [class.group-hover:text-blue-600]="item.type === 'issue'"
                   >
                     {{ item.title }}
                   </h3>
@@ -298,7 +306,10 @@ interface IssueOrTask {
                 </div>
 
                 <svg
-                  class="w-5 h-5 text-gray-400 group-hover:text-blue-600 transition-colors flex-shrink-0"
+                  class="w-5 h-5 text-gray-400 transition-colors flex-shrink-0"
+                  [class.group-hover:text-green-500]="item.type === 'task'"
+                  [class.group-hover:text-blue-500]="item.type === 'issue'"
+                  aria-hidden="true"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -344,6 +355,7 @@ export class IssuesTasksListComponent implements OnInit {
   searchQuery = signal<string>('');
   newIssueText = signal<string>('Créer une issue');
   newTaskText = signal<string>('Créer une tâche');
+  backRoute = signal<string>('');
 
   selectedType = signal<string>('');
   selectedStatus = signal<string>('');
@@ -355,6 +367,7 @@ export class IssuesTasksListComponent implements OnInit {
       const id = params['projectId'];
       if (id) {
         this.projectId.set(id);
+        this.backRoute.set(`/project/${id}`);
         await this.loadProject();
         await this.loadAll();
         await this.loadUsers();
@@ -389,8 +402,18 @@ export class IssuesTasksListComponent implements OnInit {
         this.taskService.getTasksByIssue(issue._id || issue.id!, filters),
       );
       const tasksArrays = await Promise.all(taskPromises);
-      const tasks = tasksArrays.flat();
-      const taskItems: IssueOrTask[] = tasks.map((t) => ({ ...t, type: 'task' as const }));
+      const taskItems: IssueOrTask[] = tasksArrays.flatMap((tasks, index) =>
+        tasks.map((t) => ({
+          ...t,
+          type: 'task' as const,
+          issue: {
+            _id: issues[index]._id,
+            id: issues[index].id,
+            issueNumber: issues[index].issueNumber,
+            title: issues[index].title,
+          },
+        })),
+      );
 
       const combined = [...issueItems, ...taskItems];
 
@@ -435,6 +458,7 @@ export class IssuesTasksListComponent implements OnInit {
       filtered = filtered.filter((item) => {
         return (
           item.title.toLowerCase().includes(query) ||
+          item.labels?.some((label) => label.toLowerCase().includes(query)) ||
           item.description?.toLowerCase().includes(query) ||
           (item.type === 'issue' && item.issueNumber?.toString().includes(query))
         );
@@ -499,10 +523,6 @@ export class IssuesTasksListComponent implements OnInit {
     this.router.navigate(['/project', this.projectId(), 'issues', 'new']);
   }
 
-  backToProject() {
-    this.router.navigate(['/project', this.projectId()]);
-  }
-
   countByType(type: 'issue' | 'task'): number {
     return this.filteredItems().filter((item) => item.type === type).length;
   }
@@ -538,9 +558,7 @@ export class IssuesTasksListComponent implements OnInit {
     const labels: Record<string, string> = {
       open: 'Ouvert',
       in_progress: 'En cours',
-      resolved: 'Résolu',
       closed: 'Fermé',
-      wont_fix: 'Ne sera pas corrigé',
     };
     return labels[status] || status;
   }

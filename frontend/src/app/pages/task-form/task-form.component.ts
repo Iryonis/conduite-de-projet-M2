@@ -5,27 +5,18 @@ import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../services/task.service';
 import { IssueService, Issue } from '../../services/issue.service';
 import { UserService } from '../../services/user.service';
+import { GoBackComponent } from '../../components/buttons/go_back.component';
 
 @Component({
   selector: 'app-task-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, GoBackComponent],
   template: `
     <div class="min-h-screen bg-gray-50 p-8">
       <div class="max-w-4xl mx-auto">
         <!-- Header -->
-        <div class="mb-8">
-          <button (click)="cancel()" class="btn btn-ghost mb-4 flex items-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-            Annuler
-          </button>
+        <div class="mb-4 inline-flex items-center gap-4">
+          <app-go-back [route]="backRoute"></app-go-back>
 
           <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
             @if (isEditMode()) {
@@ -55,7 +46,7 @@ import { UserService } from '../../services/user.service';
           <!-- Issue Selection (only in creation mode) -->
           @if (!isEditMode()) {
             <div>
-              <label for="issue" class="label">Issue * (Sélectionnez l'issue parente)</label>
+              <label for="issue" class="label">Issue* (Sélectionnez l'issue parente)</label>
               <select
                 id="issue"
                 [(ngModel)]="selectedIssueId"
@@ -82,7 +73,7 @@ import { UserService } from '../../services/user.service';
 
           <!-- Title -->
           <div>
-            <label for="title" class="label">Titre *</label>
+            <label for="title" class="label">Titre*</label>
             <input
               id="title"
               type="text"
@@ -155,6 +146,10 @@ import { UserService } from '../../services/user.service';
 
           <!-- Buttons -->
           <div class="flex gap-4 pt-4">
+            <app-go-back
+              [route]="backRoute"
+              class="border-2 border-red-500 rounded-xl"
+            ></app-go-back>
             <button
               type="submit"
               [disabled]="loading() || !selectedIssueId()"
@@ -172,14 +167,6 @@ import { UserService } from '../../services/user.service';
                   Créer la tâche
                 }
               }
-            </button>
-            <button
-              type="button"
-              (click)="cancel()"
-              [disabled]="loading()"
-              class="btn btn-ghost flex-1"
-            >
-              Annuler
             </button>
           </div>
         </form>
@@ -200,6 +187,7 @@ export class TaskFormComponent implements OnInit {
   issue = signal<Issue | null>(null);
   allUsers = signal<any[]>([]);
   availableIssues = signal<Issue[]>([]);
+  backRoute = signal<string>('');
 
   isEditMode = signal<boolean>(false);
   loading = signal<boolean>(false);
@@ -251,6 +239,7 @@ export class TaskFormComponent implements OnInit {
           this.selectedIssueId.set(issueId);
           await this.onIssueChange();
         }
+        this.setBackRoute();
       }
     });
   }
@@ -380,18 +369,11 @@ export class TaskFormComponent implements OnInit {
     }
   }
 
-  cancel() {
-    if (this.isEditMode()) {
-      this.router.navigate([
-        '/project',
-        this.projectId(),
-        'issues',
-        this.selectedIssueId(),
-        'tasks',
-        this.taskId(),
-      ]);
+  setBackRoute() {
+    if (this.selectedIssueId()) {
+      this.backRoute.set('/project/' + this.projectId() + '/issues/' + this.selectedIssueId());
     } else {
-      this.router.navigate(['/project', this.projectId(), 'issues']);
+      this.backRoute.set('/project/' + this.projectId() + '/issues');
     }
   }
 }

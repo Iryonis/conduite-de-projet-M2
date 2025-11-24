@@ -3,12 +3,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { CommonModule } from '@angular/common';
-import { NewIssueComponent } from '../../components/new_buttons/new_issue.component';
+import { NewIssueComponent } from '../../components/buttons/new_issue.component';
+import { NewTaskComponent } from '../../components/buttons/new_task.component';
+import { GoBackComponent } from '../../components/buttons/go_back.component';
 
 @Component({
   standalone: true,
   selector: 'app-project-dashboard',
-  imports: [CommonModule, NewIssueComponent],
+  imports: [CommonModule, NewIssueComponent, NewTaskComponent, GoBackComponent],
   template: `
     <div class="min-h-screen bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -27,19 +29,7 @@ import { NewIssueComponent } from '../../components/new_buttons/new_issue.compon
           <!-- Header du projet -->
           <div class="mb-6 sm:mb-8">
             <div class="flex items-center gap-3 mb-4">
-              <button
-                (click)="goBack()"
-                class="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-              >
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </button>
+              <app-go-back [route]="backRoute"></app-go-back>
               <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 break-all">
                 {{ project()!.name }}
               </h1>
@@ -103,8 +93,9 @@ import { NewIssueComponent } from '../../components/new_buttons/new_issue.compon
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
-              <div class="flex flex-col justify-between gap-10">
+              <div class="flex flex-col justify-between gap-4">
                 <app-new-issue [projectId]="projectId"></app-new-issue>
+                <app-new-task [projectId]="projectId"></app-new-task>
                 <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
                   Voir toutes les issues
                 </button>
@@ -160,6 +151,7 @@ export class ProjectDashboardComponent implements OnInit {
   loading = signal<boolean>(true);
   error = signal<string>('');
   isOwner = signal<boolean>(false);
+  backRoute = signal<string>('/dashboard');
 
   // Local state
   private deleteTimer?: number;

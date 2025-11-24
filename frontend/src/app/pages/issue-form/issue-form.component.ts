@@ -5,38 +5,30 @@ import { FormsModule } from '@angular/forms';
 import { IssueService } from '../../services/issue.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { UserService } from '../../services/user.service';
+import { GoBackComponent } from '../../components/buttons/go_back.component';
 
 @Component({
   selector: 'app-issue-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, GoBackComponent],
   template: `
     <div class="min-h-screen p-8">
       <div class="max-w-4xl mx-auto">
         <!-- Header -->
-        <div class="mb-8">
-          <button (click)="cancel()" class="btn btn-ghost mb-4 flex items-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-            Annuler
-          </button>
-
-          <h1 class="text-4xl font-bold mb-2">
-            @if (isEditMode()) {
-              Modifier l'issue
-            } @else {
-              Nouvelle issue
+        <div class="mb-4 inline-flex items-center gap-4">
+          <app-go-back [route]="backRoute"></app-go-back>
+          <div>
+            <h1 class="text-4xl font-bold mb-2">
+              @if (isEditMode()) {
+                Modifier l'issue
+              } @else {
+                Nouvelle issue
+              }
+            </h1>
+            @if (project()) {
+              <p class="text-gray-400">{{ project()!.name }}</p>
             }
-          </h1>
-          @if (project()) {
-            <p class="text-gray-400">{{ project()!.name }}</p>
-          }
+          </div>
         </div>
 
         <!-- Error message -->
@@ -57,7 +49,7 @@ import { UserService } from '../../services/user.service';
         <form (ngSubmit)="onSubmit()" class="card p-8 space-y-6">
           <!-- Title -->
           <div>
-            <label for="title" class="label">Titre *</label>
+            <label for="title" class="label">Titre*</label>
             <input
               id="title"
               type="text"
@@ -144,6 +136,10 @@ import { UserService } from '../../services/user.service';
 
           <!-- Buttons -->
           <div class="flex gap-4 pt-4">
+            <app-go-back
+              [route]="backRoute"
+              class="border-2 border-red-500 rounded-xl"
+            ></app-go-back>
             <button type="submit" [disabled]="loading()" class="btn btn-primary flex-1">
               @if (loading()) {
                 <div class="flex items-center justify-center gap-2">
@@ -157,14 +153,6 @@ import { UserService } from '../../services/user.service';
                   Créer l'issue
                 }
               }
-            </button>
-            <button
-              type="button"
-              (click)="cancel()"
-              [disabled]="loading()"
-              class="btn btn-ghost flex-1"
-            >
-              Annuler
             </button>
           </div>
         </form>
@@ -188,6 +176,7 @@ export class IssueFormComponent implements OnInit {
   loading = signal<boolean>(false);
   error = signal<string>('');
   success = signal<string>('');
+  backRoute = signal<string>('');
 
   // Form fields
   title = signal<string>('');
@@ -229,6 +218,7 @@ export class IssueFormComponent implements OnInit {
           this.isEditMode.set(true);
           await this.loadIssue();
         }
+        this.setBackRoute();
       }
     });
   }
@@ -279,6 +269,8 @@ export class IssueFormComponent implements OnInit {
    * @returns A promise that resolves when the operation is complete.
    */
   async onSubmit() {
+    // Wait 10 seconds
+    await new Promise((resolve) => setTimeout(resolve, 10000));
     this.error.set('');
     this.success.set('');
 
@@ -339,11 +331,11 @@ export class IssueFormComponent implements OnInit {
   /**
    * Cancels the form and navigates back to the appropriate page.
    */
-  cancel() {
+  setBackRoute() {
     if (this.isEditMode()) {
-      this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);
+      this.backRoute.set('/project/' + this.projectId() + '/issues/' + this.issueId());
     } else {
-      this.router.navigate(['/project', this.projectId(), 'issues']);
+      this.backRoute.set('/project/' + this.projectId() + '/issues');
     }
   }
 }

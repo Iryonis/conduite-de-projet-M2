@@ -5,12 +5,13 @@ import { IssueService, Issue } from '../../services/issue.service';
 import { TaskService, Task } from '../../services/task.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
-import { NewTaskComponent } from '../../components/new_buttons/new_task.component';
+import { NewTaskComponent } from '../../components/buttons/new_task.component';
+import { GoBackComponent } from '../../components/buttons/go_back.component';
 
 @Component({
   selector: 'app-issue-detail',
   standalone: true,
-  imports: [CommonModule, NewTaskComponent],
+  imports: [CommonModule, NewTaskComponent, GoBackComponent],
   template: `
     <div class="min-h-screen bg-gray-50 p-8">
       <div class="max-w-5xl mx-auto">
@@ -39,19 +40,7 @@ import { NewTaskComponent } from '../../components/new_buttons/new_task.componen
             <div class="flex items-start justify-between gap-4 flex-wrap">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-3 mb-2 flex-wrap">
-                  <button
-                    class="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-                    (click)="backToList()"
-                  >
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M15 19l-7-7 7-7"
-                      />
-                    </svg>
-                  </button>
+                  <app-go-back [route]="backRoute" class="-translate-x-12 absolute"></app-go-back>
                   <span class="text-gray-500 font-mono text-lg">#{{ issue()!.issueNumber }}</span>
                   <span
                     class="px-3 py-1 rounded-full text-sm font-semibold"
@@ -64,6 +53,12 @@ import { NewTaskComponent } from '../../components/new_buttons/new_task.componen
                     [class]="getPriorityBadgeClass(issue()!.priority)"
                   >
                     {{ getPriorityLabel(issue()!.priority) }}
+                  </span>
+                  <span>
+                    - Dernière modification le :
+                    <p class="text-sm font-medium text-gray-900 inline-flex">
+                      {{ formatDate(issue()!.updatedAt) }}
+                    </p>
                   </span>
                 </div>
 
@@ -86,67 +81,56 @@ import { NewTaskComponent } from '../../components/new_buttons/new_task.componen
                       (click)="backToProject()"
                       class="hover:text-blue-600 transition-colors cursor-pointer"
                     >
+                      Project parent :
                       {{ project()!.name }}
                     </button>
-                    <span>
-                      - Dernière modification de l'issue le :
-                      <p class="text-sm font-medium text-gray-900 inline-flex">
-                        {{ formatDate(issue()!.updatedAt) }}
-                      </p>
-                    </span>
                   </div>
                 }
               </div>
 
               <!-- Action Buttons -->
-              @if (canEdit()) {
-                <div class="flex gap-2 flex-wrap">
-                  <button (click)="editIssue()" class="btn btn-primary flex items-center">
-                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        aria-hidden="true"
-                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                      />
-                    </svg>
-                    Modifier l'issue
-                  </button>
+              <div class="flex gap-2 flex-wrap">
+                <button (click)="editIssue()" class="btn btn-primary flex items-center">
+                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      aria-hidden="true"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    />
+                  </svg>
+                  Modifier l'issue
+                </button>
 
-                  @if (issue()!.status !== 'closed') {
-                    <button
-                      (click)="closeIssue()"
-                      [disabled]="actionLoading() === 'close'"
-                      class="btn btn-danger"
-                      [class.opacity-50]="actionLoading() === 'close'"
-                    >
-                      @if (actionLoading() === 'close') {
-                        <div
-                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
-                        ></div>
-                      } @else {
-                        Fermer l'issue
-                      }
-                    </button>
-                  } @else {
-                    <button
-                      (click)="reopenIssue()"
-                      [disabled]="actionLoading() === 'reopen'"
-                      class="btn btn-primary"
-                      [class.opacity-50]="actionLoading() === 'reopen'"
-                    >
-                      @if (actionLoading() === 'reopen') {
-                        <div
-                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
-                        ></div>
-                      } @else {
-                        Rouvrir l'issue
-                      }
-                    </button>
-                  }
-                </div>
-              }
+                @if (issue()!.status !== 'closed') {
+                  <button
+                    (click)="closeIssue()"
+                    [disabled]="actionLoading() === 'close'"
+                    class="btn btn-danger"
+                    [class.opacity-50]="actionLoading() === 'close'"
+                  >
+                    @if (actionLoading() === 'close') {
+                      <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    } @else {
+                      Fermer l'issue
+                    }
+                  </button>
+                } @else {
+                  <button
+                    (click)="reopenIssue()"
+                    [disabled]="actionLoading() === 'reopen'"
+                    class="btn btn-primary"
+                    [class.opacity-50]="actionLoading() === 'reopen'"
+                  >
+                    @if (actionLoading() === 'reopen') {
+                      <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    } @else {
+                      Rouvrir l'issue
+                    }
+                  </button>
+                }
+              </div>
             </div>
           </div>
 
@@ -241,15 +225,13 @@ import { NewTaskComponent } from '../../components/new_buttons/new_task.componen
                 <h2 class="text-2xl font-bold text-gray-900">Tâches</h2>
                 @if (tasks().length > 0) {
                   <span
-                    class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-semibold"
+                    class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-sm font-semibold"
                   >
                     {{ tasks().length }}
                   </span>
                 }
               </div>
-              @if (canEdit()) {
-                <app-new-task [projectId]="projectId"></app-new-task>
-              }
+              <app-new-task [projectId]="projectId" [issueId]="issueId"></app-new-task>
             </div>
 
             @if (loadingTasks()) {
@@ -277,11 +259,13 @@ import { NewTaskComponent } from '../../components/new_buttons/new_task.componen
                   />
                 </svg>
                 <p class="text-gray-600 mb-4">Aucune tâche pour cette issue</p>
-                @if (canEdit()) {
-                  <div class="w-50 flex mx-auto flex-col">
-                    <app-new-task [projectId]="projectId" [text]="createTaskText"></app-new-task>
-                  </div>
-                }
+                <div class="w-50 flex mx-auto flex-col">
+                  <app-new-task
+                    [projectId]="projectId"
+                    [text]="createTaskText"
+                    [issueId]="issueId"
+                  ></app-new-task>
+                </div>
               </div>
             }
 
@@ -374,6 +358,7 @@ export class IssueDetailComponent implements OnInit {
   tasks = signal<Task[]>([]);
   currentUserId = signal<string>('');
   createTaskText = signal<string>('Créer une tâche');
+  backRoute = signal<string>('');
 
   loading = signal<boolean>(false);
   loadingTasks = signal<boolean>(false);
@@ -402,6 +387,7 @@ export class IssueDetailComponent implements OnInit {
       if (projectId && issueId) {
         this.projectId.set(projectId);
         this.issueId.set(issueId);
+        this.backRoute.set('/project/' + projectId + '/issues');
         await this.loadProject();
         await this.loadIssue();
         await this.loadTasks();
@@ -538,25 +524,6 @@ export class IssueDetailComponent implements OnInit {
   //
 
   /**
-   * Permission check to see if the current user can edit the issue.
-   * @returns whether the current user can edit the issue
-   */
-  canEdit(): boolean {
-    const project = this.project();
-    const issue = this.issue();
-    if (!project || !issue) return false;
-
-    const userId = this.currentUserId();
-    const isOwner = (project.owner as any)?._id === userId || (project.owner as any)?.id === userId;
-    const isCreator = issue.createdBy?._id === userId;
-    const isMember = project.members?.some(
-      (m: any) => m.user?._id === userId || m.user?.id === userId,
-    );
-
-    return isOwner || isCreator || !!isMember;
-  }
-
-  /**
    * Returns the CSS class for the status badge based on the issue status.
    * @param status - The current status of the issue
    * @returns the CSS class for the status badge
@@ -625,8 +592,6 @@ export class IssueDetailComponent implements OnInit {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
     });
   }
 

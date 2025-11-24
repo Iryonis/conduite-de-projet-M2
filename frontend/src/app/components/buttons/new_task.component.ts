@@ -23,9 +23,21 @@ import { CommonModule } from '@angular/common';
 export class NewTaskComponent {
   @Input() projectId = signal<string>('');
   @Input() text = signal<string>('');
+  @Input() issueId = signal<string>('');
   private router = inject(Router);
 
   createTask() {
+    if (this.issueId()) {
+      this.router.navigate([
+        '/project',
+        this.projectId(),
+        'issues',
+        this.issueId(),
+        'tasks',
+        'new',
+      ]);
+      return;
+    }
     this.router.navigate(['/project', this.projectId(), 'tasks', 'new']);
   }
 }
