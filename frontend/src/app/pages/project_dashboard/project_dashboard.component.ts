@@ -1,28 +1,29 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { CommonModule } from '@angular/common';
+import { NewIssueComponent } from '../../components/new_buttons/new_issue.component';
 
 @Component({
   standalone: true,
   selector: 'app-project-dashboard',
-  imports: [CommonModule],
+  imports: [CommonModule, NewIssueComponent],
   template: `
     <div class="min-h-screen bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        @if (loading) {
+        @if (loading()) {
           <div class="flex justify-between items-center h-64">
             <div class="text-lg text-gray-600">Chargement...</div>
           </div>
-        } @else if (error) {
+        } @else if (error()) {
           <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p class="text-red-800">{{ error }}</p>
+            <p class="text-red-800">{{ error() }}</p>
             <button (click)="goBack()" class="mt-2 btn btn-ghost text-sm">
               Retour au dashboard
             </button>
           </div>
-        } @else if (project) {
+        } @else if (project()) {
           <!-- Header du projet -->
           <div class="mb-6 sm:mb-8">
             <div class="flex items-center gap-3 mb-4">
@@ -40,10 +41,10 @@ import { CommonModule } from '@angular/common';
                 </svg>
               </button>
               <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 break-all">
-                {{ project.name }}
+                {{ project()!.name }}
               </h1>
-              <div class="ml-auto">
-                @if (isOwner) {
+              <div class="ml-auto flex flex-col items-end gap-2">
+                @if (isOwner()) {
                   <span class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
                     >Propriétaire</span
                   >
@@ -53,20 +54,20 @@ import { CommonModule } from '@angular/common';
                   >
                 }
                 <h4
-                  class="px-2 py-1 my-2 bg-blue-100 text-blue-800 text-sm text-center rounded-full"
-                  [class.bg-green-100]="project.status === 'active'"
-                  [class.text-green-800]="project.status === 'active'"
-                  [class.bg-yellow-100]="project.status === 'on_hold'"
-                  [class.text-yellow-800]="project.status === 'on_hold'"
-                  [class.bg-red-100]="project.status === 'archived'"
-                  [class.text-red-800]="project.status === 'archived'"
+                  class="px-2 py-1 bg-blue-100 text-blue-800 text-sm text-center rounded-full"
+                  [class.bg-green-100]="project()!.status === 'active'"
+                  [class.text-green-800]="project()!.status === 'active'"
+                  [class.bg-yellow-100]="project()!.status === 'on_hold'"
+                  [class.text-yellow-800]="project()!.status === 'on_hold'"
+                  [class.bg-red-100]="project()!.status === 'archived'"
+                  [class.text-red-800]="project()!.status === 'archived'"
                 >
                   {{
-                    project.status === 'active'
+                    project()!.status === 'active'
                       ? 'Actif'
-                      : project.status === 'on_hold'
+                      : project()!.status === 'on_hold'
                         ? 'En attente'
-                        : project.status === 'archived'
+                        : project()!.status === 'archived'
                           ? 'Archivé'
                           : 'Statut inconnu'
                   }}
@@ -77,7 +78,7 @@ import { CommonModule } from '@angular/common';
             <div class="card">
               <h2 class="text-xl font-semibold text-gray-900 mb-2">Description</h2>
               <p class="text-gray-600 break-all">
-                {{ project.description || 'Aucune description disponible.' }}
+                {{ project()!.description || 'Aucune description disponible.' }}
               </p>
             </div>
           </div>
@@ -86,7 +87,7 @@ import { CommonModule } from '@angular/common';
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-2">Membres</h3>
-              <p class="text-3xl font-bold text-blue-600">{{ project.members?.length || 0 }}</p>
+              <p class="text-3xl font-bold text-blue-600">{{ project()!.members?.length || 0 }}</p>
             </div>
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-2">Tâches</h3>
@@ -103,22 +104,7 @@ import { CommonModule } from '@angular/common';
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
               <div class="flex flex-col justify-between gap-10">
-                <button (click)="createIssue()" class="btn btn-primary w-full group">
-                  <svg
-                    class="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-200"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M12 4v16m8-8H4"
-                    />
-                  </svg>
-                  Nouvelle issue
-                </button>
+                <app-new-issue [projectId]="projectId"></app-new-issue>
                 <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
                   Voir toutes les issues
                 </button>
@@ -130,9 +116,9 @@ import { CommonModule } from '@angular/common';
               <div class="space-y-2">
                 <p>
                   Dernière modification le :
-                  {{ project.updatedAt | date: 'dd MMMM yyyy à HH:mm' : undefined : 'fr' }}
+                  {{ project()!.updatedAt | date: 'dd MMMM yyyy à HH:mm' : undefined : 'fr' }}
                 </p>
-                @if (isOwner) {
+                @if (isOwner()) {
                   <button class="btn btn-ghost w-full cursor-pointer" (click)="modifyProject()">
                     Modifier le projet
                   </button>
@@ -167,37 +153,41 @@ export class ProjectDashboardComponent implements OnInit {
   private router = inject(Router);
   private auth = inject(AuthService);
   private projectService = inject(ProjectService);
-  private projectId: string | null = null;
+
+  // Signals
+  projectId = signal<string>('');
+  project = signal<Project | null>(null);
+  loading = signal<boolean>(true);
+  error = signal<string>('');
+  isOwner = signal<boolean>(false);
+
+  // Local state
   private deleteTimer?: number;
   private animationInProgress = false;
   private canDelete: boolean = false;
-
-  project: Project | null = null;
-  loading = true;
-  error = '';
-
-  get isOwner(): boolean {
-    return this.project?.owner?._id === this.auth.currentUser?._id;
-  }
 
   /**
    * Fetch project data on init.
    * @returns Promise<void>
    */
   async ngOnInit() {
-    this.projectId = this.route.snapshot.paramMap.get('id');
-    if (!this.projectId) {
-      this.error = 'ID de projet manquant';
-      this.loading = false;
+    const id = this.route.snapshot.paramMap.get('id') || '';
+    this.projectId.set(id);
+
+    if (!id) {
+      this.error.set('ID de projet manquant');
+      this.loading.set(false);
       return;
     }
 
     try {
-      this.project = await this.projectService.getProjectById(this.projectId);
+      const projectData = await this.projectService.getProjectById(id);
+      this.project.set(projectData);
+      this.isOwner.set(projectData?.owner?._id === this.auth.currentUser?._id);
     } catch (err: any) {
-      this.error = err.message || 'Erreur lors du chargement du projet';
+      this.error.set(err.message || 'Erreur lors du chargement du projet');
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 
@@ -214,7 +204,7 @@ export class ProjectDashboardComponent implements OnInit {
    * @returns void
    */
   modifyProject() {
-    this.router.navigate(['/project-parameter', this.projectId, 'edit']);
+    this.router.navigate(['/project-parameter', this.projectId(), 'edit']);
   }
 
   /**
@@ -222,7 +212,7 @@ export class ProjectDashboardComponent implements OnInit {
    * @returns void
    */
   createIssue() {
-    this.router.navigate(['/project', this.projectId, 'issues', 'new']);
+    this.router.navigate(['/project', this.projectId(), 'issues', 'new']);
   }
 
   /**
@@ -230,7 +220,7 @@ export class ProjectDashboardComponent implements OnInit {
    * @returns void
    */
   viewAllIssues() {
-    this.router.navigate(['/project', this.projectId, 'issues']);
+    this.router.navigate(['/project', this.projectId(), 'issues']);
   }
 
   /**
@@ -309,18 +299,14 @@ export class ProjectDashboardComponent implements OnInit {
 
     // Actual deletion / leaving
     try {
-      if (this.isOwner) {
-        if (this.projectId) {
-          await this.projectService.deleteProject(this.projectId);
-        }
+      if (this.isOwner()) {
+        await this.projectService.deleteProject(this.projectId());
       } else {
-        if (this.projectId) {
-          await this.projectService.removeMember(this.projectId, this.auth.currentUser?._id || '');
-        }
+        await this.projectService.removeMember(this.projectId(), this.auth.currentUser?._id || '');
       }
       this.router.navigate(['/dashboard']);
     } catch (err: any) {
-      this.error = err.message || 'Erreur lors de la suppression';
+      this.error.set(err.message || 'Erreur lors de la suppression');
     }
   }
 

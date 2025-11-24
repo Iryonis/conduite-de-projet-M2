@@ -21,6 +21,9 @@ export interface Task {
 interface Issue {
   _id?: string;
   title?: string;
+  status?: string;
+  priority?: string;
+  project?: string;
   issueNumber?: number;
 }
 
@@ -59,10 +62,34 @@ export interface TaskFilters {
   order?: string;
 }
 
+export interface IssuesResponse {
+  success: boolean;
+  data?: Issue[];
+  message?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TaskService {
   private http = inject(HttpClient);
   private api = (import.meta as any).env?.VITE_API_URL ?? '/api';
+
+  /**
+   * Get all issues for a project (for task creation).
+   */
+  async getIssuesByProject(projectId: string): Promise<Issue[]> {
+    try {
+      const res = await lastValueFrom(
+        this.http.get<IssuesResponse>(`${this.api}/projects/${projectId}/issues`),
+      );
+
+      if (res?.success && res.data) {
+        return res.data;
+      }
+      throw new Error(res?.message ?? 'Erreur lors de la récupération des issues');
+    } catch (err: any) {
+      throw new Error(this.extractError(err, 'Erreur lors de la récupération des issues.'));
+    }
+  }
 
   /**
    * Extracts a user-friendly error message from an unknown error object.

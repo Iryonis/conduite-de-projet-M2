@@ -6,6 +6,8 @@ import { IssueService } from '../../services/issue.service';
 import { TaskService } from '../../services/task.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { UserService } from '../../services/user.service';
+import { NewIssueComponent } from '../../components/new_buttons/new_issue.component';
+import { NewTaskComponent } from '../../components/new_buttons/new_task.component';
 
 interface IssueOrTask {
   _id?: string;
@@ -27,7 +29,7 @@ interface IssueOrTask {
 @Component({
   selector: 'app-issues-tasks-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, NewIssueComponent, NewTaskComponent],
   template: `<div class="min-h-screen bg-gray-50 p-8">
     <div class="max-w-7xl mx-auto">
       <!-- Header -->
@@ -36,7 +38,7 @@ interface IssueOrTask {
           <div>
             <div class="flex items-center gap-2">
               <button
-                class="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+                class="p-2 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
                 (click)="backToProject()"
               >
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -54,22 +56,10 @@ interface IssueOrTask {
               <p class="text-gray-600 ml-14">{{ project()!.name }}</p>
             }
           </div>
-          <button (click)="createIssue()" class="btn btn-primary group">
-            <svg
-              class="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-200"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            Nouvelle issue
-          </button>
+          <div class="flex gap-4">
+            <app-new-issue [projectId]="projectId"></app-new-issue>
+            <app-new-task [projectId]="projectId"></app-new-task>
+          </div>
         </div>
       </div>
 
@@ -175,8 +165,12 @@ interface IssueOrTask {
               d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
             />
           </svg>
-          <p class="text-gray-600 text-lg">Aucun élément trouvé</p>
-          <button (click)="createIssue()" class="btn btn-primary mt-4">Créer une issue</button>
+          <p class="text-gray-600 text-lg mb-4">Aucun élément trouvé</p>
+          <div class="w-50 flex mx-auto flex-col gap-4">
+            <app-new-issue [projectId]="projectId" [text]="newIssueText"></app-new-issue>
+            <p>ou</p>
+            <app-new-task [projectId]="projectId" [text]="newTaskText"></app-new-task>
+          </div>
         </div>
       }
 
@@ -186,8 +180,8 @@ interface IssueOrTask {
             <div
               (click)="viewItem(item)"
               class="card p-6 hover:border-blue-400 transition-all cursor-pointer group border-l-4"
-              [class.border-l-blue-500]="item.type === 'issue'"
-              [class.border-l-green-500]="item.type === 'task'"
+              [class.border-l-blue-600]="item.type === 'issue'"
+              [class.border-l-green-600]="item.type === 'task'"
             >
               <div class="flex items-start justify-between gap-4">
                 <div class="flex-1 min-w-0">
@@ -348,6 +342,8 @@ export class IssuesTasksListComponent implements OnInit {
   loading = signal<boolean>(false);
   error = signal<string>('');
   searchQuery = signal<string>('');
+  newIssueText = signal<string>('Créer une issue');
+  newTaskText = signal<string>('Créer une tâche');
 
   selectedType = signal<string>('');
   selectedStatus = signal<string>('');

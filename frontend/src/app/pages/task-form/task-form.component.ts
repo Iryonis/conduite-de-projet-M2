@@ -34,9 +34,6 @@ import { UserService } from '../../services/user.service';
               Nouvelle tâche
             }
           </h1>
-          @if (issue()) {
-            <p class="text-gray-600">Issue: #{{ issue()!.issueNumber }} - {{ issue()!.title }}</p>
-          }
         </div>
 
         <!-- Error message -->
@@ -55,6 +52,34 @@ import { UserService } from '../../services/user.service';
 
         <!-- Form -->
         <form (ngSubmit)="onSubmit()" class="card space-y-6">
+          <!-- Issue Selection (only in creation mode) -->
+          @if (!isEditMode()) {
+            <div>
+              <label for="issue" class="label">Issue * (Sélectionnez l'issue parente)</label>
+              <select
+                id="issue"
+                [(ngModel)]="selectedIssueId"
+                (ngModelChange)="onIssueChange()"
+                name="issue"
+                class="input w-full"
+                required
+              >
+                <option value="">-- Sélectionnez une issue --</option>
+                @for (iss of availableIssues(); track iss._id || iss.id) {
+                  <option [value]="iss._id || iss.id">
+                    #{{ iss.issueNumber }} - {{ iss.title }}
+                  </option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="card bg-blue-50 border border-blue-200 p-4">
+              <p class="text-blue-900">
+                <strong>Issue parente:</strong> #{{ issue()!.issueNumber }} - {{ issue()!.title }}
+              </p>
+            </div>
+          }
+
           <!-- Title -->
           <div>
             <label for="title" class="label">Titre *</label>
@@ -130,7 +155,11 @@ import { UserService } from '../../services/user.service';
 
           <!-- Buttons -->
           <div class="flex gap-4 pt-4">
-            <button type="submit" [disabled]="loading()" class="btn btn-primary flex-1">
+            <button
+              type="submit"
+              [disabled]="loading() || !selectedIssueId()"
+              class="btn btn-primary flex-1"
+            >
               @if (loading()) {
                 <div class="flex items-center justify-center gap-2">
                   <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -170,6 +199,7 @@ export class TaskFormComponent implements OnInit {
   taskId = signal<string | null>(null);
   issue = signal<Issue | null>(null);
   allUsers = signal<any[]>([]);
+  availableIssues = signal<Issue[]>([]);
 
   isEditMode = signal<boolean>(false);
   loading = signal<boolean>(false);
@@ -177,6 +207,7 @@ export class TaskFormComponent implements OnInit {
   success = signal<string>('');
 
   // Form fields
+  selectedIssueId = signal<string>('');
   title = signal<string>('');
   description = signal<string>('');
   status = signal<string>('todo');
@@ -203,25 +234,64 @@ export class TaskFormComponent implements OnInit {
       const issueId = params['issueId'];
       const taskId = params['taskId'];
 
-      if (projectId && issueId) {
+      if (projectId) {
         this.projectId.set(projectId);
-        this.issueId.set(issueId);
-        await this.loadIssue();
         await this.loadUsers();
+        await this.loadAvailableIssues();
 
-        if (taskId && taskId !== 'new') {
+        // Mode édition si issueId et taskId sont présents
+        if (issueId && taskId && taskId !== 'new') {
+          this.issueId.set(issueId);
           this.taskId.set(taskId);
           this.isEditMode.set(true);
+          await this.loadIssue();
           await this.loadTask();
+        } else if (issueId && issueId !== 'new') {
+          // Pré-remplir l'issue si elle est fournie en paramètre
+          this.selectedIssueId.set(issueId);
+          await this.onIssueChange();
         }
       }
     });
+  }
+
+  async loadAvailableIssues() {
+    try {
+      const issues = await this.taskService.getIssuesByProject(this.projectId());
+      // Filtrer les issues fermées pour la création
+      const openIssues = this.isEditMode()
+        ? issues
+        : issues.filter((iss) => iss.status !== 'closed');
+
+      const normalized = openIssues.map((iss) => ({
+        ...iss,
+        title: iss.title ?? '',
+      }));
+
+      this.availableIssues.set(normalized as Issue[]);
+    } catch (err: any) {
+      console.error('Erreur lors du chargement des issues:', err);
+    }
+  }
+
+  async onIssueChange() {
+    const issueIdValue = this.selectedIssueId();
+    if (issueIdValue) {
+      try {
+        const issue = await this.issueService.getIssueById(issueIdValue);
+        this.issue.set(issue);
+        this.issueId.set(issueIdValue);
+      } catch (err: any) {
+        this.error.set(err.message);
+      }
+    }
   }
 
   async loadIssue() {
     try {
       const issue = await this.issueService.getIssueById(this.issueId());
       this.issue.set(issue);
+      this.selectedIssueId.set(this.issueId());
     } catch (err: any) {
       this.error.set(err.message);
     }
@@ -259,6 +329,11 @@ export class TaskFormComponent implements OnInit {
       return;
     }
 
+    if (!this.selectedIssueId()) {
+      this.error.set('Vous devez sélectionner une issue');
+      return;
+    }
+
     this.loading.set(true);
 
     try {
@@ -279,20 +354,20 @@ export class TaskFormComponent implements OnInit {
             '/project',
             this.projectId(),
             'issues',
-            this.issueId(),
+            this.selectedIssueId(),
             'tasks',
             this.taskId(),
           ]);
         }, 1000);
       } else {
-        const newTask = await this.taskService.createTask(this.issueId(), data);
+        const newTask = await this.taskService.createTask(this.selectedIssueId(), data);
         this.success.set('Tâche créée avec succès !');
         setTimeout(() => {
           this.router.navigate([
             '/project',
             this.projectId(),
             'issues',
-            this.issueId(),
+            this.selectedIssueId(),
             'tasks',
             newTask._id || newTask.id,
           ]);
@@ -311,12 +386,12 @@ export class TaskFormComponent implements OnInit {
         '/project',
         this.projectId(),
         'issues',
-        this.issueId(),
+        this.selectedIssueId(),
         'tasks',
         this.taskId(),
       ]);
     } else {
-      this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);
+      this.router.navigate(['/project', this.projectId(), 'issues']);
     }
   }
 }

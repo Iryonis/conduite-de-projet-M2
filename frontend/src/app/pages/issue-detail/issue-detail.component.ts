@@ -5,11 +5,12 @@ import { IssueService, Issue } from '../../services/issue.service';
 import { TaskService, Task } from '../../services/task.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
+import { NewTaskComponent } from '../../components/new_buttons/new_task.component';
 
 @Component({
   selector: 'app-issue-detail',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NewTaskComponent],
   template: `
     <div class="min-h-screen bg-gray-50 p-8">
       <div class="max-w-5xl mx-auto">
@@ -87,6 +88,12 @@ import { AuthService } from '../../services/auth.service';
                     >
                       {{ project()!.name }}
                     </button>
+                    <span>
+                      - Dernière modification de l'issue le :
+                      <p class="text-sm font-medium text-gray-900 inline-flex">
+                        {{ formatDate(issue()!.updatedAt) }}
+                      </p>
+                    </span>
                   </div>
                 }
               </div>
@@ -104,7 +111,7 @@ import { AuthService } from '../../services/auth.service';
                         d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                       />
                     </svg>
-                    Modifier
+                    Modifier l'issue
                   </button>
 
                   @if (issue()!.status !== 'closed') {
@@ -119,7 +126,7 @@ import { AuthService } from '../../services/auth.service';
                           class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
                         ></div>
                       } @else {
-                        Fermer
+                        Fermer l'issue
                       }
                     </button>
                   } @else {
@@ -134,7 +141,7 @@ import { AuthService } from '../../services/auth.service';
                           class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
                         ></div>
                       } @else {
-                        Rouvrir
+                        Rouvrir l'issue
                       }
                     </button>
                   }
@@ -201,44 +208,28 @@ import { AuthService } from '../../services/auth.service';
               <div class="card">
                 <h3 class="font-semibold text-gray-900 mb-3">Créée par</h3>
                 @if (issue()!.createdBy) {
-                  <div class="flex items-center gap-2">
-                    <div
-                      class="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold"
-                      [style.backgroundColor]="colorFromId(issue()!.createdBy!._id)"
-                    >
-                      {{ issue()!.createdBy!.name?.charAt(0)?.toUpperCase() }}
+                  <div class="flex flex-col gap-2">
+                    <div class="flex items-center gap-2">
+                      <div
+                        class="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold"
+                        [style.backgroundColor]="colorFromId(issue()!.createdBy!._id)"
+                      >
+                        {{ issue()!.createdBy!.name?.charAt(0)?.toUpperCase() }}
+                      </div>
+                      <div>
+                        <p class="text-sm font-medium text-gray-900">
+                          {{ issue()!.createdBy!.name }}
+                        </p>
+                        <p class="text-xs text-gray-500">{{ issue()!.createdBy!.email }}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p class="text-sm font-medium text-gray-900">
-                        {{ issue()!.createdBy!.name }}
-                      </p>
-                      <p class="text-xs text-gray-500">{{ issue()!.createdBy!.email }}</p>
-                    </div>
+                    <p class="text-sm font-medium text-gray-900">
+                      Le {{ formatDate(issue()!.createdAt) }}
+                    </p>
                   </div>
                 } @else {
                   <p class="text-gray-500 text-sm">Inconnu</p>
                 }
-              </div>
-
-              <!-- Dates -->
-              <div class="card">
-                <h3 class="font-semibold text-gray-900 mb-3">Dates</h3>
-                <div class="space-y-3 text-sm">
-                  <div>
-                    <span class="text-gray-500 block">Créée le:</span>
-                    <p class="font-medium text-gray-900">{{ formatDate(issue()!.createdAt) }}</p>
-                  </div>
-                  <div>
-                    <span class="text-gray-500 block">Modifiée le:</span>
-                    <p class="font-medium text-gray-900">{{ formatDate(issue()!.updatedAt) }}</p>
-                  </div>
-                  @if (issue()!.closedAt) {
-                    <div>
-                      <span class="text-gray-500 block">Fermée le:</span>
-                      <p class="font-medium text-gray-900">{{ formatDate(issue()!.closedAt) }}</p>
-                    </div>
-                  }
-                </div>
               </div>
             </div>
           </div>
@@ -257,17 +248,7 @@ import { AuthService } from '../../services/auth.service';
                 }
               </div>
               @if (canEdit()) {
-                <button (click)="createTask()" class="btn btn-primary flex items-center">
-                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M12 4v16m8-8H4"
-                    />
-                  </svg>
-                  Nouvelle tâche
-                </button>
+                <app-new-task [projectId]="projectId"></app-new-task>
               }
             </div>
 
@@ -297,7 +278,9 @@ import { AuthService } from '../../services/auth.service';
                 </svg>
                 <p class="text-gray-600 mb-4">Aucune tâche pour cette issue</p>
                 @if (canEdit()) {
-                  <button (click)="createTask()" class="btn btn-primary">Créer une tâche</button>
+                  <div class="w-50 flex mx-auto flex-col">
+                    <app-new-task [projectId]="projectId" [text]="createTaskText"></app-new-task>
+                  </div>
                 }
               </div>
             }
@@ -390,6 +373,7 @@ export class IssueDetailComponent implements OnInit {
   project = signal<Project | null>(null);
   tasks = signal<Task[]>([]);
   currentUserId = signal<string>('');
+  createTaskText = signal<string>('Créer une tâche');
 
   loading = signal<boolean>(false);
   loadingTasks = signal<boolean>(false);

@@ -54,6 +54,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'project/:projectId/tasks/new',
+    component: TaskFormComponent,
+    canActivate: [authGuard],
+  },
+  {
     path: 'project/:projectId/issues/:issueId/tasks/new',
     component: TaskFormComponent,
     canActivate: [authGuard],
