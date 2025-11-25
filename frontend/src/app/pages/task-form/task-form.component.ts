@@ -12,7 +12,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
   standalone: true,
   imports: [CommonModule, FormsModule, GoBackComponent],
   template: `
-    <div class="min-h-screen bg-gray-50 p-8">
+    <div class="min-h-max bg-gray-50 p-8">
       <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="mb-4 inline-flex items-center gap-4">
@@ -77,6 +77,8 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
             <input
               id="title"
               type="text"
+              minlength="2"
+              maxlength="100"
               [(ngModel)]="title"
               name="title"
               placeholder="Titre de la tâche"
@@ -90,6 +92,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
             <label for="description" class="label">Description</label>
             <textarea
               id="description"
+              maxlength="1000"
               [(ngModel)]="description"
               name="description"
               placeholder="Description détaillée de la tâche"
@@ -152,7 +155,11 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
             ></app-go-back>
             <button
               type="submit"
-              [disabled]="loading() || !selectedIssueId()"
+              [disabled]="loading() || !selectedIssueId() || title().trim().length < 2"
+              [ngClass]="{
+                'btn-disabled': loading() || !selectedIssueId() || title().trim().length < 2,
+                'btn-primary': !loading() && selectedIssueId() && title().trim().length >= 2,
+              }"
               class="btn btn-primary flex-1"
             >
               @if (loading()) {

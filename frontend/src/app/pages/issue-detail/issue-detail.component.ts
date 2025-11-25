@@ -13,7 +13,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
   standalone: true,
   imports: [CommonModule, NewTaskComponent, GoBackComponent],
   template: `
-    <div class="min-h-screen bg-gray-50 p-8">
+    <div class="min-h-max bg-gray-50 p-8">
       <div class="max-w-5xl mx-auto">
         <!-- Loading State -->
         @if (loading()) {

@@ -11,7 +11,7 @@ import { UserService } from '../../services/user.service';
   selector: 'app-project-parameter',
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="min-h-screen bg-gray-50">
+    <div class="min-h-max bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div class="mb-6 sm:mb-8">
           <div class="flex items-center gap-3 mb-4">
@@ -61,7 +61,7 @@ import { UserService } from '../../services/user.service';
                 </div>
 
                 <div>
-                  <label class="label" for="description">Description*</label>
+                  <label class="label" for="description">Description</label>
                   <textarea
                     id="description"
                     name="description"

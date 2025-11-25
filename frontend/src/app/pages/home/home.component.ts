@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
   selector: 'app-home',
   imports: [RouterLink],
   template: `
-    <div class="min-h-screen flex items-center justify-center px-4 py-12 -translate-y-20">
+    <div class="min-h-max mt-40 flex items-center justify-center px-4 py-12">
       <div
         class="max-w-3xl w-full bg-white/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/60 p-10"
       >

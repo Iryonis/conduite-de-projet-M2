@@ -12,7 +12,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
   selector: 'app-project-dashboard',
   imports: [CommonModule, NewIssueComponent, NewTaskComponent, GoBackComponent],
   template: `
-    <div class="min-h-screen bg-gray-50">
+    <div class="min-h-max bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         @if (loading()) {
           <div class="flex justify-between items-center h-64">
@@ -33,7 +33,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 break-all">
                 {{ project()!.name }}
               </h1>
-              <div class="ml-auto flex flex-col items-end gap-2">
+              <div class="ml-auto flex flex-col items-center gap-2">
                 @if (isOwner()) {
                   <span class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
                     >Propriétaire</span
@@ -107,7 +107,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
               <div class="flex flex-col justify-between gap-4">
                 <app-new-issue [projectId]="projectId"></app-new-issue>
-                <app-new-task [projectId]="projectId"></app-new-task>
+                <app-new-task [projectId]="projectId" [disabled]="thereIsNoIssue"></app-new-task>
                 <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
                   Voir toutes les issues
                 </button>
@@ -177,7 +177,7 @@ export class ProjectDashboardComponent implements OnInit {
   isOwner = signal<boolean>(false);
   backRoute = signal<string>('/dashboard');
   progression = signal<number>(0);
-  totalIssuesAndTasks = signal<number>(0);
+  thereIsNoIssue = signal<boolean>(true);
 
   // Local state
   private deleteTimer?: number;
@@ -225,7 +225,6 @@ export class ProjectDashboardComponent implements OnInit {
     const stats = this.projectStats();
     const progressRef = this.issuesTasksProgressRef();
     const progressionRef = this.progressionProgressRef();
-    console.log('Computing stats with:', stats);
 
     // Verify that both are available
     if (stats && progressRef && progressionRef) {
@@ -239,8 +238,8 @@ export class ProjectDashboardComponent implements OnInit {
       progressionRef.nativeElement.value = prog;
 
       // Update the signals
-      this.totalIssuesAndTasks.set(totalIssuesAndTasks);
       this.progression.set(prog);
+      this.thereIsNoIssue.set(stats.issuesCount === 0);
     }
   }
 

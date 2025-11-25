@@ -7,9 +7,18 @@ import { CommonModule } from '@angular/common';
   selector: 'app-new-task',
   imports: [CommonModule],
   template: `
-    <button (click)="createTask()" class="btn btn-green group w-full">
+    <button
+      (click)="createTask()"
+      class="btn  group w-full"
+      [disabled]="disabled()"
+      [ngClass]="{
+        'btn-disabled': disabled(),
+        'btn-green': !disabled(),
+      }"
+    >
       <svg
-        class="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform duration-200"
+        class="w-5 h-5 mr-2 transition-transform duration-200"
+        [class.group-hover:rotate-90]="!disabled()"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -24,6 +33,7 @@ export class NewTaskComponent {
   @Input() projectId = signal<string>('');
   @Input() text = signal<string>('');
   @Input() issueId = signal<string>('');
+  @Input() disabled = signal<boolean>(false);
   private router = inject(Router);
 
   createTask() {

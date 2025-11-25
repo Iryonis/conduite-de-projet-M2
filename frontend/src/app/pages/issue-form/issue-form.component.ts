@@ -12,7 +12,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
   standalone: true,
   imports: [CommonModule, FormsModule, GoBackComponent],
   template: `
-    <div class="min-h-screen p-8">
+    <div class="min-h-max p-8">
       <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="mb-4 inline-flex items-center gap-4">
@@ -140,7 +140,15 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               [route]="backRoute"
               class="border-2 border-red-500 rounded-xl"
             ></app-go-back>
-            <button type="submit" [disabled]="loading()" class="btn btn-primary flex-1">
+            <button
+              type="submit"
+              [disabled]="loading() || title().trim().length < 2"
+              [ngClass]="{
+                'btn-disabled': loading() || title().trim().length < 2,
+                'btn-primary': !loading() && title().trim().length >= 2,
+              }"
+              class="btn btn-primary flex-1"
+            >
               @if (loading()) {
                 <div class="flex items-center justify-center gap-2">
                   <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
@@ -269,8 +277,6 @@ export class IssueFormComponent implements OnInit {
    * @returns A promise that resolves when the operation is complete.
    */
   async onSubmit() {
-    // Wait 10 seconds
-    await new Promise((resolve) => setTimeout(resolve, 10000));
     this.error.set('');
     this.success.set('');
 

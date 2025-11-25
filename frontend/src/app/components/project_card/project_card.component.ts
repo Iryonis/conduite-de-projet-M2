@@ -12,7 +12,7 @@ import { Project } from '../../services/project.service';
     <div
       role="button"
       (click)="handleProjectClick()"
-      class="min-h-80 border-2 border border-gray-300 rounded-lg p-2 pt-4 pl-4 flex flex-col hover:border-gray-400 cursor-pointer"
+      class="min-h-80 bg-gray-50 border-2 border border-gray-300 rounded-lg p-2 pt-4 pl-4 flex flex-col hover:border-gray-400 hover:bg-white cursor-pointer shadow-lg hover:shadow-xl"
     >
       <div class="flex justify-between items-center">
         <h4 class="text-lg underline break-all min-h-40">{{ project?.name }}</h4>

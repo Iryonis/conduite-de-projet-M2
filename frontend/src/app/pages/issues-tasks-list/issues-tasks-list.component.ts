@@ -36,7 +36,7 @@ interface IssueOrTask {
   selector: 'app-issues-tasks-list',
   standalone: true,
   imports: [CommonModule, FormsModule, NewIssueComponent, NewTaskComponent, GoBackComponent],
-  template: `<div class="min-h-screen bg-gray-50 p-8">
+  template: `<div class="min-h-max bg-gray-50 p-8">
     <div class="max-w-7xl mx-auto">
       <!-- Header -->
       <div class="mb-8">
@@ -52,7 +52,7 @@ interface IssueOrTask {
           </div>
           <div class="flex gap-4">
             <app-new-issue [projectId]="projectId"></app-new-issue>
-            <app-new-task [projectId]="projectId"></app-new-task>
+            <app-new-task [projectId]="projectId" [disabled]="thereIsNoIssue"></app-new-task>
           </div>
         </div>
       </div>
@@ -162,8 +162,6 @@ interface IssueOrTask {
           <p class="text-gray-600 text-lg mb-4">Aucun élément trouvé</p>
           <div class="w-50 flex mx-auto flex-col gap-4">
             <app-new-issue [projectId]="projectId" [text]="newIssueText"></app-new-issue>
-            <p>ou</p>
-            <app-new-task [projectId]="projectId" [text]="newTaskText"></app-new-task>
           </div>
         </div>
       }
@@ -356,6 +354,7 @@ export class IssuesTasksListComponent implements OnInit {
   newIssueText = signal<string>('Créer une issue');
   newTaskText = signal<string>('Créer une tâche');
   backRoute = signal<string>('');
+  thereIsNoIssue = signal<boolean>(true);
 
   selectedType = signal<string>('');
   selectedStatus = signal<string>('');
@@ -427,6 +426,7 @@ export class IssuesTasksListComponent implements OnInit {
       });
 
       this.allItems.set(combined);
+      this.thereIsNoIssue.set(issues.length === 0);
       this.applyFilters();
     } catch (err: any) {
       this.error.set(err.message);
