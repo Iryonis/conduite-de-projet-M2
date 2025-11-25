@@ -73,3 +73,55 @@
 .subtle {
   @apply text-slate-500;
 }
+
+/* Progression progress bar */
+/*Chrome*/
+#progression::-webkit-progress-bar {
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
+}
+
+#progression::-webkit-progress-value {
+  background-color: oklch(66.6% 0.179 58.318) !important;
+  border-radius: 20px;
+}
+
+/*Mozilla*/
+#progression::-moz-progress-bar {
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
+}
+
+#progression::-moz-progress-value {
+  background-color: oklch(66.6% 0.179 58.318) !important;
+  border-radius: 20px;
+}
+
+/* Issues & Tasks progress bar */
+/*Chrome*/
+#issues_tasks_progress::-webkit-progress-bar {
+  background: oklch(52.7% 0.154 150.069) !important;
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
+}
+
+#issues_tasks_progress::-webkit-progress-value {
+  background-color: oklch(70.7% 0.165 254.624) !important;
+  border-radius: 20px;
+}
+
+/*Mozilla*/
+#issues_tasks_progress::-moz-progress-bar {
+  background: oklch(52.7% 0.154 150.069) !important;
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
+}
+
+#issues_tasks_progress::-moz-progress-value {
+  background-color: oklch(70.7% 0.165 254.624) !important;
+  border-radius: 20px;
+}

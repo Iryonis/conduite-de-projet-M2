@@ -14,6 +14,12 @@ export interface Project {
   members?: Member[];
   createdAt?: string;
   updatedAt?: string;
+  stats?: {
+    tasksCount: number;
+    closedTasksCount: number;
+    issuesCount: number;
+    closedIssuesCount: number;
+  };
 }
 
 interface User {
