@@ -30,6 +30,9 @@
   .btn-green {
     @apply bg-green-600 text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0;
   }
+  .btn-purple {
+    @apply bg-violet-600 text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0;
+  }
   .btn-ghost {
     @apply bg-white text-slate-700 border-slate-200 hover:bg-slate-50 active:scale-95;
   }

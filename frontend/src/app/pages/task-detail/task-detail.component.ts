@@ -37,7 +37,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
           <!-- Header -->
           <div class="mb-8">
             <div class="flex items-start justify-between gap-4 flex-wrap">
-              <app-go-back [route]="backRoute" class="-translate-x-12 absolute"></app-go-back>
+              <app-go-back [route]="backRoute()" class="-translate-x-12 absolute"></app-go-back>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-3 mb-2 flex-wrap">
                   <span
@@ -113,7 +113,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
 
               <!-- Action Buttons -->
               <div class="flex gap-2 flex-wrap">
-                <button (click)="editTask()" class="btn btn-primary flex items-center">
+                <button (click)="editTask()" class="btn btn-green flex items-center">
                   <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
@@ -349,9 +349,9 @@ export class TaskDetailComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     const statusClasses: Record<string, string> = {
-      todo: 'bg-gray-100 text-gray-800 border border-gray-300',
+      todo: 'bg-green-100 text-green-800 border border-green-300',
       in_progress: 'bg-blue-100 text-blue-800 border border-blue-300',
-      done: 'bg-green-100 text-green-800 border border-green-300',
+      done: 'bg-gray-100 text-gray-800 border border-gray-300',
     };
     return statusClasses[status] || statusClasses['todo'];
   }

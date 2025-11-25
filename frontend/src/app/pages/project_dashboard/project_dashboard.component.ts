@@ -6,11 +6,18 @@ import { CommonModule } from '@angular/common';
 import { NewIssueComponent } from '../../components/buttons/new_issue.component';
 import { NewTaskComponent } from '../../components/buttons/new_task.component';
 import { GoBackComponent } from '../../components/buttons/go_back.component';
+import { ConfirmDeleteComponent } from '../../components/buttons/delete.component';
 
 @Component({
   standalone: true,
   selector: 'app-project-dashboard',
-  imports: [CommonModule, NewIssueComponent, NewTaskComponent, GoBackComponent],
+  imports: [
+    CommonModule,
+    NewIssueComponent,
+    NewTaskComponent,
+    GoBackComponent,
+    ConfirmDeleteComponent,
+  ],
   template: `
     <div class="min-h-max bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -29,7 +36,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
           <!-- Header du projet -->
           <div class="mb-6 sm:mb-8">
             <div class="flex items-center gap-3 mb-4">
-              <app-go-back [route]="backRoute"></app-go-back>
+              <app-go-back [route]="backRoute()"></app-go-back>
               <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 break-all">
                 {{ project()!.name }}
               </h1>
@@ -127,13 +134,15 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                   <button class="btn btn-ghost w-full cursor-pointer" (click)="modifyProject()">
                     Modifier le projet
                   </button>
-                  <button (click)="confirmDelete()" class="btn btn-danger w-full">
-                    Supprimer le projet
-                  </button>
+                  <app-confirm-delete
+                    buttonText="Supprimer le projet"
+                    (onConfirmed)="handleDeleteConfirmed()"
+                  ></app-confirm-delete>
                 } @else {
-                  <button (click)="confirmDelete()" class="btn btn-danger w-full">
-                    Quitter le projet
-                  </button>
+                  <app-confirm-delete
+                    buttonText="Quitter le projet"
+                    (onConfirmed)="handleDeleteConfirmed()"
+                  ></app-confirm-delete>
                 }
                 <label id="delete_bar_label" class="text-sm text-gray-600 hidden"
                   >Êtes-vous sûr ? L'action est définitive.</label
@@ -178,11 +187,6 @@ export class ProjectDashboardComponent implements OnInit {
   backRoute = signal<string>('/dashboard');
   progression = signal<number>(0);
   thereIsNoIssue = signal<boolean>(true);
-
-  // Local state
-  private deleteTimer?: number;
-  private animationInProgress = false;
-  private canDelete: boolean = false;
 
   constructor() {
     // Auto-update stats when projectStats change
@@ -276,80 +280,9 @@ export class ProjectDashboardComponent implements OnInit {
   }
 
   /**
-   * Function using an animation to let the user a few seconds to confirm deletion.
-   * @returns void
+   * Gérer la confirmation de suppression depuis le composant enfant
    */
-  private waitConfirmation() {
-    if (this.animationInProgress) return;
-
-    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
-    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
-    const bar_label = document.getElementById('delete_bar_label') as HTMLLabelElement | null;
-    const delete_button = document.querySelector('.btn-danger') as HTMLButtonElement | null;
-
-    if (!container || !fill || !bar_label) {
-      return;
-    }
-
-    // Prepare animation
-    container.classList.remove('hidden');
-    bar_label.classList.remove('hidden');
-    fill.style.transition = 'none';
-    fill.style.width = '0%';
-
-    // force reflow pour garantir que la transition s'appliquera
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    fill.offsetWidth;
-
-    // Start animation (3s)
-    fill.style.transition = 'width 3s linear';
-    fill.style.width = '100%';
-
-    // Disable the button during the animation
-    delete_button?.setAttribute('disabled', 'true');
-    delete_button?.classList.add('btn-disabled');
-
-    this.animationInProgress = true;
-    this.canDelete = false;
-
-    // Timer for the end of the animation
-    this.deleteTimer = window.setTimeout(() => {
-      this.animationInProgress = false;
-      this.canDelete = true;
-      delete_button?.removeAttribute('disabled');
-      delete_button?.classList.remove('btn-disabled');
-      bar_label.textContent = 'Cliquez à nouveau pour confirmer';
-    }, 3000); // 3s
-  }
-
-  /**
-   * Function that first confirms deletion/leaving of the project, then executes it on second call.
-   * @returns void
-   */
-  async confirmDelete() {
-    if (!this.canDelete) {
-      this.waitConfirmation();
-      return;
-    }
-
-    // Reset visual
-    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
-    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
-    const bar_label = document.getElementById('delete_bar_label') as HTMLLabelElement | null;
-
-    if (this.deleteTimer) {
-      clearTimeout(this.deleteTimer);
-      this.deleteTimer = undefined;
-    }
-
-    if (fill) {
-      fill.style.transition = 'none';
-      fill.style.width = '0%';
-    }
-    container?.classList.add('hidden');
-    bar_label?.classList.add('hidden');
-
-    // Actual deletion / leaving
+  async handleDeleteConfirmed() {
     try {
       if (this.isOwner()) {
         await this.projectService.deleteProject(this.projectId());
@@ -359,16 +292,6 @@ export class ProjectDashboardComponent implements OnInit {
       this.router.navigate(['/dashboard']);
     } catch (err: any) {
       this.error.set(err.message || 'Erreur lors de la suppression');
-    }
-  }
-
-  /**
-   * Cleanup on destroy
-   */
-  ngOnDestroy() {
-    if (this.deleteTimer) {
-      clearTimeout(this.deleteTimer);
-      this.deleteTimer = undefined;
     }
   }
 }

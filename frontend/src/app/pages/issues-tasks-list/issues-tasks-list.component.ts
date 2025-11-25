@@ -43,7 +43,7 @@ interface IssueOrTask {
         <div class="flex items-center justify-between flex-wrap gap-4">
           <div>
             <div class="flex items-center gap-2">
-              <app-go-back [route]="backRoute"></app-go-back>
+              <app-go-back [route]="backRoute()"></app-go-back>
               <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Issues & Tâches</h1>
             </div>
             @if (project()) {
@@ -488,17 +488,15 @@ export class IssuesTasksListComponent implements OnInit {
   getCurrentStatusOptions() {
     if (this.selectedType() === 'task') {
       return [
-        { value: 'todo', label: 'À faire' },
+        { value: 'todo', label: 'Ouvert' },
         { value: 'in_progress', label: 'En cours' },
-        { value: 'done', label: 'Terminée' },
+        { value: 'done', label: 'Fermé' },
       ];
     }
     return [
       { value: 'open', label: 'Ouvert' },
       { value: 'in_progress', label: 'En cours' },
-      { value: 'resolved', label: 'Résolu' },
       { value: 'closed', label: 'Fermé' },
-      { value: 'wont_fix', label: 'Ne sera pas corrigé' },
     ];
   }
 
@@ -530,18 +528,16 @@ export class IssuesTasksListComponent implements OnInit {
   getStatusBadgeClass(status: string, type: string): string {
     if (type === 'task') {
       const classes: Record<string, string> = {
-        todo: 'bg-gray-100 text-gray-800 border border-gray-300',
-        in_progress: 'bg-blue-100 text-blue-800 border border-blue-300',
-        done: 'bg-green-100 text-green-800 border border-green-300',
+        todo: 'bg-purple-100 text-purple-800 border border-purple-300',
+        in_progress: 'bg-amber-100 text-amber-800 border border-amber-300',
+        done: 'bg-gray-100 text-gray-800 border border-gray-300',
       };
       return classes[status] || classes['todo'];
     }
     const classes: Record<string, string> = {
-      open: 'bg-blue-100 text-blue-800 border border-blue-300',
-      in_progress: 'bg-purple-100 text-purple-800 border border-purple-300',
-      resolved: 'bg-green-100 text-green-800 border border-green-300',
+      open: 'bg-purple-100 text-purple-800 border border-purple-300',
+      in_progress: 'bg-amber-100 text-amber-800 border border-amber-300',
       closed: 'bg-gray-100 text-gray-800 border border-gray-300',
-      wont_fix: 'bg-red-100 text-red-800 border border-red-300',
     };
     return classes[status] || classes['open'];
   }
@@ -549,9 +545,9 @@ export class IssuesTasksListComponent implements OnInit {
   getStatusLabel(status: string, type: string): string {
     if (type === 'task') {
       const labels: Record<string, string> = {
-        todo: 'À faire',
+        todo: 'Ouvert',
         in_progress: 'En cours',
-        done: 'Terminée',
+        done: 'Fermé',
       };
       return labels[status] || status;
     }
@@ -565,7 +561,7 @@ export class IssuesTasksListComponent implements OnInit {
 
   getPriorityBadgeClass(priority: string): string {
     const classes: Record<string, string> = {
-      low: 'bg-green-100 text-green-800 border border-green-200',
+      low: 'bg-lime-100 text-lime-800 border border-lime-200',
       medium: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
       high: 'bg-orange-100 text-orange-800 border border-orange-200',
       critical: 'bg-red-100 text-red-800 border border-red-200',

@@ -1,4 +1,4 @@
-import { Component, inject, Input, signal } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 
@@ -8,7 +8,13 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   template: `
     <button
-      class="p-2 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
+      type="button"
+      class="p-2 rounded-lg transition-color duration-200 cursor-pointer hover:bg-gray-200 w-full"
+      [ngClass]="{
+        'border-2': isInForm(),
+        'border-red-500': isInForm(),
+        'rounded-full': isInForm(),
+      }"
       (click)="goBack()"
     >
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -18,7 +24,9 @@ import { CommonModule } from '@angular/common';
   `,
 })
 export class GoBackComponent {
-  @Input() route = signal<string>('');
+  route = input<string>('/');
+  isInForm = input<boolean>(false);
+
   private router = inject(Router);
 
   goBack() {

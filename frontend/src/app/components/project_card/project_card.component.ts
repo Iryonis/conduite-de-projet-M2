@@ -15,7 +15,7 @@ import { Project } from '../../services/project.service';
       class="min-h-80 bg-gray-50 border-2 border border-gray-300 rounded-lg p-2 pt-4 pl-4 flex flex-col hover:border-gray-400 hover:bg-white cursor-pointer shadow-lg hover:shadow-xl"
     >
       <div class="flex justify-between items-center">
-        <h4 class="text-lg underline break-all min-h-40">{{ project?.name }}</h4>
+        <h4 class="text-xl font-bold break-all min-h-20">{{ project?.name }}</h4>
         <div>
           @if (this.project?.owner?._id === this.auth.currentUser?._id) {
             <h4 class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">Propriétaire</h4>
@@ -43,7 +43,6 @@ import { Project } from '../../services/project.service';
           </h4>
         </div>
       </div>
-      <div class="border border-gray-300 my-2"></div>
       <h5
         class="my-4 text-justify text-gray-700 break-all overflow-hidden min-h-40"
         [class.max-h-40]="!isExpanded"

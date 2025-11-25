@@ -16,7 +16,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
       <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="mb-4 inline-flex items-center gap-4">
-          <app-go-back [route]="backRoute"></app-go-back>
+          <app-go-back [route]="backRoute()"></app-go-back>
           <div>
             <h1 class="text-4xl font-bold mb-2">
               @if (isEditMode()) {
@@ -136,10 +136,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
 
           <!-- Buttons -->
           <div class="flex gap-4 pt-4">
-            <app-go-back
-              [route]="backRoute"
-              class="border-2 border-red-500 rounded-xl"
-            ></app-go-back>
+            <app-go-back [route]="backRoute()" [isInForm]="true"></app-go-back>
             <button
               type="submit"
               [disabled]="loading() || title().trim().length < 2"

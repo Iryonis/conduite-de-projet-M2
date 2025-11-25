@@ -40,10 +40,10 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
             <div class="flex items-start justify-between gap-4 flex-wrap">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-3 mb-2 flex-wrap">
-                  <app-go-back [route]="backRoute" class="-translate-x-12 absolute"></app-go-back>
+                  <app-go-back [route]="backRoute()" class="-translate-x-12 absolute"></app-go-back>
                   <span class="text-gray-500 font-mono text-lg">#{{ issue()!.issueNumber }}</span>
                   <span
-                    class="px-3 py-1 rounded-full text-sm font-semibold"
+                    class="px-3 py-0.5 rounded-md text-sm font-semibold"
                     [class]="getStatusBadgeClass(issue()!.status)"
                   >
                     {{ getStatusLabel(issue()!.status) }}
@@ -89,7 +89,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               </div>
 
               <!-- Action Buttons -->
-              <div class="flex gap-2 flex-wrap">
+              <div class="flex flex-col md:flex-row gap-2 flex-wrap">
                 <button (click)="editIssue()" class="btn btn-primary flex items-center">
                   <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -107,13 +107,25 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                   <button
                     (click)="closeIssue()"
                     [disabled]="actionLoading() === 'close'"
-                    class="btn btn-danger"
+                    class="btn btn-purple"
                     [class.opacity-50]="actionLoading() === 'close'"
                   >
                     @if (actionLoading() === 'close') {
                       <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                     } @else {
                       Fermer l'issue
+                    }
+                  </button>
+                  <button
+                    (click)="closeIssue()"
+                    [disabled]="actionLoading() === 'close'"
+                    class="btn btn-danger"
+                    [class.opacity-50]="actionLoading() === 'close'"
+                  >
+                    @if (actionLoading() === 'close') {
+                      <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    } @else {
+                      Supprimer l'issue
                     }
                   </button>
                 } @else {
