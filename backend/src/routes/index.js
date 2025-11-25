@@ -30,6 +30,8 @@ import {
   deleteTask,
   getIssueTasks,
   getTaskById,
+  closeTask,
+  reopenTask,
 } from "../controllers/tasksController.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
@@ -832,6 +834,76 @@ router.route("/tasks/:id").delete(validateTaskId, async (req, res) => {
       res.status(200).json(responses);
     } else {
       res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /tasks/{id}/close:
+ *   patch:
+ *     description: Close a task (set status to done)
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the task to close
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Task closed successfully
+ */
+router.route("/tasks/:id/close").patch(validateTaskId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const taskId = req.params.id;
+    const userId = req.user.id;
+    let responses = await closeTask(taskId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /tasks/{id}/reopen:
+ *   patch:
+ *     description: Reopen a closed task (set status back to todo)
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the task to reopen
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Task reopened successfully
+ */
+router.route("/tasks/:id/reopen").patch(validateTaskId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const taskId = req.params.id;
+    const userId = req.user.id;
+    let responses = await reopenTask(taskId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
     }
   });
 });
