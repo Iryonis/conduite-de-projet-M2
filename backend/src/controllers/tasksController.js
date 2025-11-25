@@ -318,3 +318,107 @@ export async function getTaskById(taskId, userId) {
     };
   }
 }
+
+// Fermer une tâche (passer au statut "done")
+export async function closeTask(taskId, userId) {
+  try {
+    const task = await Task.findById(taskId).populate("project");
+
+    if (!task) {
+      return { success: false, message: "Task not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = task.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to close this task",
+      };
+    }
+
+    // Vérifier si la tâche n'est pas déjà fermée
+    if (task.status === "done") {
+      return { success: false, message: "Task is already done" };
+    }
+
+    // Mettre à jour la tâche
+    task.status = "done";
+    await task.save();
+
+    // Mettre à jour les statistiques du projet
+    try {
+      await Project.findByIdAndUpdate(task.project._id, {
+        $inc: { "stats.closedTasksCount": 1 },
+      });
+    } catch (e) {
+      console.error("Failed updating project stats after closing task:", e);
+    }
+
+    const updatedTask = await Task.findById(taskId)
+      .populate("issue", "title issueNumber")
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedTask };
+  } catch (err) {
+    return { success: false, message: "Error closing task: " + err.message };
+  }
+}
+
+// Rouvrir une tâche fermée (passer au statut "todo")
+export async function reopenTask(taskId, userId) {
+  try {
+    const task = await Task.findById(taskId).populate("project");
+
+    if (!task) {
+      return { success: false, message: "Task not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = task.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to reopen this task",
+      };
+    }
+
+    // Vérifier si la tâche n'est pas déjà ouverte
+    if (task.status !== "done") {
+      return { success: false, message: "Task is not done" };
+    }
+
+    // Mettre à jour la tâche
+    task.status = "todo";
+    await task.save();
+
+    // Mettre à jour les statistiques du projet
+    try {
+      await Project.findByIdAndUpdate(task.project._id, {
+        $inc: { "stats.closedTasksCount": -1 },
+      });
+    } catch (e) {
+      console.error("Failed updating project stats after reopening task:", e);
+    }
+
+    const updatedTask = await Task.findById(taskId)
+      .populate("issue", "title issueNumber")
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedTask };
+  } catch (err) {
+    return { success: false, message: "Error reopening task: " + err.message };
+  }
+}
