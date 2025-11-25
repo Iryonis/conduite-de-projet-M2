@@ -12,8 +12,8 @@ const issueSchema = new Schema(
     // Statut
     status: {
       type: String,
-      enum: ["open", "closed", "in_progress"],
-      default: "open",
+      enum: ["todo", "in_progress", "done"],
+      default: "todo",
     },
 
     // Relations

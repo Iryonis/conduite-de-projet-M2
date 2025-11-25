@@ -39,7 +39,7 @@ export async function createIssue(body, userId) {
       project: projectId,
       issueNumber,
       createdBy: userId,
-      status: "open",
+      status: "todo",
     };
 
     if (priority) issueData.priority = priority;
@@ -117,8 +117,8 @@ export async function updateIssue(issueId, updateData, userId) {
       filteredData.status !== issue.status
     ) {
       try {
-        const wasClosed = issue.status === "closed";
-        const nowClosed = filteredData.status === "closed";
+        const wasClosed = issue.status === "done";
+        const nowClosed = filteredData.status === "done";
         const incClosed = (nowClosed ? 1 : 0) - (wasClosed ? 1 : 0);
 
         if (incClosed !== 0) {
@@ -164,7 +164,7 @@ export async function deleteIssue(issueId, userId) {
     // Mettre à jour les statistiques du projet et retirer la référence
     try {
       const inc = { "stats.issuesCount": -1 };
-      if (issue.status === "closed") inc["stats.closedIssuesCount"] = -1;
+      if (issue.status === "done") inc["stats.closedIssuesCount"] = -1;
 
       await Project.findByIdAndUpdate(project._id, {
         $inc: inc,
@@ -203,12 +203,12 @@ export async function closeIssue(issueId, userId) {
     }
 
     // Vérifier si l'issue n'est pas déjà fermée
-    if (issue.status === "closed") {
-      return { success: false, message: "Issue is already closed" };
+    if (issue.status === "done") {
+      return { success: false, message: "Issue is already done" };
     }
 
     // Mettre à jour l'issue
-    issue.status = "closed";
+    issue.status = "done";
     issue.closedAt = new Date();
     await issue.save();
 
@@ -428,13 +428,13 @@ export async function reopenIssue(issueId, userId) {
     }
 
     // Vérifier si l'issue n'est pas déjà ouverte
-    if (issue.status === "open") {
+    if (issue.status === "todo") {
       return { success: false, message: "Issue is already open" };
     }
 
     // Mettre à jour l'issue
-    const wasClosedBefore = issue.status === "closed";
-    issue.status = "open";
+    const wasClosedBefore = issue.status === "done";
+    issue.status = "todo";
     issue.closedAt = null;
     await issue.save();
 
