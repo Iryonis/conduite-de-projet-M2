@@ -48,9 +48,9 @@ export async function createIssue(body, userId) {
 
     const issue = await Issue.create(issueData);
 
-    // Mettre à jour les statistiques du projet
-    project.stats.issuesCount += 1;
-    project.stats.openIssuesCount += 1;
+    // Mettre à jour les statistiques du projet (compteur total d'issues)
+    project.stats.issuesCount = (project.stats.issuesCount || 0) + 1;
+    if (!project.issues) project.issues = [];
     project.issues.push(issue._id);
     await project.save();
 
@@ -111,9 +111,72 @@ export async function updateIssue(issueId, updateData, userId) {
       .populate("assignedTo", "name email")
       .populate("createdBy", "name email");
 
+    // Si le statut a changé, mettre à jour le compteur d'issues fermées si nécessaire
+    if (
+      filteredData.status !== undefined &&
+      filteredData.status !== issue.status
+    ) {
+      try {
+        const wasClosed = issue.status === "closed";
+        const nowClosed = filteredData.status === "closed";
+        const incClosed = (nowClosed ? 1 : 0) - (wasClosed ? 1 : 0);
+
+        if (incClosed !== 0) {
+          await Project.findByIdAndUpdate(issue.project._id, {
+            $inc: { "stats.closedIssuesCount": incClosed },
+          });
+        }
+      } catch (e) {
+        console.error("Failed updating project issue counts on update:", e);
+      }
+    }
+
     return { success: true, data: updatedIssue };
   } catch (err) {
     return { success: false, message: "Error updating issue: " + err.message };
+  }
+}
+
+// Supprimer une issue
+export async function deleteIssue(issueId, userId) {
+  try {
+    const issue = await Issue.findById(issueId).populate("project");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = issue.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to delete this issue",
+      };
+    }
+
+    await Issue.findByIdAndDelete(issueId);
+
+    // Mettre à jour les statistiques du projet et retirer la référence
+    try {
+      const inc = { "stats.issuesCount": -1 };
+      if (issue.status === "closed") inc["stats.closedIssuesCount"] = -1;
+
+      await Project.findByIdAndUpdate(project._id, {
+        $inc: inc,
+        $pull: { issues: issue._id },
+      });
+    } catch (e) {
+      console.error("Failed updating project stats after issue deletion:", e);
+    }
+
+    return { success: true, message: "Issue deleted successfully" };
+  } catch (err) {
+    return { success: false, message: "Error deleting issue: " + err.message };
   }
 }
 
@@ -149,9 +212,9 @@ export async function closeIssue(issueId, userId) {
     issue.closedAt = new Date();
     await issue.save();
 
-    // Mettre à jour les statistiques du projet
+    // Mettre à jour les statistiques du projet (incrémenter le nombre d'issues fermées)
     await Project.findByIdAndUpdate(issue.project._id, {
-      $inc: { "stats.openIssuesCount": -1, "stats.closedIssuesCount": 1 },
+      $inc: { "stats.closedIssuesCount": 1 },
     });
 
     const updatedIssue = await Issue.findById(issueId)
@@ -378,7 +441,7 @@ export async function reopenIssue(issueId, userId) {
     // Mettre à jour les statistiques du projet si l'issue était fermée
     if (wasClosedBefore) {
       await Project.findByIdAndUpdate(issue.project._id, {
-        $inc: { "stats.openIssuesCount": 1, "stats.closedIssuesCount": -1 },
+        $inc: { "stats.closedIssuesCount": -1 },
       });
     }
 

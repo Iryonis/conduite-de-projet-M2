@@ -204,9 +204,8 @@ describe("Project Model", () => {
       });
 
       expect(project.stats.tasksCount).toBe(0);
-      expect(project.stats.completedTasksCount).toBe(0);
+      expect(project.stats.closedTasksCount).toBe(0);
       expect(project.stats.issuesCount).toBe(0);
-      expect(project.stats.openIssuesCount).toBe(0);
       expect(project.stats.closedIssuesCount).toBe(0);
     });
 

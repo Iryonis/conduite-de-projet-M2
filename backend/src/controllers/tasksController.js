@@ -49,6 +49,24 @@ export async function createTask(body, userId) {
       .populate("assignedTo", "name email")
       .populate("createdBy", "name email");
 
+    // Mettre à jour les statistiques du projet (compter la nouvelle tâche)
+    try {
+      project.stats.tasksCount = (project.stats.tasksCount || 0) + 1;
+      if (!project.tasks) project.tasks = [];
+      project.tasks.push(task._id);
+      await project.save();
+    } catch (e) {
+      // Ne pas bloquer la création de la tâche si la mise à jour du projet échoue
+      // mais loggons l'erreur et renvoyons l'avertissement
+      console.error("Failed updating project stats after task creation:", e);
+      return {
+        success: true,
+        data: populatedTask,
+        warning:
+          "Task created but failed to update project stats: " + e.message,
+      };
+    }
+
     return { success: true, data: populatedTask };
   } catch (err) {
     return { success: false, message: "Error creating task: " + err.message };
@@ -103,6 +121,29 @@ export async function updateTask(taskId, updateData, userId) {
       .populate("assignedTo", "name email")
       .populate("createdBy", "name email");
 
+    // Si le statut a changé, mettre à jour les compteurs de tâches complétées
+    if (
+      filteredData.status !== undefined &&
+      filteredData.status !== task.status
+    ) {
+      const wasDone = task.status === "done";
+      const nowDone = filteredData.status === "done";
+      let inc = 0;
+      if (!wasDone && nowDone) inc = 1;
+      else if (wasDone && !nowDone) inc = -1;
+
+      if (inc !== 0) {
+        try {
+          await Project.findByIdAndUpdate(task.project._id, {
+            $inc: { "stats.closedTasksCount": inc },
+          });
+        } catch (e) {
+          // Ne pas bloquer la mise à jour principale si l'update des stats échoue
+          console.error("Failed updating project closedTasksCount:", e);
+        }
+      }
+    }
+
     return { success: true, data: updatedTask };
   } catch (err) {
     return { success: false, message: "Error updating task: " + err.message };
@@ -132,6 +173,20 @@ export async function deleteTask(taskId, userId) {
     }
 
     await Task.findByIdAndDelete(taskId);
+
+    // Mettre à jour les statistiques du projet et retirer la référence
+    try {
+      await Project.findByIdAndUpdate(project._id, {
+        $inc: {
+          "stats.tasksCount": -1,
+          "stats.closedTasksCount": task.status === "done" ? -1 : 0,
+        },
+        $pull: { tasks: task._id },
+      });
+    } catch (e) {
+      // ne pas bloquer la suppression en cas d'erreur sur les stats
+      console.error("Failed updating project stats after task deletion:", e);
+    }
 
     return { success: true, message: "Task deleted successfully" };
   } catch (err) {
