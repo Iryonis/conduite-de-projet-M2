@@ -22,6 +22,7 @@ import {
   getProjectIssues,
   getIssueById,
   reopenIssue,
+  deleteIssue,
 } from "../controllers/issuesController.js";
 import {
   createTask,
@@ -576,6 +577,41 @@ router
       }
     });
   });
+
+/**
+ * @openapi
+ * /issues/{id}:
+ *   delete:
+ *     description: Delete an existing issue
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the issue to delete
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Issue deleted successfully
+ */
+router.route("/issues/:id").delete(validateIssueId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const issueId = req.params.id;
+    const userId = req.user.id;
+    let responses = await deleteIssue(issueId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
 
 // ========================================
 // ROUTES POUR LA GESTION DES TÂCHES
