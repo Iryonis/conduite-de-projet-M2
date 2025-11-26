@@ -51,8 +51,8 @@ interface IssueOrTask {
             }
           </div>
           <div class="flex gap-4">
-            <app-new-issue [projectId]="projectId"></app-new-issue>
-            <app-new-task [projectId]="projectId" [disabled]="thereIsNoIssue"></app-new-task>
+            <app-new-issue [projectId]="projectId()"></app-new-issue>
+            <app-new-task [projectId]="projectId()" [disabled]="thereIsNoIssue()"></app-new-task>
           </div>
         </div>
       </div>
@@ -161,7 +161,7 @@ interface IssueOrTask {
           </svg>
           <p class="text-gray-600 text-lg mb-4">Aucun élément trouvé</p>
           <div class="w-50 flex mx-auto flex-col gap-4">
-            <app-new-issue [projectId]="projectId" [text]="newIssueText"></app-new-issue>
+            <app-new-issue [projectId]="projectId()" [text]="newIssueText()"></app-new-issue>
           </div>
         </div>
       }
@@ -342,25 +342,34 @@ export class IssuesTasksListComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
+  // ID & Data signals
   projectId = signal<string>('');
   project = signal<Project | null>(null);
   allItems = signal<IssueOrTask[]>([]);
   filteredItems = signal<IssueOrTask[]>([]);
   allUsers = signal<any[]>([]);
 
+  // UI State signals
   loading = signal<boolean>(false);
   error = signal<string>('');
   searchQuery = signal<string>('');
+
+  // Button text signals
   newIssueText = signal<string>('Créer une issue');
   newTaskText = signal<string>('Créer une tâche');
   backRoute = signal<string>('');
   thereIsNoIssue = signal<boolean>(true);
 
+  // Filter signals
   selectedType = signal<string>('');
   selectedStatus = signal<string>('');
   selectedPriority = signal<string>('');
   selectedAssignee = signal<string>('');
 
+  /**
+   * Lifecycle hook called on component initialization
+   * Loads project data, issues, tasks, and users based on route parameters
+   */
   async ngOnInit() {
     this.route.params.subscribe(async (params) => {
       const id = params['projectId'];
@@ -374,6 +383,9 @@ export class IssuesTasksListComponent implements OnInit {
     });
   }
 
+  /**
+   * Loads the project data based on the current projectId signal
+   */
   async loadProject() {
     try {
       const project = await this.projectService.getProjectById(this.projectId());
@@ -383,6 +395,9 @@ export class IssuesTasksListComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads all issues and tasks based on the current projectId signal and applied filters
+   */
   async loadAll() {
     this.loading.set(true);
     this.error.set('');
@@ -435,6 +450,9 @@ export class IssuesTasksListComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads all users
+   */
   async loadUsers() {
     try {
       const users = await this.userService.getAllUsers();
@@ -444,6 +462,9 @@ export class IssuesTasksListComponent implements OnInit {
     }
   }
 
+  /**
+   * Applies filters to the list of all items based on search query and selected type
+   */
   applyFilters() {
     const query = this.searchQuery().toLowerCase();
     const typeFilter = this.selectedType();
@@ -468,14 +489,23 @@ export class IssuesTasksListComponent implements OnInit {
     this.filteredItems.set(filtered);
   }
 
+  /**
+   * Handles changes in the search input
+   */
   onSearchChange() {
     this.applyFilters();
   }
 
+  /**
+   * Handles changes in the filter selections
+   */
   onFilterChange() {
     this.loadAll();
   }
 
+  /**
+   * Resets all filters to their default values
+   */
   resetFilters() {
     this.selectedType.set('');
     this.selectedStatus.set('');
@@ -485,6 +515,9 @@ export class IssuesTasksListComponent implements OnInit {
     this.loadAll();
   }
 
+  /**
+   * Returns the current status options for filtering
+   */
   getCurrentStatusOptions() {
     return [
       { value: 'todo', label: 'Ouvert' },
@@ -493,6 +526,9 @@ export class IssuesTasksListComponent implements OnInit {
     ];
   }
 
+  /**
+   * Navigates to the detail view of the selected issue or task
+   */
   viewItem(item: IssueOrTask) {
     if (item.type === 'issue') {
       this.router.navigate(['/project', this.projectId(), 'issues', item._id || item.id]);
@@ -510,14 +546,27 @@ export class IssuesTasksListComponent implements OnInit {
     }
   }
 
+  /**
+   * Navigates to the create new issue view
+   */
   createIssue() {
     this.router.navigate(['/project', this.projectId(), 'issues', 'new']);
   }
 
+  /**
+   * Count items by type
+   * @param type - 'issue' or 'task'
+   * @returns the count of items of the specified type
+   */
   countByType(type: 'issue' | 'task'): number {
     return this.filteredItems().filter((item) => item.type === type).length;
   }
 
+  /**
+   * Returns the CSS class for the status badge based on the status value
+   * @param status - The status of the item
+   * @returns The CSS class for the status badge
+   */
   getStatusBadgeClass(status: string): string {
     const classes: Record<string, string> = {
       todo: 'todo_status',
@@ -527,6 +576,11 @@ export class IssuesTasksListComponent implements OnInit {
     return classes[status] || classes['todo'];
   }
 
+  /**
+   * Returns the label for the status based on the status value
+   * @param status - The status of the item
+   * @returns The label for the status
+   */
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
       todo: 'Ouvert',
@@ -536,6 +590,11 @@ export class IssuesTasksListComponent implements OnInit {
     return labels[status] || status;
   }
 
+  /**
+   * Returns the CSS class for the priority badge based on the priority value
+   * @param priority - The priority of the item
+   * @returns The CSS class for the priority badge
+   */
   getPriorityBadgeClass(priority: string): string {
     const classes: Record<string, string> = {
       low: 'low_priority',
@@ -546,6 +605,11 @@ export class IssuesTasksListComponent implements OnInit {
     return classes[priority] || classes['medium'];
   }
 
+  /**
+   * Returns the label for the priority based on the priority value
+   * @param priority - The priority of the item
+   * @returns The label for the priority
+   */
   getPriorityLabel(priority: string): string {
     const labels: Record<string, string> = {
       low: 'Basse',
@@ -556,11 +620,21 @@ export class IssuesTasksListComponent implements OnInit {
     return labels[priority] || priority;
   }
 
+  /**
+   * Formats a date string to a localized French date string
+   * @param date - The date string to format
+   * @returns The formatted date string or 'N/A' if the date is undefined
+   */
   formatDate(date: string | undefined): string {
     if (!date) return 'N/A';
     return new Date(date).toLocaleDateString('fr-FR');
   }
 
+  /**
+   * Checks if a given due date is overdue
+   * @param dueDate - The due date to check
+   * @returns True if the due date is in the past, false otherwise
+   */
   isOverdue(dueDate: string): boolean {
     return new Date(dueDate) < new Date();
   }

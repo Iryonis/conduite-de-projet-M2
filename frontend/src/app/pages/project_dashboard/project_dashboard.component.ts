@@ -113,8 +113,11 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
               <div class="flex flex-col justify-between gap-4">
-                <app-new-issue [projectId]="projectId"></app-new-issue>
-                <app-new-task [projectId]="projectId" [disabled]="thereIsNoIssue"></app-new-task>
+                <app-new-issue [projectId]="projectId()"></app-new-issue>
+                <app-new-task
+                  [projectId]="projectId()"
+                  [disabled]="thereIsNoIssue()"
+                ></app-new-task>
                 <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
                   Voir toutes les issues
                 </button>

@@ -132,6 +132,11 @@ export class RegisterComponent {
   error = '';
   loading = false;
 
+  /**
+   * Submit the registration form.
+   * @param form - The NgForm instance representing the registration form
+   * @returns A Promise that resolves when the registration process is complete
+   */
   async submit(form: NgForm) {
     if (this.loading) return;
     this.error = '';

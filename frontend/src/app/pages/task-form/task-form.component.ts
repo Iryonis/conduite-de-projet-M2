@@ -255,9 +255,9 @@ export class TaskFormComponent implements OnInit {
         } else if (issueId && issueId !== 'new') {
           // New mode with preselected issue
           this.selectedIssueId.set(issueId);
-          await this.loadAvailableIssues();
           await this.onIssueChange();
         }
+        await this.loadAvailableIssues();
         this.setBackRoute();
       }
     });

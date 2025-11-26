@@ -242,7 +242,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                   </span>
                 }
               </div>
-              <app-new-task [projectId]="projectId" [issueId]="issueId"></app-new-task>
+              <app-new-task [projectId]="projectId()" [issueId]="issueId()"></app-new-task>
             </div>
 
             @if (loadingTasks()) {
@@ -272,9 +272,9 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                 <p class="text-gray-600 mb-4">Aucune tâche pour cette issue</p>
                 <div class="w-50 flex mx-auto flex-col">
                   <app-new-task
-                    [projectId]="projectId"
-                    [text]="createTaskText"
-                    [issueId]="issueId"
+                    [projectId]="projectId()"
+                    [text]="createTaskText()"
+                    [issueId]="issueId()"
                   ></app-new-task>
                 </div>
               </div>
@@ -285,7 +285,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                 @for (task of tasks(); track task._id || task.id) {
                   <div
                     (click)="viewTask(task._id || task.id!)"
-                    class="card hover:border-blue-400 transition-all cursor-pointer group p-4"
+                    class="card hover:border-green-500 transition-all cursor-pointer group p-4"
                   >
                     <div class="flex items-start justify-between gap-4">
                       <div class="flex-1 min-w-0">
@@ -352,7 +352,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                         </div>
                       </div>
                       <svg
-                        class="w-5 h-5 text-gray-400 group-hover:text-blue-600 transition-colors flex-shrink-0"
+                        class="w-5 h-5 text-gray-400 group-hover:text-green-500 transition-colors flex-shrink-0"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -657,9 +657,9 @@ export class IssueDetailComponent implements OnInit {
   }
 
   /**
-   * Returns true if the given due date is overdue.
-   * @param dueDate - The due date string to check
-   * @returns true if the due date is in the past, false otherwise
+   * Checks if a given due date is overdue
+   * @param dueDate - The due date to check
+   * @returns True if the due date is in the past, false otherwise
    */
   isOverdue(dueDate: string): boolean {
     return new Date(dueDate) < new Date();

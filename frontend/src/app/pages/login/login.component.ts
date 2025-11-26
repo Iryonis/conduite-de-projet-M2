@@ -109,6 +109,11 @@ export class LoginComponent {
   error = '';
   loading = false;
 
+  /**
+   * Submit the login form.
+   * @param form - The NgForm instance representing the login form
+   * @returns A Promise that resolves when the login process is complete
+   */
   async submit(form: any) {
     this.error = '';
     if (!form.valid || this.loading) return;
@@ -119,13 +124,13 @@ export class LoginComponent {
       await new Promise((resolve) => setTimeout(resolve, 50));
       this.router.navigateByUrl('/');
     } catch (err: any) {
-      // 401 = mauvais identifiants
+      // 401 = invalid credentials
       this.error =
         err?.status === 401
           ? 'Une erreur est survenue. Réessaie dans un instant.'
           : 'Adresse email ou mot de passe incorrect.';
 
-      // reset + focus pour retry rapide
+      // reset + focus for quick retry
       this.password = '';
       queueMicrotask(() => this.passwordEl?.nativeElement.focus());
     } finally {

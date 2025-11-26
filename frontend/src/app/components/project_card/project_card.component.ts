@@ -67,11 +67,13 @@ export class ProjectCardComponent {
   auth = inject(AuthService);
   private router = inject(Router);
 
+  /** Handle user logout. */
   handleLogout() {
     this.auth.logout();
     this.router.navigate(['/login']);
   }
 
+  /** Handle click on the project card. */
   handleProjectClick() {
     if (this.project?._id || this.project?.id) {
       const projectId = this.project._id || this.project.id;
@@ -79,6 +81,7 @@ export class ProjectCardComponent {
     }
   }
 
+  /** Toggle the description expansion state. */
   toggleDescription(event: Event) {
     event.stopPropagation();
     this.isExpanded = !this.isExpanded;

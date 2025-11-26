@@ -1,4 +1,4 @@
-import { Component, inject, Input, signal } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 
@@ -30,12 +30,16 @@ import { CommonModule } from '@angular/common';
   `,
 })
 export class NewTaskComponent {
-  @Input() projectId = signal<string>('');
-  @Input() text = signal<string>('');
-  @Input() issueId = signal<string>('');
-  @Input() disabled = signal<boolean>(false);
+  projectId = input<string>('');
+  text = input<string>('');
+  issueId = input<string>('');
+  disabled = input<boolean>(false);
   private router = inject(Router);
 
+  /**
+   * Navigate to the new task creation page.
+   * @returns void
+   */
   createTask() {
     if (this.issueId()) {
       this.router.navigate([

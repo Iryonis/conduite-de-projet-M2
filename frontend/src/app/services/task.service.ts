@@ -75,6 +75,8 @@ export class TaskService {
 
   /**
    * Get all issues for a project (for task creation).
+   * @param projectId - The ID of the project to get issues for
+   * @returns An array of Issues
    */
   async getIssuesByProject(projectId: string): Promise<Issue[]> {
     try {
@@ -93,6 +95,9 @@ export class TaskService {
 
   /**
    * Extracts a user-friendly error message from an unknown error object.
+   * @param err - The error object to extract the message from
+   * @param fallback - The fallback error message to use if no specific message is found
+   * @returns The extracted error message
    */
   private extractError(err: unknown, fallback = 'Une erreur est survenue.'): string {
     const e = err as HttpErrorResponse;
@@ -111,6 +116,9 @@ export class TaskService {
 
   /**
    * Get all tasks for an issue with optional filters.
+   * @param issueId - The ID of the issue to get tasks for
+   * @param filters - Optional filters to apply
+   * @returns An array of Tasks
    */
   async getTasksByIssue(issueId: string, filters?: TaskFilters): Promise<Task[]> {
     try {
@@ -144,6 +152,8 @@ export class TaskService {
 
   /**
    * Get a task by its ID.
+   * @param taskId - The ID of the task to retrieve
+   * @returns The Task
    */
   async getTaskById(taskId: string): Promise<Task> {
     try {
@@ -160,6 +170,9 @@ export class TaskService {
 
   /**
    * Create a new task for an issue.
+   * @param issueId - The ID of the issue to create the task for
+   * @param data - The task data
+   * @returns The created Task
    */
   async createTask(
     issueId: string,
@@ -188,6 +201,9 @@ export class TaskService {
 
   /**
    * Update an existing task.
+   * @param taskId - The ID of the task to update
+   * @param data - The task data to update
+   * @returns The updated Task
    */
   async updateTask(
     taskId: string,

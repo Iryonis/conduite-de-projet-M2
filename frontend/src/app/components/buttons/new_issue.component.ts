@@ -1,4 +1,4 @@
-import { Component, inject, Input, signal } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 
@@ -21,8 +21,8 @@ import { CommonModule } from '@angular/common';
   `,
 })
 export class NewIssueComponent {
-  @Input() projectId = signal<string>('');
-  @Input() text = signal<string>('');
+  projectId = input<string>('');
+  text = input<string>('');
   private router = inject(Router);
 
   createIssue() {

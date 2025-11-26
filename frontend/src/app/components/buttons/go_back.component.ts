@@ -29,6 +29,7 @@ export class GoBackComponent {
 
   private router = inject(Router);
 
+  /** Navigate to the specified route when the button is clicked. */
   goBack() {
     this.router.navigate([this.route()]);
   }

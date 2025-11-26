@@ -32,6 +32,12 @@ export class ConfirmDeleteComponent {
   private canDelete: boolean = false;
   private deleteTimer?: number;
 
+  /**
+   * Handle click on the delete button.
+   * It starts a confirmation animation on the first click,
+   * and emits the onConfirmed event on the second click.
+   * @returns void
+   */
   onDeleteClick() {
     if (!this.canDelete) {
       this.startConfirmationAnimation();
@@ -82,6 +88,10 @@ export class ConfirmDeleteComponent {
     }, 3000);
   }
 
+  /**
+   * Reset the confirmation animation and state.
+   * @returns void
+   */
   private resetAnimation() {
     const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
     const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
@@ -104,6 +114,10 @@ export class ConfirmDeleteComponent {
     this.animationInProgress = false;
   }
 
+  /**
+   * Cleanup on component destruction.
+   * @returns void
+   */
   ngOnDestroy() {
     if (this.deleteTimer) {
       clearTimeout(this.deleteTimer);
