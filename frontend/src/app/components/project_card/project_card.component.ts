@@ -17,7 +17,7 @@ import { Project } from '../../services/project.service';
       <div class="flex justify-between items-center">
         <h4 class="text-xl font-bold break-all min-h-20">{{ project?.name }}</h4>
         <div>
-          @if (this.project?.owner?._id === this.auth.currentUser?._id) {
+          @if (isOwner()) {
             <h4 class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">Propriétaire</h4>
           } @else {
             <h4 class="px-2 py-1 bg-green-100 text-green-800 text-sm rounded-full">Membre</h4>
@@ -67,7 +67,13 @@ export class ProjectCardComponent {
   auth = inject(AuthService);
   private router = inject(Router);
 
-  /** Handle user logout. */
+  /** Check if current user is the project owner */
+  isOwner(): boolean {
+    const ownerId =
+      typeof this.project?.owner === 'string' ? this.project.owner : this.project?.owner?._id;
+    const currentUserId = this.auth.currentUser?._id;
+    return !!ownerId && !!currentUserId && ownerId === currentUserId;
+  } /** Handle user logout. */
   handleLogout() {
     this.auth.logout();
     this.router.navigate(['/login']);

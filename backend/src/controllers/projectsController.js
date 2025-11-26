@@ -56,16 +56,11 @@ export async function getProjectById(id) {
 // Add a new project, returns the added project
 export async function addProject(body, ownerId) {
   try {
-    // Créer le projet avec le owner
+    // Créer le projet avec le owner (sans l'ajouter aux members)
     const projectData = {
       ...body,
       owner: ownerId,
-      members: [
-        {
-          user: ownerId,
-          joinedAt: new Date(),
-        },
-      ],
+      members: [], // Le owner n'est pas membre, juste propriétaire
     };
 
     const project = await Project.create(projectData);

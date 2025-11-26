@@ -243,7 +243,6 @@ export class ProjectParameterComponent implements OnInit {
       this.description = this.currentProject.description || '';
       this.status = (this.currentProject.status as 'active' | 'on_hold' | 'archived') || 'active';
 
-      // Load current project members (excluding the owner)
       const members = this.currentProject.members || [];
       const ownerId = this.currentProject.owner?._id;
       this.selectedUsers = members
