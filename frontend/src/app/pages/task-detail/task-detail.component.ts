@@ -6,11 +6,12 @@ import { IssueService, Issue } from '../../services/issue.service';
 import { AuthService } from '../../services/auth.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { GoBackComponent } from '../../components/buttons/go_back.component';
+import { ConfirmDeleteComponent } from '../../components/buttons/delete.component';
 
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [CommonModule, GoBackComponent],
+  imports: [CommonModule, GoBackComponent, ConfirmDeleteComponent],
   template: `
     <div class="min-h-max bg-gray-50 p-8">
       <div class="max-w-5xl mx-auto">
@@ -40,17 +41,17 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               <app-go-back [route]="backRoute()" class="-translate-x-12 absolute"></app-go-back>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-3 mb-2 flex-wrap">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                    <path
+                      fill-rule="evenodd"
+                      d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
                   <span
                     class="px-2 py-1 rounded text-xs font-semibold flex items-center gap-1"
                     [class]="getStatusBadgeClass(task()!.status)"
                   >
-                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path
-                        fill-rule="evenodd"
-                        d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z"
-                        clip-rule="evenodd"
-                      />
-                    </svg>
                     {{ getStatusLabel(task()!.status) }}
                   </span>
                   <span
@@ -112,20 +113,52 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               </div>
 
               <!-- Action Buttons -->
-              <div class="flex gap-2 flex-wrap">
-                <button (click)="editTask()" class="btn btn-green flex items-center">
-                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                    />
-                  </svg>
-                  Modifier la tâche
-                </button>
+              <div class="flex flex-col gap-4 flex-wrap">
+                <div class="flex flex-col md:flex-row gap-2 flex-wrap">
+                  <button (click)="editTask()" class="btn btn-green flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                      />
+                    </svg>
+                    Modifier la tâche
+                  </button>
+                  @if (task()!.status !== 'done') {
+                    <button
+                      (click)="closeTask()"
+                      [disabled]="actionLoading() === 'close'"
+                      class="btn btn-purple"
+                      [class.opacity-50]="actionLoading() === 'close'"
+                    >
+                      @if (actionLoading() === 'close') {
+                        <div
+                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
+                        ></div>
+                      } @else {
+                        Fermer la tâche
+                      }
+                    </button>
+                  } @else {
+                    <button
+                      (click)="reopenTask()"
+                      [disabled]="actionLoading() === 'reopen'"
+                      class="btn btn-purple"
+                      [class.opacity-50]="actionLoading() === 'reopen'"
+                    >
+                      @if (actionLoading() === 'reopen') {
+                        <div
+                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
+                        ></div>
+                      } @else {
+                        Rouvrir la tâche
+                      }
+                    </button>
+                  }
 
-                <button
+                  <!-- <button
                   (click)="deleteTask()"
                   [disabled]="actionLoading() === 'delete'"
                   class="btn btn-danger"
@@ -136,7 +169,12 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                   } @else {
                     Supprimer la tâche
                   }
-                </button>
+                </button> -->
+                </div>
+                <app-confirm-delete
+                  buttonText="Supprimer la tâche"
+                  (onConfirmed)="handleDeleteConfirmed()"
+                ></app-confirm-delete>
               </div>
             </div>
           </div>
@@ -176,23 +214,23 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                       <p class="text-xs text-gray-500">{{ task()!.assignedTo!.email }}</p>
                     </div>
                   </div>
-                  @if (task()!.dueDate) {
-                    <div>
-                      <h3 class="mt-4 font-semibold text-gray-900">Échéance :</h3>
-                      <p
-                        class="text-sm font-medium"
-                        [class.text-red-600]="isOverdue(task()!.dueDate!)"
-                        [class.text-gray-900]="!isOverdue(task()!.dueDate!)"
-                      >
-                        {{ formatDate(task()!.dueDate) }}
-                        @if (isOverdue(task()!.dueDate!)) {
-                          <span class="text-xs">(En retard)</span>
-                        }
-                      </p>
-                    </div>
-                  }
                 } @else {
                   <p class="text-gray-500 text-sm">Non assigné</p>
+                }
+                @if (task()!.dueDate) {
+                  <div>
+                    <h3 class="mt-4 font-semibold text-gray-900">Échéance :</h3>
+                    <p
+                      class="text-sm font-medium"
+                      [class.text-red-600]="isOverdue(task()!.dueDate!)"
+                      [class.text-gray-900]="!isOverdue(task()!.dueDate!)"
+                    >
+                      {{ formatDate(task()!.dueDate) }}
+                      @if (isOverdue(task()!.dueDate!)) {
+                        <span class="text-xs">(En retard)</span>
+                      }
+                    </p>
+                  </div>
                 }
               </div>
 
@@ -236,6 +274,7 @@ export class TaskDetailComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
+  // Route parameter signals
   projectId = signal<string>('');
   issueId = signal<string>('');
   taskId = signal<string>('');
@@ -245,6 +284,7 @@ export class TaskDetailComponent implements OnInit {
   currentUserId = signal<string>('');
   backRoute = signal<string>('');
 
+  // State signals
   loading = signal<boolean>(false);
   error = signal<string>('');
   actionLoading = signal<string>('');
@@ -252,6 +292,10 @@ export class TaskDetailComponent implements OnInit {
   private loadingTimeout: any;
   private readonly LOADING_DELAY = 300;
 
+  /**
+   * Initialize the component.
+   * It sets up route parameters and loads the necessary data.
+   */
   async ngOnInit() {
     const user = this.authService.currentUser;
     if (user?._id || user?.id) {
@@ -275,6 +319,10 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
+  /**
+   * Load the project details.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
   async loadProject() {
     try {
       const project = await this.projectService.getProjectById(this.projectId());
@@ -284,6 +332,10 @@ export class TaskDetailComponent implements OnInit {
     }
   }
 
+  /**
+   * Load the issue details.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
   async loadIssue() {
     try {
       const issue = await this.issueService.getIssueById(this.issueId());
@@ -293,6 +345,10 @@ export class TaskDetailComponent implements OnInit {
     }
   }
 
+  /**
+   * Load the task details.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
   async loadTask() {
     this.loadingTimeout = setTimeout(() => {
       this.loading.set(true);
@@ -311,19 +367,58 @@ export class TaskDetailComponent implements OnInit {
     }
   }
 
-  async deleteTask() {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')) {
-      return;
-    }
+  /**
+   * Close the task.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
+  async closeTask() {
+    this.loadingTimeout = setTimeout(() => {
+      this.actionLoading.set('close');
+    }, this.LOADING_DELAY);
 
-    this.actionLoading.set('delete');
+    try {
+      await this.taskService.closeTask(this.taskId());
+      clearTimeout(this.loadingTimeout);
+      await this.loadTask();
+    } catch (err: any) {
+      clearTimeout(this.loadingTimeout);
+      this.error.set(err.message);
+    } finally {
+      this.actionLoading.set('');
+    }
+  }
+
+  /**
+   * Reopen a closed task.
+   * It shows a loading spinner if the action takes longer than a predefined delay.
+   */
+  async reopenTask() {
+    this.loadingTimeout = setTimeout(() => {
+      this.actionLoading.set('reopen');
+    }, this.LOADING_DELAY);
+
+    try {
+      await this.taskService.reopenTask(this.taskId());
+      clearTimeout(this.loadingTimeout);
+      await this.loadTask();
+    } catch (err: any) {
+      clearTimeout(this.loadingTimeout);
+      this.error.set(err.message);
+    } finally {
+      this.actionLoading.set('');
+    }
+  }
+
+  /**
+   * Handle the confirmed deletion of the task (from the delete button component).
+   * It deletes the task and navigates back to the issue/task list.
+   */
+  async handleDeleteConfirmed() {
     try {
       await this.taskService.deleteTask(this.taskId());
       this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);
     } catch (err: any) {
       this.error.set(err.message);
-    } finally {
-      this.actionLoading.set('');
     }
   }
 
@@ -339,6 +434,7 @@ export class TaskDetailComponent implements OnInit {
     ]);
   }
 
+  // Navigation helpers
   backToIssue() {
     this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);
   }
@@ -347,34 +443,54 @@ export class TaskDetailComponent implements OnInit {
     this.router.navigate(['/project', this.projectId()]);
   }
 
+  /**
+   * Format a date string into a human-readable French date.
+   * @param status - The status string to get the label for.
+   * @returns The label corresponding to the status.
+   */
   getStatusBadgeClass(status: string): string {
     const statusClasses: Record<string, string> = {
-      todo: 'bg-green-100 text-green-800 border border-green-300',
-      in_progress: 'bg-blue-100 text-blue-800 border border-blue-300',
-      done: 'bg-gray-100 text-gray-800 border border-gray-300',
+      todo: 'todo_status',
+      in_progress: 'in_progress_status',
+      done: 'done_status',
     };
     return statusClasses[status] || statusClasses['todo'];
   }
 
+  /**
+   * Format a date string into a human-readable French date.
+   * @param status - The status string to get the label for.
+   * @returns The label corresponding to the status.
+   */
   getStatusLabel(status: string): string {
     const statusLabels: Record<string, string> = {
-      todo: 'À faire',
+      todo: 'Ouvert',
       in_progress: 'En cours',
-      done: 'Terminée',
+      done: 'Fermé',
     };
     return statusLabels[status] || status;
   }
 
+  /**
+   * Format a date string into a human-readable French date.
+   * @param date - The date string to format.
+   * @returns The formatted date string or 'N/A' if the date is undefined.
+   */
   getPriorityBadgeClass(priority: string): string {
     const priorityClasses: Record<string, string> = {
-      low: 'bg-green-100 text-green-800 border border-green-200',
-      medium: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
-      high: 'bg-orange-100 text-orange-800 border border-orange-200',
-      critical: 'bg-red-100 text-red-800 border border-red-200',
+      low: 'low_priority',
+      medium: 'medium_priority',
+      high: 'high_priority',
+      critical: 'critical_priority',
     };
     return priorityClasses[priority] || priorityClasses['medium'];
   }
 
+  /**
+   * Format a date string into a human-readable French date.
+   * @param date - The date string to format.
+   * @returns The formatted date string or 'N/A' if the date is undefined.
+   */
   getPriorityLabel(priority: string): string {
     const priorityLabels: Record<string, string> = {
       low: 'Basse',
@@ -385,6 +501,11 @@ export class TaskDetailComponent implements OnInit {
     return priorityLabels[priority] || priority;
   }
 
+  /**
+   * Generate a consistent color based on a given ID string.
+   * @param id - The ID string to generate the color from.
+   * @returns A HSL color string.
+   */
   colorFromId(id?: string): string {
     if (!id) return '#9CA3AF';
 
@@ -396,6 +517,11 @@ export class TaskDetailComponent implements OnInit {
     return `hsl(${hue}, 62%, 48%)`;
   }
 
+  /**
+   * Format a date string into a human-readable French date.
+   * @param date - The date string to format.
+   * @returns The formatted date string or 'N/A' if the date is undefined.
+   */
   formatDate(date: string | undefined): string {
     if (!date) return 'N/A';
     return new Date(date).toLocaleDateString('fr-FR', {
@@ -405,10 +531,19 @@ export class TaskDetailComponent implements OnInit {
     });
   }
 
+  /**
+   * Check if the given due date is overdue compared to the current date.
+   * @param dueDate - The due date string to check.
+   * @returns True if the due date is in the past, false otherwise.
+   */
   isOverdue(dueDate: string): boolean {
     return new Date(dueDate) < new Date();
   }
 
+  /**
+   * Cleanup on component destroy.
+   * Clears any pending loading timeouts to prevent memory leaks.
+   */
   ngOnDestroy() {
     if (this.loadingTimeout) {
       clearTimeout(this.loadingTimeout);

@@ -186,15 +186,15 @@ export class IssueFormComponent implements OnInit {
   // Form fields
   title = signal<string>('');
   description = signal<string>('');
-  status = signal<string>('open');
+  status = signal<string>('todo');
   priority = signal<string>('medium');
   assignedTo = signal<string>('');
   labels = signal<string>('');
 
   statusOptions = [
-    { value: 'open', label: 'Ouvert' },
+    { value: 'todo', label: 'Ouvert' },
     { value: 'in_progress', label: 'En cours' },
-    { value: 'closed', label: 'Fermé' },
+    { value: 'done', label: 'Fermé' },
   ];
 
   priorityOptions = [

@@ -215,7 +215,9 @@ export class TaskService {
   }
 
   /**
-   * Delete a task.
+   * Delete an existing task.
+   * @param taskId - The ID of the task to delete
+   * @returns void
    */
   async deleteTask(taskId: string): Promise<void> {
     try {
@@ -228,6 +230,46 @@ export class TaskService {
       }
     } catch (err: any) {
       throw new Error(this.extractError(err, 'Erreur lors de la suppression de la tâche.'));
+    }
+  }
+
+  /**
+   * Close a task.
+   * @param taskId - The ID of the task to close
+   * @returns The closed Task
+   */
+  async closeTask(taskId: string): Promise<Task> {
+    try {
+      const res = await lastValueFrom(
+        this.http.patch<TaskResponse>(`${this.api}/tasks/${taskId}/close`, {}),
+      );
+
+      if (res?.success && res.data) {
+        return res.data;
+      }
+      throw new Error(res?.message ?? 'Erreur lors de la fermeture de la tâche');
+    } catch (err: any) {
+      throw new Error(this.extractError(err, 'Erreur lors de la fermeture de la tâche.'));
+    }
+  }
+
+  /**
+   * Reopen a closed task.
+   * @param taskId - The ID of the task to reopen
+   * @returns The reopened Task
+   */
+  async reopenTask(taskId: string): Promise<Task> {
+    try {
+      const res = await lastValueFrom(
+        this.http.patch<TaskResponse>(`${this.api}/tasks/${taskId}/reopen`, {}),
+      );
+
+      if (res?.success && res.data) {
+        return res.data;
+      }
+      throw new Error(res?.message ?? "Erreur lors de la réouverture de l'issue");
+    } catch (err: any) {
+      throw new Error(this.extractError(err, "Erreur lors de la réouverture de l'issue."));
     }
   }
 }

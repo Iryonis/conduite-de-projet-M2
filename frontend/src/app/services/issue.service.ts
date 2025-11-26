@@ -8,7 +8,7 @@ export interface Issue {
   title: string;
   description?: string;
   issueNumber: number;
-  status: 'open' | 'closed' | 'in_progress';
+  status: 'todo' | 'in_progress' | 'done';
   priority: 'low' | 'medium' | 'high' | 'critical';
   labels?: string[];
   project: string;
@@ -193,6 +193,25 @@ export class IssueService {
       throw new Error(res?.message ?? "Erreur lors de la mise à jour de l'issue");
     } catch (err: any) {
       throw new Error(this.extractError(err, "Erreur lors de la mise à jour de l'issue."));
+    }
+  }
+
+  /**
+   * Delete an existing issue.
+   * @param issueId - The ID of the issue to delete
+   * @returns void
+   */
+  async deleteIssue(issueId: string): Promise<void> {
+    try {
+      const res = await lastValueFrom(
+        this.http.delete<IssueResponse>(`${this.api}/issues/${issueId}`),
+      );
+
+      if (!res?.success) {
+        throw new Error(res?.message ?? "Erreur lors de la suppression de l'issue");
+      }
+    } catch (err: any) {
+      throw new Error(this.extractError(err, "Erreur lors de la suppression de l'issue."));
     }
   }
 

@@ -144,16 +144,6 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                     (onConfirmed)="handleDeleteConfirmed()"
                   ></app-confirm-delete>
                 }
-                <label id="delete_bar_label" class="text-sm text-gray-600 hidden"
-                  >Êtes-vous sûr ? L'action est définitive.</label
-                >
-                <div id="delete_bar_container" class="w-full hidden mt-2">
-                  <div
-                    id="delete_bar_fill"
-                    class="h-2 w-0 bg-red-500 rounded-full"
-                    style="transition: width 3s linear;"
-                  ></div>
-                </div>
               </div>
             </div>
           </div>
@@ -239,7 +229,7 @@ export class ProjectDashboardComponent implements OnInit {
       // Update the DOM
       progressRef.nativeElement.value = stats.issuesCount;
       progressRef.nativeElement.max = totalIssuesAndTasks;
-      progressionRef.nativeElement.value = prog;
+      progressionRef.nativeElement.value = prog || 0;
 
       // Update the signals
       this.progression.set(prog);

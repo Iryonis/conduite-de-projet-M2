@@ -63,7 +63,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                 }
               </select>
             </div>
-          } @else {
+          } @else if (issue()) {
             <div class="card bg-blue-50 border border-blue-200 p-4">
               <p class="text-blue-900">
                 <strong>Issue parente:</strong> #{{ issue()!.issueNumber }} - {{ issue()!.title }}
@@ -107,8 +107,14 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
             <div>
               <label for="status" class="label">Statut</label>
               <select id="status" [(ngModel)]="status" name="status" class="input w-full">
-                @for (option of statusOptions; track $index) {
-                  <option [value]="option.value">{{ option.label }}</option>
+                @if (isEditMode()) {
+                  @for (option of statusOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                } @else {
+                  @for (option of statusOptions.slice(0, 1); track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
                 }
               </select>
             </div>
@@ -185,6 +191,7 @@ export class TaskFormComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
+  // Route parameters
   projectId = signal<string>('');
   issueId = signal<string>('');
   taskId = signal<string | null>(null);
@@ -193,6 +200,7 @@ export class TaskFormComponent implements OnInit {
   availableIssues = signal<Issue[]>([]);
   backRoute = signal<string>('');
 
+  // State signals
   isEditMode = signal<boolean>(false);
   loading = signal<boolean>(false);
   error = signal<string>('');
@@ -208,9 +216,9 @@ export class TaskFormComponent implements OnInit {
   dueDate = signal<string>('');
 
   statusOptions = [
-    { value: 'todo', label: 'À faire' },
+    { value: 'todo', label: 'Ouvert' },
     { value: 'in_progress', label: 'En cours' },
-    { value: 'done', label: 'Terminée' },
+    { value: 'done', label: 'Fermé' },
   ];
 
   priorityOptions = [
@@ -220,6 +228,12 @@ export class TaskFormComponent implements OnInit {
     { value: 'critical', label: 'Critique' },
   ];
 
+  /**
+   * Initialization logic for the component.
+   * It handles route parameters to determine if the form is in creation or edit mode,
+   * loads necessary data such as users and issues, and sets the back navigation route.
+   * @return void
+   */
   async ngOnInit() {
     this.route.params.subscribe(async (params) => {
       const projectId = params['projectId'];
@@ -229,18 +243,19 @@ export class TaskFormComponent implements OnInit {
       if (projectId) {
         this.projectId.set(projectId);
         await this.loadUsers();
-        await this.loadAvailableIssues();
 
-        // Mode édition si issueId et taskId sont présents
+        // Edit mode
         if (issueId && taskId && taskId !== 'new') {
           this.issueId.set(issueId);
           this.taskId.set(taskId);
           this.isEditMode.set(true);
+
           await this.loadIssue();
           await this.loadTask();
         } else if (issueId && issueId !== 'new') {
-          // Pré-remplir l'issue si elle est fournie en paramètre
+          // New mode with preselected issue
           this.selectedIssueId.set(issueId);
+          await this.loadAvailableIssues();
           await this.onIssueChange();
         }
         this.setBackRoute();
@@ -248,13 +263,16 @@ export class TaskFormComponent implements OnInit {
     });
   }
 
+  /**
+   * Load available issues for the current project.
+   * In creation mode, it filters out closed issues.
+   * @return void
+   */
   async loadAvailableIssues() {
     try {
       const issues = await this.taskService.getIssuesByProject(this.projectId());
-      // Filtrer les issues fermées pour la création
-      const openIssues = this.isEditMode()
-        ? issues
-        : issues.filter((iss) => iss.status !== 'closed');
+      // Filter out closed issues for creation mode
+      const openIssues = this.isEditMode() ? issues : issues.filter((iss) => iss.status !== 'done');
 
       const normalized = openIssues.map((iss) => ({
         ...iss,
@@ -267,6 +285,11 @@ export class TaskFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Handle changes to the selected issue.
+   * Loads the issue details based on the selected issue ID.
+   * @return void
+   */
   async onIssueChange() {
     const issueIdValue = this.selectedIssueId();
     if (issueIdValue) {
@@ -280,6 +303,10 @@ export class TaskFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Load issue details based on the issueId signal.
+   * @return void
+   */
   async loadIssue() {
     try {
       const issue = await this.issueService.getIssueById(this.issueId());
@@ -290,6 +317,10 @@ export class TaskFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Load all users for assignment options.
+   * @return void
+   */
   async loadUsers() {
     try {
       const users = await this.userService.getAllUsers();
@@ -299,6 +330,10 @@ export class TaskFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Load task details based on the taskId signal.
+   * @return void
+   */
   async loadTask() {
     try {
       const task = await this.taskService.getTaskById(this.taskId()!);
@@ -313,17 +348,22 @@ export class TaskFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Handle form submission for creating or updating a task.
+   * Validates input fields and interacts with the task service.
+   * @return void
+   */
   async onSubmit() {
     this.error.set('');
     this.success.set('');
 
     if (!this.title().trim()) {
-      this.error.set('Le titre est requis');
+      this.error.set('Le titre est requis.');
       return;
     }
 
     if (!this.selectedIssueId()) {
-      this.error.set('Vous devez sélectionner une issue');
+      this.error.set('Vous devez sélectionner une issue.');
       return;
     }
 
@@ -373,9 +413,20 @@ export class TaskFormComponent implements OnInit {
     }
   }
 
+  /**
+   * Set the back navigation route based on the current mode (edit or create).
+   * @return void
+   */
   setBackRoute() {
-    if (this.selectedIssueId()) {
-      this.backRoute.set('/project/' + this.projectId() + '/issues/' + this.selectedIssueId());
+    if (this.isEditMode()) {
+      this.backRoute.set(
+        '/project/' +
+          this.projectId() +
+          '/issues/' +
+          this.selectedIssueId() +
+          '/tasks/' +
+          this.taskId(),
+      );
     } else {
       this.backRoute.set('/project/' + this.projectId() + '/issues');
     }

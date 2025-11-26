@@ -220,9 +220,9 @@ interface IssueOrTask {
 
                     <span
                       class="px-2 py-1 rounded text-xs font-semibold"
-                      [class]="getStatusBadgeClass(item.status, item.type)"
+                      [class]="getStatusBadgeClass(item.status)"
                     >
-                      {{ getStatusLabel(item.status, item.type) }}
+                      {{ getStatusLabel(item.status) }}
                     </span>
 
                     <span
@@ -259,7 +259,7 @@ interface IssueOrTask {
                     </div>
                   }
 
-                  <div class="flex flex-wrap gap-4 text-sm text-gray-600">
+                  <div class="flex flex-wrap flex-row gap-4 text-sm text-gray-600">
                     @if (item.assignedTo) {
                       <div class="flex items-center gap-1">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -417,8 +417,8 @@ export class IssuesTasksListComponent implements OnInit {
       const combined = [...issueItems, ...taskItems];
 
       combined.sort((a, b) => {
-        const aIsDone = a.status === 'closed' || a.status === 'done';
-        const bIsDone = b.status === 'closed' || b.status === 'done';
+        const aIsDone = a.status === 'done';
+        const bIsDone = b.status === 'done';
 
         if (aIsDone && !bIsDone) return 1;
         if (!aIsDone && bIsDone) return -1;
@@ -486,17 +486,10 @@ export class IssuesTasksListComponent implements OnInit {
   }
 
   getCurrentStatusOptions() {
-    if (this.selectedType() === 'task') {
-      return [
-        { value: 'todo', label: 'Ouvert' },
-        { value: 'in_progress', label: 'En cours' },
-        { value: 'done', label: 'Fermé' },
-      ];
-    }
     return [
-      { value: 'open', label: 'Ouvert' },
+      { value: 'todo', label: 'Ouvert' },
       { value: 'in_progress', label: 'En cours' },
-      { value: 'closed', label: 'Fermé' },
+      { value: 'done', label: 'Fermé' },
     ];
   }
 
@@ -525,46 +518,30 @@ export class IssuesTasksListComponent implements OnInit {
     return this.filteredItems().filter((item) => item.type === type).length;
   }
 
-  getStatusBadgeClass(status: string, type: string): string {
-    if (type === 'task') {
-      const classes: Record<string, string> = {
-        todo: 'bg-purple-100 text-purple-800 border border-purple-300',
-        in_progress: 'bg-amber-100 text-amber-800 border border-amber-300',
-        done: 'bg-gray-100 text-gray-800 border border-gray-300',
-      };
-      return classes[status] || classes['todo'];
-    }
+  getStatusBadgeClass(status: string): string {
     const classes: Record<string, string> = {
-      open: 'bg-purple-100 text-purple-800 border border-purple-300',
-      in_progress: 'bg-amber-100 text-amber-800 border border-amber-300',
-      closed: 'bg-gray-100 text-gray-800 border border-gray-300',
+      todo: 'todo_status',
+      in_progress: 'in_progress_status',
+      done: 'done_status',
     };
-    return classes[status] || classes['open'];
+    return classes[status] || classes['todo'];
   }
 
-  getStatusLabel(status: string, type: string): string {
-    if (type === 'task') {
-      const labels: Record<string, string> = {
-        todo: 'Ouvert',
-        in_progress: 'En cours',
-        done: 'Fermé',
-      };
-      return labels[status] || status;
-    }
+  getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      open: 'Ouvert',
+      todo: 'Ouvert',
       in_progress: 'En cours',
-      closed: 'Fermé',
+      done: 'Fermé',
     };
     return labels[status] || status;
   }
 
   getPriorityBadgeClass(priority: string): string {
     const classes: Record<string, string> = {
-      low: 'bg-lime-100 text-lime-800 border border-lime-200',
-      medium: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
-      high: 'bg-orange-100 text-orange-800 border border-orange-200',
-      critical: 'bg-red-100 text-red-800 border border-red-200',
+      low: 'low_priority',
+      medium: 'medium_priority',
+      high: 'high_priority',
+      critical: 'critical_priority',
     };
     return classes[priority] || classes['medium'];
   }

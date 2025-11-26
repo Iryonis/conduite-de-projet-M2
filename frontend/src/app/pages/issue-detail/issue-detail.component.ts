@@ -7,11 +7,12 @@ import { ProjectService, Project } from '../../services/project.service';
 import { AuthService } from '../../services/auth.service';
 import { NewTaskComponent } from '../../components/buttons/new_task.component';
 import { GoBackComponent } from '../../components/buttons/go_back.component';
+import { ConfirmDeleteComponent } from '../../components/buttons/delete.component';
 
 @Component({
   selector: 'app-issue-detail',
   standalone: true,
-  imports: [CommonModule, NewTaskComponent, GoBackComponent],
+  imports: [CommonModule, NewTaskComponent, GoBackComponent, ConfirmDeleteComponent],
   template: `
     <div class="min-h-max bg-gray-50 p-8">
       <div class="max-w-5xl mx-auto">
@@ -89,59 +90,57 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               </div>
 
               <!-- Action Buttons -->
-              <div class="flex flex-col md:flex-row gap-2 flex-wrap">
-                <button (click)="editIssue()" class="btn btn-primary flex items-center">
-                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      aria-hidden="true"
-                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                    />
-                  </svg>
-                  Modifier l'issue
-                </button>
+              <div class="flex flex-col gap-4 flex-wrap">
+                <div class="flex flex-col md:flex-row gap-2 flex-wrap">
+                  <button (click)="editIssue()" class="btn btn-primary flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        aria-hidden="true"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                      />
+                    </svg>
+                    Modifier l'issue
+                  </button>
 
-                @if (issue()!.status !== 'closed') {
-                  <button
-                    (click)="closeIssue()"
-                    [disabled]="actionLoading() === 'close'"
-                    class="btn btn-purple"
-                    [class.opacity-50]="actionLoading() === 'close'"
-                  >
-                    @if (actionLoading() === 'close') {
-                      <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    } @else {
-                      Fermer l'issue
-                    }
-                  </button>
-                  <button
-                    (click)="closeIssue()"
-                    [disabled]="actionLoading() === 'close'"
-                    class="btn btn-danger"
-                    [class.opacity-50]="actionLoading() === 'close'"
-                  >
-                    @if (actionLoading() === 'close') {
-                      <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    } @else {
-                      Supprimer l'issue
-                    }
-                  </button>
-                } @else {
-                  <button
-                    (click)="reopenIssue()"
-                    [disabled]="actionLoading() === 'reopen'"
-                    class="btn btn-primary"
-                    [class.opacity-50]="actionLoading() === 'reopen'"
-                  >
-                    @if (actionLoading() === 'reopen') {
-                      <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    } @else {
-                      Rouvrir l'issue
-                    }
-                  </button>
-                }
+                  @if (issue()!.status !== 'done') {
+                    <button
+                      (click)="closeIssue()"
+                      [disabled]="actionLoading() === 'close'"
+                      class="btn btn-purple"
+                      [class.opacity-50]="actionLoading() === 'close'"
+                    >
+                      @if (actionLoading() === 'close') {
+                        <div
+                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
+                        ></div>
+                      } @else {
+                        Fermer l'issue
+                      }
+                    </button>
+                  } @else {
+                    <button
+                      (click)="reopenIssue()"
+                      [disabled]="actionLoading() === 'reopen'"
+                      class="btn btn-purple"
+                      [class.opacity-50]="actionLoading() === 'reopen'"
+                    >
+                      @if (actionLoading() === 'reopen') {
+                        <div
+                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
+                        ></div>
+                      } @else {
+                        Rouvrir l'issue
+                      }
+                    </button>
+                  }
+                </div>
+                <app-confirm-delete
+                  buttonText="Supprimer l'issue"
+                  (onConfirmed)="handleDeleteConfirmed()"
+                ></app-confirm-delete>
               </div>
             </div>
           </div>
@@ -293,9 +292,9 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                         <div class="flex items-center gap-2 mb-2 flex-wrap">
                           <span
                             class="px-2 py-0.5 rounded text-xs font-semibold"
-                            [class]="getTaskStatusBadgeClass(task.status)"
+                            [class]="getStatusBadgeClass(task.status)"
                           >
-                            {{ getTaskStatusLabel(task.status) }}
+                            {{ getStatusLabel(task.status) }}
                           </span>
                           <span
                             class="px-2 py-0.5 rounded-full text-xs font-semibold"
@@ -312,8 +311,8 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                         @if (task.description) {
                           <p class="text-sm text-gray-600 line-clamp-1">{{ task.description }}</p>
                         }
-                        @if (task.assignedTo) {
-                          <div class="flex items-center gap-2 mt-2 text-sm text-gray-600">
+                        <div class="flex items-center gap-2 mt-2 text-sm text-gray-600">
+                          @if (task.assignedTo) {
                             <svg
                               class="w-4 h-4"
                               fill="none"
@@ -328,8 +327,29 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                               />
                             </svg>
                             <span>{{ task.assignedTo.name }}</span>
-                          </div>
-                        }
+                          }
+                          @if (task.dueDate) {
+                            <div
+                              class="flex items-center gap-1"
+                              [class.text-red-600]="isOverdue(task.dueDate)"
+                            >
+                              <svg
+                                class="w-4 h-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  stroke-width="2"
+                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                />
+                              </svg>
+                              <span>{{ formatDate(task.dueDate) }}</span>
+                            </div>
+                          }
+                        </div>
                       </div>
                       <svg
                         class="w-5 h-5 text-gray-400 group-hover:text-blue-600 transition-colors flex-shrink-0"
@@ -501,6 +521,20 @@ export class IssueDetailComponent implements OnInit {
   }
 
   /**
+   * Handle the confirmed deletion of the issue (from the delete button component).
+   * It deletes the issue and navigates back to the issue list.
+   */
+  async handleDeleteConfirmed() {
+    try {
+      await this.issueService.deleteIssue(this.issueId());
+
+      this.router.navigate(['/project', this.projectId(), 'issues']);
+    } catch (err: any) {
+      this.error.set(err.message || 'Erreur lors de la suppression');
+    }
+  }
+
+  /**
    * A function to generate a color from a given id.
    * @param id - The id of the person
    * @returns the color in hsl format
@@ -542,11 +576,11 @@ export class IssueDetailComponent implements OnInit {
    */
   getStatusBadgeClass(status: string): string {
     const statusClasses: Record<string, string> = {
-      open: 'bg-blue-100 text-blue-800 border border-blue-200',
-      in_progress: 'bg-purple-100 text-purple-800 border border-purple-200',
-      closed: 'bg-gray-100 text-gray-800 border border-gray-200',
+      todo: 'todo_status',
+      in_progress: 'in_progress_status',
+      done: 'done_status',
     };
-    return statusClasses[status] || statusClasses['open'];
+    return statusClasses[status] || statusClasses['todo'];
   }
 
   /**
@@ -556,9 +590,9 @@ export class IssueDetailComponent implements OnInit {
    */
   getStatusLabel(status: string): string {
     const statusLabels: Record<string, string> = {
-      open: 'Ouvert',
+      todo: 'Ouvert',
       in_progress: 'En cours',
-      closed: 'Fermé',
+      done: 'Fermé',
     };
     return statusLabels[status] || status;
   }
@@ -570,10 +604,10 @@ export class IssueDetailComponent implements OnInit {
    */
   getPriorityBadgeClass(priority: string): string {
     const priorityClasses: Record<string, string> = {
-      low: 'bg-green-100 text-green-800 border border-green-200',
-      medium: 'bg-yellow-100 text-yellow-800 border border-yellow-200',
-      high: 'bg-orange-100 text-orange-800 border border-orange-200',
-      critical: 'bg-red-100 text-red-800 border border-red-200',
+      low: 'low_priority',
+      medium: 'medium_priority',
+      high: 'high_priority',
+      critical: 'critical_priority',
     };
     return priorityClasses[priority] || priorityClasses['medium'];
   }
@@ -623,31 +657,12 @@ export class IssueDetailComponent implements OnInit {
   }
 
   /**
-   * Returns the CSS class for task status badge.
-   * @param status - The current status of the task
-   * @returns the CSS class for the status badge
+   * Returns true if the given due date is overdue.
+   * @param dueDate - The due date string to check
+   * @returns true if the due date is in the past, false otherwise
    */
-  getTaskStatusBadgeClass(status: string): string {
-    const classes: Record<string, string> = {
-      todo: 'bg-gray-100 text-gray-800 border border-gray-300',
-      in_progress: 'bg-blue-100 text-blue-800 border border-blue-300',
-      done: 'bg-green-100 text-green-800 border border-green-300',
-    };
-    return classes[status] || classes['todo'];
-  }
-
-  /**
-   * Returns the French label for task status.
-   * @param status - The current status of the task
-   * @returns the user-friendly label for the status
-   */
-  getTaskStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      todo: 'À faire',
-      in_progress: 'En cours',
-      done: 'Terminée',
-    };
-    return labels[status] || status;
+  isOverdue(dueDate: string): boolean {
+    return new Date(dueDate) < new Date();
   }
 
   /**
