@@ -9,7 +9,7 @@ import { FormsModule } from '@angular/forms';
   selector: 'app-login',
   imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <div class="min-h-screen flex items-center justify-center px-4 py-12">
+    <div class="min-h-max mt-20 flex items-center justify-center px-4 py-12">
       <div class="card w-full max-w-md">
         <div class="flex items-center justify-center mb-8">
           <svg
@@ -109,6 +109,11 @@ export class LoginComponent {
   error = '';
   loading = false;
 
+  /**
+   * Submit the login form.
+   * @param form - The NgForm instance representing the login form
+   * @returns A Promise that resolves when the login process is complete
+   */
   async submit(form: any) {
     this.error = '';
     if (!form.valid || this.loading) return;
@@ -119,13 +124,13 @@ export class LoginComponent {
       await new Promise((resolve) => setTimeout(resolve, 50));
       this.router.navigateByUrl('/');
     } catch (err: any) {
-      // 401 = mauvais identifiants
+      // 401 = invalid credentials
       this.error =
         err?.status === 401
           ? 'Une erreur est survenue. Réessaie dans un instant.'
           : 'Adresse email ou mot de passe incorrect.';
 
-      // reset + focus pour retry rapide
+      // reset + focus for quick retry
       this.password = '';
       queueMicrotask(() => this.passwordEl?.nativeElement.focus());
     } finally {

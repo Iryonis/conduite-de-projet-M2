@@ -10,7 +10,7 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
   selector: 'app-dashboard',
   imports: [CommonModule, ProjectCardComponent],
   template: `
-    <div class="min-h-screen bg-gray-50">
+    <div class="min-h-max bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div class="mb-6 sm:mb-8">
           <div class="flex items-center gap-3 mb-4">
@@ -87,17 +87,40 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
           <div class="mt-6 sm:mt-8 card">
             <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">Vos projets</h3>
             <div class="flex justify-center items-center">
-              <a
+              <button
                 (click)="createProject()"
                 class="btn btn-ghost justify-center border-2 border-gray-300 my-10 hover:border-gray-400 cursor-pointer active:scale-95"
               >
                 Créer nouveau projet
-              </a>
+              </button>
             </div>
           </div>
         } @else {
           <div class="mt-6 sm:mt-8 card">
-            <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">Vos projets</h3>
+            <div class="flex justify-between items-center my-4 sm:my-8">
+              <h3 class="text-lg sm:text-2xl font-semibold text-gray-900 mb-3 sm:mb-4">
+                Vos projets
+              </h3>
+
+              <button
+                (click)="createProject()"
+                class="group btn btn-ghost justify-center border-2 border-gray-300 hover:border-gray-400 cursor-pointer active:scale-95"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="1.5"
+                  stroke="currentColor"
+                  class="size-6 mr-2 group-hover:rotate-90 transition-transform duration-200"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+
+                Créer nouveau projet
+              </button>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               @for (p of projects; track p._id) {
                 <app-project-card [project]="p"></app-project-card>
@@ -128,25 +151,6 @@ import { ProjectCardComponent } from '../../components/project_card/project_card
             </div>
           </div>
         }
-
-        <div class="mt-6 sm:mt-8 card">
-          <h3 class="text-lg sm:text-xl font-semibold text-gray-900 mb-3 sm:mb-4">
-            Actions rapides
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            <button class="btn btn-primary justify-center">Nouvelle action</button>
-            <button
-              class="btn btn-ghost justify-center border-2 border-gray-300 hover:border-gray-400"
-            >
-              Voir l'historique
-            </button>
-            <button
-              class="btn btn-ghost justify-center border-2 border-gray-300 hover:border-gray-400"
-            >
-              Paramètres
-            </button>
-          </div>
-        </div>
       </main>
     </div>
   `,
@@ -158,7 +162,13 @@ export class DashboardComponent {
   projects: any[] = [];
 
   async ngOnInit() {
-    this.projects = await this.projectService.fetchUserProjects();
+    // S'abonner aux changements de projets pour les mises à jour en temps réel
+    this.projectService.getProjects().subscribe((projects) => {
+      this.projects = projects;
+    });
+
+    // Charger les projets initialement
+    await this.projectService.fetchUserProjects();
   }
 
   createProject() {

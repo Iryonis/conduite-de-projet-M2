@@ -1,4 +1,6 @@
 import Project from "../models/projectsModel.js";
+import Issue from "../models/issuesModel.js";
+import Task from "../models/tasksModel.js";
 
 // Get all projects (with filters and populate)
 export async function getAllProjects(userId = null, filters = {}) {
@@ -54,16 +56,11 @@ export async function getProjectById(id) {
 // Add a new project, returns the added project
 export async function addProject(body, ownerId) {
   try {
-    // Créer le projet avec le owner
+    // Créer le projet avec le owner (sans l'ajouter aux members)
     const projectData = {
       ...body,
       owner: ownerId,
-      members: [
-        {
-          user: ownerId,
-          joinedAt: new Date(),
-        },
-      ],
+      members: [], // Le owner n'est pas membre, juste propriétaire
     };
 
     const project = await Project.create(projectData);
@@ -136,6 +133,10 @@ export async function removeProject(id, userId) {
         message: "Only the project owner can delete the project",
       };
     }
+
+    // Supprimer les tâches et issues associées
+    await Task.deleteMany({ project: id });
+    await Issue.deleteMany({ project: id });
 
     await Project.findByIdAndDelete(id);
 

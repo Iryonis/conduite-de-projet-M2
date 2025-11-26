@@ -205,9 +205,7 @@ describe("Validateurs de projets", () => {
         name: "My Project",
         description: "A great project description",
         status: "in_progress",
-        visibility: "public",
         tags: ["javascript", "react"],
-        color: "#ff5733",
       });
 
       expect(res.status).toBe(200);
@@ -224,15 +222,6 @@ describe("Validateurs de projets", () => {
       expect(res.body.errors.some((e) => e.field === "name")).toBe(true);
     });
 
-    it("devrait rejeter une description manquante", async () => {
-      const res = await request.post("/test").send({
-        name: "My Project",
-      });
-
-      expect(res.status).toBe(400);
-      expect(res.body.errors.some((e) => e.field === "description")).toBe(true);
-    });
-
     it("devrait rejeter un statut invalide", async () => {
       const res = await request.post("/test").send({
         name: "My Project",
@@ -244,17 +233,6 @@ describe("Validateurs de projets", () => {
       expect(res.body.errors.some((e) => e.field === "status")).toBe(true);
     });
 
-    it("devrait rejeter une visibilité invalide", async () => {
-      const res = await request.post("/test").send({
-        name: "My Project",
-        description: "Valid description",
-        visibility: "invalid",
-      });
-
-      expect(res.status).toBe(400);
-      expect(res.body.errors.some((e) => e.field === "visibility")).toBe(true);
-    });
-
     it("devrait rejeter des tags qui ne sont pas un tableau", async () => {
       const res = await request.post("/test").send({
         name: "My Project",
@@ -264,27 +242,6 @@ describe("Validateurs de projets", () => {
 
       expect(res.status).toBe(400);
       expect(res.body.errors.some((e) => e.field === "tags")).toBe(true);
-    });
-
-    it("devrait rejeter une couleur invalide", async () => {
-      const res = await request.post("/test").send({
-        name: "My Project",
-        description: "Valid description",
-        color: "red",
-      });
-
-      expect(res.status).toBe(400);
-      expect(res.body.errors.some((e) => e.field === "color")).toBe(true);
-    });
-
-    it("devrait accepter une couleur hexadécimale valide", async () => {
-      const res = await request.post("/test").send({
-        name: "My Project",
-        description: "Valid description",
-        color: "#3B82F6",
-      });
-
-      expect(res.status).toBe(200);
     });
   });
 

@@ -14,6 +14,12 @@ export interface Project {
   members?: Member[];
   createdAt?: string;
   updatedAt?: string;
+  stats?: {
+    tasksCount: number;
+    closedTasksCount: number;
+    issuesCount: number;
+    closedIssuesCount: number;
+  };
 }
 
 interface User {
@@ -90,17 +96,16 @@ export class ProjectService {
   async fetchUserProjects(): Promise<Project[]> {
     this.loading$.next(true);
     try {
-      const res = await this.http
-        .get<ProjectsResponse>(`${this.api}/projects`)
-        .pipe(
+      const res = await lastValueFrom(
+        this.http.get<ProjectsResponse>(`${this.api}/projects`).pipe(
           tap((resp) => {
             if (resp.success && resp.data) {
               this.projects$.next(resp.data);
             }
           }),
           catchError((err) => throwError(() => err)),
-        )
-        .toPromise();
+        ),
+      );
 
       return res?.data ?? [];
     } catch (err: any) {
@@ -139,9 +144,9 @@ export class ProjectService {
     try {
       // 1. Create the project first
       const projectBody = { name, description };
-      const projectRes = await this.http
-        .post<ProjectResponse>(`${this.api}/projects`, projectBody)
-        .toPromise();
+      const projectRes = await lastValueFrom(
+        this.http.post<ProjectResponse>(`${this.api}/projects`, projectBody),
+      );
 
       if (!projectRes?.success || !projectRes.data) {
         throw new Error(projectRes?.message ?? 'Erreur création projet');
@@ -164,11 +169,11 @@ export class ProjectService {
           }
 
           try {
-            await this.http
-              .post(`${this.api}/projects/${projectId}/members`, {
+            await lastValueFrom(
+              this.http.post(`${this.api}/projects/${projectId}/members`, {
                 userId: userId,
-              })
-              .toPromise();
+              }),
+            );
           } catch (memberErr: any) {
             console.warn(`Error adding member ${email}:`, memberErr);
           }
@@ -185,11 +190,17 @@ export class ProjectService {
     }
   }
 
+  /**
+   * Updates a project with the given partial data.
+   * @param id The ID of the project to update
+   * @param updates The partial project data to update
+   * @returns The updated Project
+   */
   async updateProject(id: string, updates: Partial<Project>): Promise<Project> {
     try {
-      const res = await this.http
-        .put<ProjectResponse>(`${this.api}/projects/${id}`, updates)
-        .toPromise();
+      const res = await lastValueFrom(
+        this.http.put<ProjectResponse>(`${this.api}/projects/${id}`, updates),
+      );
 
       if (res?.success && res.data) {
         const current = this.projects$.value;
@@ -202,9 +213,13 @@ export class ProjectService {
     }
   }
 
+  /**
+   * Deletes a project by its ID.
+   * @param id - The ID of the project to delete
+   */
   async deleteProject(id: string): Promise<void> {
     try {
-      await this.http.delete(`${this.api}/projects/${id}`).toPromise();
+      await lastValueFrom(this.http.delete(`${this.api}/projects/${id}`));
       const current = this.projects$.value;
       this.projects$.next(current.filter((p) => p._id !== id && p.id !== id));
     } catch (err: any) {
@@ -242,6 +257,9 @@ export class ProjectService {
     }
   }
 
+  /**
+   * Clears the local list of projects.
+   */
   clearProjects(): void {
     this.projects$.next([]);
   }

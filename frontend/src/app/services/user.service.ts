@@ -23,10 +23,18 @@ export class UserService {
   private users$ = new BehaviorSubject<User[]>([]);
   private loading$ = new BehaviorSubject<boolean>(false);
 
+  /**
+   * Get the list of cached users.
+   * @returns The list of cached users as an Observable
+   */
   getUsers(): Observable<User[]> {
     return this.users$.asObservable();
   }
 
+  /**
+   * Get the loading state.
+   * @returns The loading state as an Observable
+   */
   getLoading(): Observable<boolean> {
     return this.loading$.asObservable();
   }
@@ -56,6 +64,11 @@ export class UserService {
     }
   }
 
+  /**
+   * Get a user by its ID.
+   * @param id - The ID of the user to retrieve
+   * @returns The User
+   */
   async getUserById(id: string): Promise<User> {
     try {
       const res = await firstValueFrom(this.http.get<UserResponse>(`${this.api}/users/${id}`));
@@ -73,6 +86,9 @@ export class UserService {
     }
   }
 
+  /**
+   * Clear the cached users.
+   */
   clearUsers(): void {
     this.users$.next([]);
   }

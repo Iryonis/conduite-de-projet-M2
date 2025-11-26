@@ -8,7 +8,7 @@ GET http://localhost:5000/api/
 GET http://localhost:5000/api/users
 
 ### get user by id
-GET http://localhost:5000/api/users/69144366778f98574d073759
+GET http://localhost:5000/api/users/69144366778f98574d073759 # userId
 
 ### register user
 POST http://localhost:5000/api/users/register

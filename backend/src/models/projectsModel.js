@@ -28,9 +28,8 @@ const projectSchema = new Schema(
     // Statistiques et compteurs
     stats: {
       tasksCount: { type: Number, default: 0 },
-      completedTasksCount: { type: Number, default: 0 },
+      closedTasksCount: { type: Number, default: 0 },
       issuesCount: { type: Number, default: 0 },
-      openIssuesCount: { type: Number, default: 0 },
       closedIssuesCount: { type: Number, default: 0 },
     },
 

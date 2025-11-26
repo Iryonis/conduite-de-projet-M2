@@ -27,14 +27,20 @@
   .btn-primary {
     @apply bg-blue-600 text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0;
   }
+  .btn-green {
+    @apply bg-green-600 text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0;
+  }
+  .btn-purple {
+    @apply bg-violet-600 text-white shadow-md hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0;
+  }
   .btn-ghost {
     @apply bg-white text-slate-700 border-slate-200 hover:bg-slate-50 active:scale-95;
   }
   .btn-danger {
-    @apply text-red-500 border-2 border-red-500 hover:bg-red-500 hover:text-white;
+    @apply text-red-500 border-2 border-red-500 hover:bg-red-500 hover:text-white shadow-md hover:shadow-lg;
   }
   .btn-disabled {
-    @apply bg-slate-200 border-2 border-slate-200 text-slate-500 hover:text-slate-500 hover:bg-slate-200 cursor-not-allowed active:scale-100;
+    @apply bg-slate-200 border-2 border-slate-200 text-slate-500 hover:text-slate-500 hover:bg-slate-200 cursor-not-allowed active:scale-100 shadow-none hover:shadow-none;
   }
   .card {
     @apply bg-white border border-slate-200 rounded-2xl p-6 shadow-sm;
@@ -45,28 +51,77 @@
   .label {
     @apply block text-sm font-semibold text-slate-700 mb-1;
   }
+  .low_priority {
+    @apply bg-green-100 text-green-800 border border-green-200;
+  }
+  .medium_priority {
+    @apply bg-yellow-100 text-yellow-800 border border-yellow-200;
+  }
+  .high_priority {
+    @apply bg-orange-100 text-orange-800 border border-orange-200;
+  }
+  .critical_priority {
+    @apply bg-red-100 text-red-800 border border-red-200;
+  }
+  .todo_status {
+    @apply bg-purple-100 text-purple-800 border border-purple-300;
+  }
+  .in_progress_status {
+    @apply bg-amber-100 text-amber-800 border border-amber-300;
+  }
+  .done_status {
+    @apply bg-gray-100 text-gray-800 border border-gray-300;
+  }
 }
 
-/* copy-conforme */
-@layer components {
-  .btn-primary {
-    @apply bg-gradient-to-b from-blue-600 to-blue-600/90 text-white rounded-xl;
-    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
-  }
-  .btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.3);
-  }
-  .btn-primary:active {
-    transform: translateY(0);
-  }
-  .input {
-    @apply rounded-2xl;
-  }
+/* Progression progress bar */
+/*Chrome*/
+#progression::-webkit-progress-bar {
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
 }
-.huge-title {
-  @apply text-4xl md:text-5xl font-extrabold tracking-tight;
+
+#progression::-webkit-progress-value {
+  background-color: oklch(66.6% 0.179 58.318) !important;
+  border-radius: 20px;
 }
-.subtle {
-  @apply text-slate-500;
+
+/*Mozilla*/
+#progression::-moz-progress-bar {
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
+}
+
+#progression::-moz-progress-value {
+  background-color: oklch(66.6% 0.179 58.318) !important;
+  border-radius: 20px;
+}
+
+/* Issues & Tasks progress bar */
+/*Chrome*/
+#issues_tasks_progress::-webkit-progress-bar {
+  background: oklch(52.7% 0.154 150.069) !important;
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
+}
+
+#issues_tasks_progress::-webkit-progress-value {
+  background-color: oklch(70.7% 0.165 254.624) !important;
+  border-radius: 20px;
+}
+
+/*Mozilla*/
+#issues_tasks_progress::-moz-progress-bar {
+  background: oklch(52.7% 0.154 150.069) !important;
+  border: 0;
+  height: 0.5rem;
+  border-radius: 20px;
+}
+
+#issues_tasks_progress::-moz-progress-value {
+  background-color: oklch(70.7% 0.165 254.624) !important;
+  border-radius: 20px;
 }

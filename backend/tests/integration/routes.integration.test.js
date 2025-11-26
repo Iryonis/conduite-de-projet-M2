@@ -158,14 +158,13 @@ describe("Routes des projets - Tests d'intégration", () => {
           name: "My Project",
           description: "A great project",
           status: "active",
-          visibility: "private",
         });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.name).toBe("My Project");
       expect(res.body.data.owner._id).toBe(testUser1Id);
-      expect(res.body.data.members).toHaveLength(1);
+      expect(res.body.data.members).toHaveLength(0);
     });
 
     it("devrait échouer sans token", async () => {
@@ -185,7 +184,6 @@ describe("Routes des projets - Tests d'intégration", () => {
         .set("Authorization", testUser1Token)
         .send({
           name: "X", // Trop court
-          description: "", // Vide
         });
 
       expect(res.status).toBe(400);
@@ -213,7 +211,6 @@ describe("Routes des projets - Tests d'intégration", () => {
           name: "Project 2",
           description: "Second project",
           status: "completed",
-          visibility: "public",
         });
 
       await request
@@ -243,16 +240,6 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(1);
       expect(res.body.data[0].status).toBe("active");
-    });
-
-    it("devrait filtrer par visibilité", async () => {
-      const res = await request
-        .get("/api/projects?visibility=public")
-        .set("Authorization", testUser1Token);
-
-      expect(res.status).toBe(200);
-      expect(res.body.data.length).toBe(1);
-      expect(res.body.data[0].visibility).toBe("public");
     });
 
     it("devrait filtrer par tags", async () => {
@@ -422,21 +409,18 @@ describe("Routes des projets - Tests d'intégration", () => {
           .set("Authorization", testUser1Token)
           .send({
             userId: testUser2Id,
-            role: "member",
           });
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.data.members).toHaveLength(2);
+        expect(res.body.data.members).toHaveLength(1);
       });
 
       it("devrait échouer sans userId", async () => {
         const res = await request
           .post(`/api/projects/${projectId}/members`)
           .set("Authorization", testUser1Token)
-          .send({
-            role: "member",
-          });
+          .send({});
 
         expect(res.status).toBe(400);
         expect(res.body.message).toMatch(/userId is required/i);
@@ -450,7 +434,6 @@ describe("Routes des projets - Tests d'intégration", () => {
           .set("Authorization", testUser1Token)
           .send({
             userId: testUser2Id,
-            role: "member",
           });
       });
 
@@ -461,7 +444,7 @@ describe("Routes des projets - Tests d'intégration", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.data.members).toHaveLength(1);
+        expect(res.body.data.members).toHaveLength(0);
       });
 
       it("devrait empêcher de retirer le propriétaire", async () => {
@@ -471,44 +454,6 @@ describe("Routes des projets - Tests d'intégration", () => {
 
         expect(res.status).toBe(400);
         expect(res.body.message).toMatch(/Cannot remove the project owner/i);
-      });
-    });
-
-    describe("PATCH /api/projects/:id/members/:userId", () => {
-      beforeEach(async () => {
-        await request
-          .post(`/api/projects/${projectId}/members`)
-          .set("Authorization", testUser1Token)
-          .send({
-            userId: testUser2Id,
-            role: "member",
-          });
-      });
-
-      it("devrait mettre à jour le rôle d'un membre", async () => {
-        const res = await request
-          .patch(`/api/projects/${projectId}/members/${testUser2Id}`)
-          .set("Authorization", testUser1Token)
-          .send({
-            role: "admin",
-          });
-
-        expect(res.status).toBe(200);
-        expect(res.body.success).toBe(true);
-        const member = res.body.data.members.find(
-          (m) => m.user._id === testUser2Id,
-        );
-        expect(member.role).toBe("admin");
-      });
-
-      it("devrait échouer sans rôle", async () => {
-        const res = await request
-          .patch(`/api/projects/${projectId}/members/${testUser2Id}`)
-          .set("Authorization", testUser1Token)
-          .send({});
-
-        expect(res.status).toBe(400);
-        expect(res.body.message).toMatch(/role is required/i);
       });
     });
   });

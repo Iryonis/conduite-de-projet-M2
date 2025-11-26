@@ -39,8 +39,16 @@ export class AuthService {
   private _token$ = new BehaviorSubject<string | null>(this.readToken());
   token$ = this._token$.asObservable();
 
+  /**
+   * Creates an instance of AuthService.
+   * @param _http - The HttpClient instance for making HTTP requests
+   */
   constructor(private _http: HttpClient) {}
 
+  /**
+   * Reads the user from localStorage.
+   * @returns The user object or null if not found
+   */
   private readUser(): User | null {
     try {
       const raw = localStorage.getItem(this.storageUserKey);
@@ -50,6 +58,10 @@ export class AuthService {
     }
   }
 
+  /**
+   * Reads the authentication token from localStorage.
+   * @returns The authentication token or null if not found
+   */
   private readToken(): string | null {
     try {
       return localStorage.getItem(this.storageTokenKey);
@@ -58,6 +70,11 @@ export class AuthService {
     }
   }
 
+  /**
+   * Sets the user session by storing the user and token in localStorage and updating the observables.
+   * @param user - The user object to store
+   * @param token - The authentication token to store
+   */
   private setSession(user: User | null, token: string | null) {
     if (user && token) {
       localStorage.setItem(this.storageUserKey, JSON.stringify(user));
@@ -72,6 +89,12 @@ export class AuthService {
     }
   }
 
+  /**
+   * Extracts a user-friendly error message from an unknown error object.
+   * @param err - The error object to extract the message from
+   * @param fallback - The fallback error message to use if no specific message is found
+   * @returns The extracted error message
+   */
   private extractError(err: unknown, fallback = 'Une erreur est survenue.'): string {
     const e = err as HttpErrorResponse;
     return (e?.error && (e.error.message || e.error.error)) || e?.message || fallback;
@@ -85,6 +108,12 @@ export class AuthService {
     return this._token$.value;
   }
 
+  /**
+   * Login a user.
+   * @param email - The email of the user
+   * @param password - The password of the user
+   * @returns The logged-in User
+   */
   async login(email: string, password: string): Promise<User> {
     try {
       const res = await firstValueFrom(
@@ -102,6 +131,13 @@ export class AuthService {
     }
   }
 
+  /**
+   * Register a new user.
+   * @param name - The name of the user
+   * @param email - The email of the user
+   * @param password - The password of the user
+   * @returns The registered User
+   */
   async register(name: string, email: string, password: string): Promise<User> {
     try {
       const res = await firstValueFrom(
@@ -129,6 +165,9 @@ export class AuthService {
     }
   }
 
+  /**
+   * Logout the current user.
+   */
   logout() {
     this.setSession(null, null);
   }

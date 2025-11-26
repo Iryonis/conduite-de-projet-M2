@@ -1,49 +1,47 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal, ElementRef, viewChild, effect } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { CommonModule } from '@angular/common';
+import { NewIssueComponent } from '../../components/buttons/new_issue.component';
+import { NewTaskComponent } from '../../components/buttons/new_task.component';
+import { GoBackComponent } from '../../components/buttons/go_back.component';
+import { ConfirmDeleteComponent } from '../../components/buttons/delete.component';
 
 @Component({
   standalone: true,
   selector: 'app-project-dashboard',
-  imports: [CommonModule],
+  imports: [
+    CommonModule,
+    NewIssueComponent,
+    NewTaskComponent,
+    GoBackComponent,
+    ConfirmDeleteComponent,
+  ],
   template: `
-    <div class="min-h-screen bg-gray-50">
+    <div class="min-h-max bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        @if (loading) {
+        @if (loading()) {
           <div class="flex justify-between items-center h-64">
             <div class="text-lg text-gray-600">Chargement...</div>
           </div>
-        } @else if (error) {
+        } @else if (error()) {
           <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p class="text-red-800">{{ error }}</p>
+            <p class="text-red-800">{{ error() }}</p>
             <button (click)="goBack()" class="mt-2 btn btn-ghost text-sm">
               Retour au dashboard
             </button>
           </div>
-        } @else if (project) {
+        } @else if (project()) {
           <!-- Header du projet -->
           <div class="mb-6 sm:mb-8">
             <div class="flex items-center gap-3 mb-4">
-              <button
-                (click)="goBack()"
-                class="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-              >
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </button>
+              <app-go-back [route]="backRoute()"></app-go-back>
               <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 break-all">
-                {{ project.name }}
+                {{ project()!.name }}
               </h1>
-              <div class="ml-auto">
-                @if (isOwner) {
+              <div class="ml-auto flex flex-col items-center gap-2">
+                @if (isOwner()) {
                   <span class="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded-full"
                     >Propriétaire</span
                   >
@@ -53,20 +51,20 @@ import { CommonModule } from '@angular/common';
                   >
                 }
                 <h4
-                  class="px-2 py-1 my-2 bg-blue-100 text-blue-800 text-sm text-center rounded-full"
-                  [class.bg-green-100]="project.status === 'active'"
-                  [class.text-green-800]="project.status === 'active'"
-                  [class.bg-yellow-100]="project.status === 'on_hold'"
-                  [class.text-yellow-800]="project.status === 'on_hold'"
-                  [class.bg-red-100]="project.status === 'archived'"
-                  [class.text-red-800]="project.status === 'archived'"
+                  class="px-2 py-1 bg-blue-100 text-blue-800 text-sm text-center rounded-full"
+                  [class.bg-green-100]="project()!.status === 'active'"
+                  [class.text-green-800]="project()!.status === 'active'"
+                  [class.bg-yellow-100]="project()!.status === 'on_hold'"
+                  [class.text-yellow-800]="project()!.status === 'on_hold'"
+                  [class.bg-red-100]="project()!.status === 'archived'"
+                  [class.text-red-800]="project()!.status === 'archived'"
                 >
                   {{
-                    project.status === 'active'
+                    project()!.status === 'active'
                       ? 'Actif'
-                      : project.status === 'on_hold'
+                      : project()!.status === 'on_hold'
                         ? 'En attente'
-                        : project.status === 'archived'
+                        : project()!.status === 'archived'
                           ? 'Archivé'
                           : 'Statut inconnu'
                   }}
@@ -77,7 +75,7 @@ import { CommonModule } from '@angular/common';
             <div class="card">
               <h2 class="text-xl font-semibold text-gray-900 mb-2">Description</h2>
               <p class="text-gray-600 break-all">
-                {{ project.description || 'Aucune description disponible.' }}
+                {{ project()!.description || 'Aucune description disponible.' }}
               </p>
             </div>
           </div>
@@ -86,57 +84,69 @@ import { CommonModule } from '@angular/common';
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-2">Membres</h3>
-              <p class="text-3xl font-bold text-blue-600">{{ project.members?.length || 0 }}</p>
+              <p class="text-3xl font-bold text-purple-600">
+                {{ project()!.members?.length || 0 }}
+              </p>
             </div>
             <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-2">Tâches</h3>
-              <p class="text-3xl font-bold text-green-600">0</p>
+              <h3 class="text-lg font-semibold text-gray-900 mb-2">Issues & Tâches</h3>
+              <span class="inline-flex items-baseline justify-between w-full">
+                <p class="text-3xl font-bold text-blue-500">
+                  {{ projectStats()?.issuesCount || 0 }}
+                </p>
+
+                <p class="text-3xl font-bold text-green-700">
+                  {{ projectStats()?.tasksCount || 0 }}
+                </p>
+              </span>
+              <progress #issuesTasksProgress id="issues_tasks_progress" class="w-full"></progress>
             </div>
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-2">Progression</h3>
-              <p class="text-3xl font-bold text-orange-600">0%</p>
+              <p class="text-3xl font-bold text-amber-600">{{ progression() || 0 }}%</p>
+              <progress #progressionProgress id="progression" max="100" class="w-full"></progress>
             </div>
           </div>
 
           <!-- Actions du projet -->
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des tâches</h3>
-              <div class="space-y-2">
-                <button class="btn btn-primary w-full">Nouvelle tâche</button>
-                <button class="btn btn-ghost w-full">Voir toutes les tâches</button>
+              <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
+              <div class="flex flex-col justify-between gap-4">
+                <app-new-issue [projectId]="projectId()"></app-new-issue>
+                <app-new-task
+                  [projectId]="projectId()"
+                  [disabled]="thereIsNoIssue()"
+                ></app-new-task>
+                <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
+                  Voir toutes les issues
+                </button>
               </div>
             </div>
 
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-4">Paramètres</h3>
-              <div class="space-y-2">
+              <div class="space-y-3">
                 <p>
                   Dernière modification le :
-                  {{ project.updatedAt | date: 'dd MMMM yyyy à HH:mm' : undefined : 'fr' }}
+                  <span class="text-sm font-medium text-gray-900">
+                    {{ project()!.updatedAt | date: 'dd MMMM yyyy' : undefined : 'fr' }}
+                  </span>
                 </p>
-                @if (isOwner) {
+                @if (isOwner()) {
                   <button class="btn btn-ghost w-full cursor-pointer" (click)="modifyProject()">
                     Modifier le projet
                   </button>
-                  <button (click)="confirmDelete()" class="btn btn-danger w-full">
-                    Supprimer le projet
-                  </button>
+                  <app-confirm-delete
+                    buttonText="Supprimer le projet"
+                    (onConfirmed)="handleDeleteConfirmed()"
+                  ></app-confirm-delete>
                 } @else {
-                  <button (click)="confirmDelete()" class="btn btn-danger w-full">
-                    Quitter le projet
-                  </button>
+                  <app-confirm-delete
+                    buttonText="Quitter le projet"
+                    (onConfirmed)="handleDeleteConfirmed()"
+                  ></app-confirm-delete>
                 }
-                <label id="delete_bar_label" class="text-sm text-gray-600 hidden"
-                  >Êtes-vous sûr ? L'action est définitive.</label
-                >
-                <div id="delete_bar_container" class="w-full hidden mt-2">
-                  <div
-                    id="delete_bar_fill"
-                    class="h-2 w-0 bg-red-500 rounded-full"
-                    style="transition: width 3s linear;"
-                  ></div>
-                </div>
               </div>
             </div>
           </div>
@@ -146,21 +156,36 @@ import { CommonModule } from '@angular/common';
   `,
 })
 export class ProjectDashboardComponent implements OnInit {
+  // viewChild of progress bars
+  issuesTasksProgressRef = viewChild<ElementRef<HTMLProgressElement>>('issuesTasksProgress');
+  progressionProgressRef = viewChild<ElementRef<HTMLProgressElement>>('progressionProgress');
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private auth = inject(AuthService);
   private projectService = inject(ProjectService);
-  private projectId: string | null = null;
-  private deleteTimer?: number;
-  private animationInProgress = false;
-  private canDelete: boolean = false;
 
-  project: Project | null = null;
-  loading = true;
-  error = '';
+  // Signals
+  projectId = signal<string>('');
+  project = signal<Project | null>(null);
+  projectStats = signal<{
+    tasksCount: number;
+    closedTasksCount: number;
+    issuesCount: number;
+    closedIssuesCount: number;
+  } | null>(null);
+  loading = signal<boolean>(true);
+  error = signal<string>('');
+  isOwner = signal<boolean>(false);
+  backRoute = signal<string>('/dashboard');
+  progression = signal<number>(0);
+  thereIsNoIssue = signal<boolean>(true);
 
-  get isOwner(): boolean {
-    return this.project?.owner?._id === this.auth.currentUser?._id;
+  constructor() {
+    // Auto-update stats when projectStats change
+    effect(() => {
+      this.computeStats();
+    });
   }
 
   /**
@@ -168,19 +193,50 @@ export class ProjectDashboardComponent implements OnInit {
    * @returns Promise<void>
    */
   async ngOnInit() {
-    this.projectId = this.route.snapshot.paramMap.get('id');
-    if (!this.projectId) {
-      this.error = 'ID de projet manquant';
-      this.loading = false;
+    const id = this.route.snapshot.paramMap.get('id') || '';
+    this.projectId.set(id);
+
+    if (!id) {
+      this.error.set('ID de projet manquant');
+      this.loading.set(false);
       return;
     }
 
     try {
-      this.project = await this.projectService.getProjectById(this.projectId);
+      const projectData = await this.projectService.getProjectById(id);
+      this.project.set(projectData);
+      this.projectStats.set(this.project()?.stats ?? null);
+      this.isOwner.set(projectData?.owner?._id === this.auth.currentUser?._id);
     } catch (err: any) {
-      this.error = err.message || 'Erreur lors du chargement du projet';
+      this.error.set(err.message || 'Erreur lors du chargement du projet');
     } finally {
-      this.loading = false;
+      this.loading.set(false);
+    }
+  }
+
+  /**
+   * Compute issues/tasks stats and update progress bars.
+   * @returns void
+   */
+  computeStats() {
+    const stats = this.projectStats();
+    const progressRef = this.issuesTasksProgressRef();
+    const progressionRef = this.progressionProgressRef();
+
+    // Verify that both are available
+    if (stats && progressRef && progressionRef) {
+      const totalIssuesAndTasks = stats.issuesCount + stats.tasksCount;
+      const completedCount = stats.closedIssuesCount + stats.closedTasksCount;
+      const prog = Math.round((completedCount * 100) / totalIssuesAndTasks);
+
+      // Update the DOM
+      progressRef.nativeElement.value = stats.issuesCount;
+      progressRef.nativeElement.max = totalIssuesAndTasks;
+      progressionRef.nativeElement.value = prog || 0;
+
+      // Update the signals
+      this.progression.set(prog);
+      this.thereIsNoIssue.set(stats.issuesCount === 0);
     }
   }
 
@@ -197,103 +253,38 @@ export class ProjectDashboardComponent implements OnInit {
    * @returns void
    */
   modifyProject() {
-    this.router.navigate(['/project-parameter', this.projectId, 'edit']);
+    this.router.navigate(['/project-parameter', this.projectId(), 'edit']);
   }
 
   /**
-   * Function using an animation to let the user a few seconds to confirm deletion.
+   * Navigate to create a new issue.
    * @returns void
    */
-  private waitConfirmation() {
-    if (this.animationInProgress) return;
-
-    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
-    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
-    const bar_label = document.getElementById('delete_bar_label') as HTMLLabelElement | null;
-    const delete_button = document.querySelector('.btn-danger') as HTMLButtonElement | null;
-
-    if (!container || !fill || !bar_label) {
-      return;
-    }
-
-    // Prepare animation
-    container.classList.remove('hidden');
-    bar_label.classList.remove('hidden');
-    fill.style.transition = 'none';
-    fill.style.width = '0%';
-
-    // force reflow pour garantir que la transition s'appliquera
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    fill.offsetWidth;
-
-    // Start animation (3s)
-    fill.style.transition = 'width 3s linear';
-    fill.style.width = '100%';
-
-    // Disable the button during the animation
-    delete_button?.setAttribute('disabled', 'true');
-    delete_button?.classList.add('btn-disabled');
-
-    this.animationInProgress = true;
-    this.canDelete = false;
-
-    // Timer for the end of the animation
-    this.deleteTimer = window.setTimeout(() => {
-      this.animationInProgress = false;
-      this.canDelete = true;
-      delete_button?.removeAttribute('disabled');
-      delete_button?.classList.remove('btn-disabled');
-      bar_label.textContent = 'Cliquez à nouveau pour confirmer';
-    }, 3000); // 3s
+  createIssue() {
+    this.router.navigate(['/project', this.projectId(), 'issues', 'new']);
   }
 
   /**
-   * Function that first confirms deletion/leaving of the project, then executes it on second call.
+   * Navigate to view all issues.
    * @returns void
    */
-  confirmDelete() {
-    if (!this.canDelete) {
-      this.waitConfirmation();
-      return;
-    }
-
-    // Reset visual
-    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
-    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
-    const bar_label = document.getElementById('delete_bar_label') as HTMLLabelElement | null;
-
-    if (this.deleteTimer) {
-      clearTimeout(this.deleteTimer);
-      this.deleteTimer = undefined;
-    }
-
-    if (fill) {
-      fill.style.transition = 'none';
-      fill.style.width = '0%';
-    }
-    container?.classList.add('hidden');
-    bar_label?.classList.add('hidden');
-
-    // Actual deletion / leaving
-    if (this.isOwner) {
-      if (this.projectId) {
-        this.projectService.deleteProject(this.projectId);
-      }
-    } else {
-      if (this.projectId) {
-        this.projectService.removeMember(this.projectId, this.auth.currentUser?._id || '');
-      }
-    }
-    this.router.navigate(['/dashboard']);
+  viewAllIssues() {
+    this.router.navigate(['/project', this.projectId(), 'issues']);
   }
 
   /**
-   * Cleanup on destroy
+   * Gérer la confirmation de suppression depuis le composant enfant
    */
-  ngOnDestroy() {
-    if (this.deleteTimer) {
-      clearTimeout(this.deleteTimer);
-      this.deleteTimer = undefined;
+  async handleDeleteConfirmed() {
+    try {
+      if (this.isOwner()) {
+        await this.projectService.deleteProject(this.projectId());
+      } else {
+        await this.projectService.removeMember(this.projectId(), this.auth.currentUser?._id || '');
+      }
+      this.router.navigate(['/dashboard']);
+    } catch (err: any) {
+      this.error.set(err.message || 'Erreur lors de la suppression');
     }
   }
 }

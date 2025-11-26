@@ -4,23 +4,28 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 @Injectable({ providedIn: 'root' })
+/**
+ * Guard to redirect authenticated users away from the home page.
+ */
 export class HomeRedirectGuard implements CanActivate {
   constructor(
-    private auth: AuthService,
-    private router: Router,
+    private _auth: AuthService,
+    private _router: Router,
   ) {}
 
+  /**
+   * Determines whether the route can be activated.
+   * @returns A promise that resolves to true if the route can be activated, or a UrlTree to redirect to
+   */
   async canActivate(): Promise<boolean | UrlTree> {
-    // vérifie d'abord un token synchrone si disponible, sinon attend la valeur user$
-    const hasToken = !!(this.auth as any).token;
-    if (hasToken) return this.router.parseUrl('/dashboard');
+    const hasToken = !!(this._auth as any).token;
+    if (hasToken) return this._router.parseUrl('/dashboard');
 
-    // si aucun token synchron, lire user$ (si AuthService expose user$ observable)
     try {
-      const user = await firstValueFrom((this.auth as any).user$);
-      if (user) return this.router.parseUrl('/dashboard');
+      const user = await firstValueFrom((this._auth as any).user$);
+      if (user) return this._router.parseUrl('/dashboard');
     } catch {
-      // ignore et laisser accéder à la page publique
+      // ignore and allow access to the public page
     }
 
     return true;

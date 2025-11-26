@@ -7,7 +7,7 @@ import { LucideAngularModule } from 'lucide-angular';
   selector: 'app-not-found',
   imports: [RouterLink, LucideAngularModule],
   template: `
-    <div class="min-h-screen flex items-center justify-center px-4 bg-gray-50">
+    <div class="min-h-max flex items-center justify-center px-4 bg-gray-50">
       <div class="text-center max-w-md">
         <h1 class="text-6xl font-bold text-gray-900 mb-4">404</h1>
 

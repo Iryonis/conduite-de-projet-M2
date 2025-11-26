@@ -1,6 +1,6 @@
 # Utilisation: make <command>
 
-.PHONY: help dev-up dev-down dev-logs dev-restart prod-up prod-down prod-logs prod-restart logs ps clean
+.PHONY: help dev-up dev-down dev-logs dev-restart prod-up prod-down prod-logs prod-restart logs ps clean test
 
 # Par défaut, afficher l'aide
 .DEFAULT_GOAL := help
@@ -23,6 +23,9 @@ help:
 	@echo "  make prod-logs       Voir les logs prod"
 	@echo "  make prod-restart    Redemarrer en mode prod"
 	@echo "  make prod-build      Rebuild en mode prod"
+	@echo ""
+	@echo "TESTS"
+	@echo "  make test            Lancer les tests backend et frontend"
 	@echo ""
 	@echo "MONITORING"
 	@echo "  make logs            Logs en temps reel"
@@ -58,6 +61,25 @@ dev-restart:
 
 dev-build:
 	docker compose -f docker-compose.dev.yml up -d --build
+
+# ==========================================
+# TESTS
+# ==========================================
+
+test:
+	@echo "======================================"
+	@echo "  Lancement des tests"
+	@echo "======================================"
+	@echo ""
+	@echo "-> Tests backend..."
+	@cd backend && npm test && cd ..
+	@echo ""
+	@echo "-> Tests frontend..."
+	@cd frontend && npm test -y && cd ..
+	@echo ""
+	@echo "======================================"
+	@echo "  Tests termines!"
+	@echo "======================================"
 
 # ==========================================
 # PRODUCTION
