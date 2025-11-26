@@ -179,11 +179,7 @@ describe("projectsController.addProject - Tests unitaires", () => {
       expect.objectContaining({
         ...projectData,
         owner: "owner123",
-        members: expect.arrayContaining([
-          expect.objectContaining({
-            user: "owner123",
-          }),
-        ]),
+        members: [],
       }),
     );
   });

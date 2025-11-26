@@ -164,7 +164,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.name).toBe("My Project");
       expect(res.body.data.owner._id).toBe(testUser1Id);
-      expect(res.body.data.members).toHaveLength(1);
+      expect(res.body.data.members).toHaveLength(0);
     });
 
     it("devrait échouer sans token", async () => {
@@ -413,7 +413,7 @@ describe("Routes des projets - Tests d'intégration", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.data.members).toHaveLength(2);
+        expect(res.body.data.members).toHaveLength(1);
       });
 
       it("devrait échouer sans userId", async () => {
@@ -444,7 +444,7 @@ describe("Routes des projets - Tests d'intégration", () => {
 
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(res.body.data.members).toHaveLength(1);
+        expect(res.body.data.members).toHaveLength(0);
       });
 
       it("devrait empêcher de retirer le propriétaire", async () => {

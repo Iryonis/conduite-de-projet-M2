@@ -55,10 +55,7 @@ describe("projectsController.addProject - Tests d'intégration", () => {
     expect(result.success).toBe(true);
     expect(result.data.name).toBe("My First Project");
     expect(result.data.owner._id.toString()).toBe(testUser1._id.toString());
-    expect(result.data.members).toHaveLength(1);
-    expect(result.data.members[0].user._id.toString()).toBe(
-      testUser1._id.toString(),
-    );
+    expect(result.data.members).toHaveLength(0);
 
     // Vérifier dans la BD
     const projectInDb = await Project.findById(result.data._id);
@@ -196,7 +193,7 @@ describe("projectsController.getProjectById - Tests d'intégration", () => {
     expect(result.success).toBe(true);
     expect(result.data.name).toBe("Detailed Project");
     expect(result.data.owner.email).toBe("user1@example.com");
-    expect(result.data.members[0].user.email).toBe("user1@example.com");
+    expect(result.data.members).toHaveLength(0);
   });
 
   it("devrait retourner une erreur pour un ID invalide", async () => {
@@ -270,7 +267,7 @@ describe("projectsController.updateProject - Tests d'intégration", () => {
 
     expect(result.success).toBe(true);
     expect(result.data.owner._id.toString()).toBe(testUser1._id.toString()); // Inchangé
-    expect(result.data.members).toHaveLength(1); // Inchangé
+    expect(result.data.members).toHaveLength(0); // Inchangé
   });
 });
 
@@ -349,10 +346,7 @@ describe("projectsController - Gestion des membres", () => {
       );
 
       expect(result.success).toBe(true);
-      expect(result.data.members).toHaveLength(1);
-      expect(result.data.members[0].user._id.toString()).toBe(
-        testUser1._id.toString(),
-      );
+      expect(result.data.members).toHaveLength(0);
     });
 
     it("devrait empêcher de retirer le propriétaire", async () => {
