@@ -68,3 +68,75 @@ Content-Type: application/json
 ### removeMember - Retirer un membre du projet
 DELETE http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b # projectId, userId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### ========================================
+### GESTION DES TESTS
+### ========================================
+
+### updateTestStatus - Activer les tests pour le projet (OWNER uniquement)
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/test # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "test": true
+}
+
+### updateTestStatus - Désactiver les tests pour le projet (OWNER uniquement)
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/test # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "test": false
+}
+
+### ========================================
+### GESTION DE LA DOCUMENTATION
+### ========================================
+
+### updateDocumentation - Mettre à jour la documentation complète
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/documentation # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "documentation": {
+        "user": [
+            "https://docs.example.com/user/getting-started",
+            "https://docs.example.com/user/tutorial"
+        ],
+        "admin": [
+            "https://docs.example.com/admin/setup",
+            "https://docs.example.com/admin/configuration"
+        ],
+        "dev": [
+            "https://docs.example.com/dev/api-reference",
+            "https://docs.example.com/dev/contributing"
+        ]
+    }
+}
+
+### updateDocumentation - Mettre à jour seulement la doc utilisateur
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/documentation # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "documentation": {
+        "user": [
+            "https://docs.example.com/user/new-guide"
+        ]
+    }
+}
+
+### updateDocumentation - Vider la documentation développeur
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/documentation # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "documentation": {
+        "dev": []
+    }
+}
