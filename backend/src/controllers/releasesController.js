@@ -1,6 +1,12 @@
 import Release from "../models/releaseModel.js";
 import Project from "../models/projectsModel.js";
 
+// Validation du format de version (V1.0.0 ou v1.0.0)
+function isValidVersionFormat(version) {
+  const versionRegex = /^[vV]\d+\.\d+\.\d+$/;
+  return versionRegex.test(version);
+}
+
 // Get all releases for a project
 export async function getProjectReleases(projectId, userId, filters = {}) {
   try {
@@ -94,6 +100,14 @@ export async function createRelease(body, userId) {
   try {
     const { projectId, version, title, description, url } = body;
 
+    // Valider le format de la version
+    if (!isValidVersionFormat(version)) {
+      return {
+        success: false,
+        message: "Invalid version format. Expected format: V1.0.0 or v1.0.0",
+      };
+    }
+
     // Vérifier que le projet existe
     const project = await Project.findById(projectId);
     if (!project) {
@@ -185,8 +199,16 @@ export async function updateRelease(releaseId, updateData, userId) {
       }
     });
 
-    // Si la version change, vérifier qu'elle n'existe pas déjà
+    // Si la version change, vérifier le format et qu'elle n'existe pas déjà
     if (filteredData.version && filteredData.version !== release.version) {
+      // Valider le format de la nouvelle version
+      if (!isValidVersionFormat(filteredData.version)) {
+        return {
+          success: false,
+          message: "Invalid version format. Expected format: V1.0.0 or v1.0.0",
+        };
+      }
+
       const existingRelease = await Release.findOne({
         project: release.project,
         version: filteredData.version,
