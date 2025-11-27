@@ -54,6 +54,8 @@ export async function createTask(body, userId) {
       project.stats.tasksCount = (project.stats.tasksCount || 0) + 1;
       if (!project.tasks) project.tasks = [];
       project.tasks.push(task._id);
+      // Remettre test à false car une tâche a été créée
+      project.test = false;
       await project.save();
     } catch (e) {
       // Ne pas bloquer la création de la tâche si la mise à jour du projet échoue
@@ -144,6 +146,9 @@ export async function updateTask(taskId, updateData, userId) {
       }
     }
 
+    // Remettre test à false car la tâche a été modifiée
+    await Project.findByIdAndUpdate(task.project._id, { test: false });
+
     return { success: true, data: updatedTask };
   } catch (err) {
     return { success: false, message: "Error updating task: " + err.message };
@@ -182,6 +187,7 @@ export async function deleteTask(taskId, userId) {
           "stats.closedTasksCount": task.status === "done" ? -1 : 0,
         },
         $pull: { tasks: task._id },
+        test: false, // Remettre test à false car une tâche a été supprimée
       });
     } catch (e) {
       // ne pas bloquer la suppression en cas d'erreur sur les stats
@@ -354,6 +360,7 @@ export async function closeTask(taskId, userId) {
     try {
       await Project.findByIdAndUpdate(task.project._id, {
         $inc: { "stats.closedTasksCount": 1 },
+        test: false, // Remettre test à false car une tâche a été fermée
       });
     } catch (e) {
       console.error("Failed updating project stats after closing task:", e);
@@ -406,6 +413,7 @@ export async function reopenTask(taskId, userId) {
     try {
       await Project.findByIdAndUpdate(task.project._id, {
         $inc: { "stats.closedTasksCount": -1 },
+        test: false, // Remettre test à false car une tâche a été réouverte
       });
     } catch (e) {
       console.error("Failed updating project stats after reopening task:", e);

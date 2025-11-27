@@ -101,6 +101,9 @@ export async function updateProject(id, updateData, userId) {
       }
     });
 
+    // Remettre test à false car le projet a été modifié
+    filteredData.test = false;
+
     const updatedProject = await Project.findByIdAndUpdate(id, filteredData, {
       new: true,
       runValidators: true,
@@ -306,6 +309,9 @@ export async function updateDocumentation(projectId, documentation, userId) {
     if (documentation.dev !== undefined) {
       project.documentation.dev = documentation.dev;
     }
+
+    // Remettre test à false car la documentation a été modifiée
+    project.test = false;
 
     await project.save();
 

@@ -52,6 +52,8 @@ export async function createIssue(body, userId) {
     project.stats.issuesCount = (project.stats.issuesCount || 0) + 1;
     if (!project.issues) project.issues = [];
     project.issues.push(issue._id);
+    // Remettre test à false car une issue a été créée
+    project.test = false;
     await project.save();
 
     const populatedIssue = await Issue.findById(issue._id)
@@ -131,6 +133,9 @@ export async function updateIssue(issueId, updateData, userId) {
       }
     }
 
+    // Remettre test à false car l'issue a été modifiée
+    await Project.findByIdAndUpdate(issue.project._id, { test: false });
+
     return { success: true, data: updatedIssue };
   } catch (err) {
     return { success: false, message: "Error updating issue: " + err.message };
@@ -169,6 +174,7 @@ export async function deleteIssue(issueId, userId) {
       await Project.findByIdAndUpdate(project._id, {
         $inc: inc,
         $pull: { issues: issue._id },
+        test: false, // Remettre test à false car une issue a été supprimée
       });
     } catch (e) {
       console.error("Failed updating project stats after issue deletion:", e);
@@ -215,6 +221,7 @@ export async function closeIssue(issueId, userId) {
     // Mettre à jour les statistiques du projet (incrémenter le nombre d'issues fermées)
     await Project.findByIdAndUpdate(issue.project._id, {
       $inc: { "stats.closedIssuesCount": 1 },
+      test: false, // Remettre test à false car une issue a été fermée
     });
 
     const updatedIssue = await Issue.findById(issueId)
@@ -442,6 +449,7 @@ export async function reopenIssue(issueId, userId) {
     if (wasClosedBefore) {
       await Project.findByIdAndUpdate(issue.project._id, {
         $inc: { "stats.closedIssuesCount": -1 },
+        test: false, // Remettre test à false car une issue a été réouverte
       });
     }
 

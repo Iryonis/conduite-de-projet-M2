@@ -140,6 +140,9 @@ export async function createRelease(body, userId) {
       .populate("createdBy", "name email")
       .populate("project", "name");
 
+    // Remettre test à false car une release a été créée
+    await Project.findByIdAndUpdate(projectId, { test: false });
+
     return { success: true, data: populatedRelease };
   } catch (err) {
     return {
@@ -209,6 +212,9 @@ export async function updateRelease(releaseId, updateData, userId) {
       .populate("createdBy", "name email")
       .populate("project", "name");
 
+    // Remettre test à false car une release a été modifiée
+    await Project.findByIdAndUpdate(release.project, { test: false });
+
     return { success: true, data: updatedRelease };
   } catch (err) {
     return {
@@ -239,6 +245,9 @@ export async function deleteRelease(releaseId, userId) {
     }
 
     await Release.findByIdAndDelete(releaseId);
+
+    // Remettre test à false car une release a été supprimée
+    await Project.findByIdAndUpdate(release.project, { test: false });
 
     return {
       success: true,
