@@ -7,7 +7,16 @@ import {
   removeProject,
   addMember,
   removeMember,
+  updateTestStatus,
+  updateDocumentation,
 } from "../controllers/projectsController.js";
+import {
+  getProjectReleases,
+  getReleaseById,
+  createRelease,
+  updateRelease,
+  deleteRelease,
+} from "../controllers/releasesController.js";
 import {
   getAllUsers,
   getUserById,
@@ -49,6 +58,9 @@ import {
   validateUpdateTask,
   validateTaskId,
   validateIssueIdParam,
+  validateReleaseId,
+  validateCreateRelease,
+  validateUpdateRelease,
 } from "../middleware/validators.js";
 
 const router = Router();
@@ -284,6 +296,301 @@ router.route("/projects/:id/members/:userId").delete(async (req, res) => {
       res.status(200).json(responses);
     } else {
       res.status(400).json(responses);
+    }
+  });
+});
+
+// ========================================
+// ROUTES POUR LA GESTION DES TESTS ET DOCUMENTATION
+// ========================================
+
+/**
+ * @openapi
+ * /projects/{id}/test:
+ *   patch:
+ *     description: Update test status for a project
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the project
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Test status updated successfully
+ */
+router.route("/projects/:id/test").patch(async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const projectId = req.params.id;
+    const userId = req.user.id;
+    const { test } = req.body;
+
+    if (test === undefined) {
+      return res
+        .status(400)
+        .json({ success: false, message: "test field is required" });
+    }
+
+    let responses = await updateTestStatus(projectId, test, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /projects/{id}/documentation:
+ *   patch:
+ *     description: Update documentation for a project
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the project
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Documentation updated successfully
+ */
+router.route("/projects/:id/documentation").patch(async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const projectId = req.params.id;
+    const userId = req.user.id;
+    const { documentation } = req.body;
+
+    if (!documentation) {
+      return res
+        .status(400)
+        .json({ success: false, message: "documentation field is required" });
+    }
+
+    let responses = await updateDocumentation(projectId, documentation, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+// ========================================
+// ROUTES POUR LA GESTION DES RELEASES
+// ========================================
+
+/**
+ * @openapi
+ * /projects/{projectId}/releases:
+ *   get:
+ *     description: Get all releases for a project with optional filters
+ *     parameters:
+ *       - name: projectId
+ *         in: path
+ *         required: true
+ *         description: ID of the project
+ *         schema:
+ *           type: string
+ *       - name: version
+ *         in: query
+ *         description: Filter by version
+ *         schema:
+ *           type: string
+ *       - name: sortBy
+ *         in: query
+ *         description: Sort field (date, version, title)
+ *         schema:
+ *           type: string
+ *       - name: order
+ *         in: query
+ *         description: Sort order (asc or desc)
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns all releases for the project
+ */
+router
+  .route("/projects/:projectId/releases")
+  .get(validateProjectIdParam, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const projectId = req.params.projectId;
+      const userId = req.user.id;
+      const filters = {
+        version: req.query.version,
+        sortBy: req.query.sortBy || "date",
+        order: req.query.order || "desc",
+      };
+
+      let responses = await getProjectReleases(projectId, userId, filters);
+      if (responses.success) {
+        res.status(200).json(responses);
+      } else {
+        res.status(404).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /projects/{projectId}/releases:
+ *   post:
+ *     description: Create a new release for a project
+ *     parameters:
+ *       - name: projectId
+ *         in: path
+ *         required: true
+ *         description: ID of the project
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '201':
+ *         description: Release created successfully
+ */
+router
+  .route("/projects/:projectId/releases")
+  .post(validateCreateRelease, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const userId = req.user.id;
+      let body = { ...req.body, projectId: req.params.projectId };
+      let responses = await createRelease(body, userId);
+      if (responses.success) {
+        res.status(201).json(responses);
+      } else {
+        res.status(400).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /releases/{id}:
+ *   get:
+ *     description: Get release by ID
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the release to retrieve
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Returns the release with the specified ID
+ */
+router.route("/releases/:id").get(validateReleaseId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const releaseId = req.params.id;
+    const userId = req.user.id;
+    let responses = await getReleaseById(releaseId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /releases/{id}:
+ *   put:
+ *     description: Update an existing release
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the release to update
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Release updated successfully
+ */
+router.route("/releases/:id").put(validateUpdateRelease, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const releaseId = req.params.id;
+    const userId = req.user.id;
+    let updateData = req.body;
+    let responses = await updateRelease(releaseId, updateData, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /releases/{id}:
+ *   delete:
+ *     description: Delete an existing release
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: ID of the release to delete
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Release deleted successfully
+ */
+router.route("/releases/:id").delete(validateReleaseId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const releaseId = req.params.id;
+    const userId = req.user.id;
+    let responses = await deleteRelease(releaseId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
     }
   });
 });
