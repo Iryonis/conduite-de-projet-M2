@@ -238,3 +238,86 @@ export async function removeMember(projectId, userId, requesterId) {
     return { success: false, message: "Error removing member: " + err.message };
   }
 }
+
+// Update test status
+export async function updateTestStatus(projectId, testStatus, userId) {
+  try {
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur est UNIQUEMENT le owner
+    const isOwner = project.owner.toString() === userId.toString();
+
+    if (!isOwner) {
+      return {
+        success: false,
+        message: "Only the project owner can update test status",
+      };
+    }
+
+    project.test = testStatus;
+    await project.save();
+
+    const updatedProject = await Project.findById(projectId)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: updatedProject };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error updating test status: " + err.message,
+    };
+  }
+}
+
+// Update documentation
+export async function updateDocumentation(projectId, documentation, userId) {
+  try {
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Vérifier que l'utilisateur est owner ou membre
+    const isMember = project.members.some(
+      (m) => m.user.toString() === userId.toString(),
+    );
+    const isOwner = project.owner.toString() === userId.toString();
+
+    if (!isOwner && !isMember) {
+      return {
+        success: false,
+        message: "Only the project owner or members can update documentation",
+      };
+    }
+
+    // Mettre à jour la documentation
+    if (documentation.user !== undefined) {
+      project.documentation.user = documentation.user;
+    }
+    if (documentation.admin !== undefined) {
+      project.documentation.admin = documentation.admin;
+    }
+    if (documentation.dev !== undefined) {
+      project.documentation.dev = documentation.dev;
+    }
+
+    await project.save();
+
+    const updatedProject = await Project.findById(projectId)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: updatedProject };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error updating documentation: " + err.message,
+    };
+  }
+}
