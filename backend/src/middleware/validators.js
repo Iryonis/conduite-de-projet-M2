@@ -343,3 +343,79 @@ export const validateIssueIdParam = [
 
   handleValidationErrors,
 ];
+
+// ==========================================
+// VALIDATIONS POUR LES RELEASES
+// ==========================================
+
+export const validateReleaseId = [
+  param("id")
+    .notEmpty()
+    .withMessage("L'ID de la release est requis")
+    .isMongoId()
+    .withMessage("L'ID de la release n'est pas valide"),
+
+  handleValidationErrors,
+];
+
+export const validateCreateRelease = [
+  param("projectId")
+    .notEmpty()
+    .withMessage("L'ID du projet est requis")
+    .isMongoId()
+    .withMessage("L'ID du projet n'est pas valide"),
+
+  body("version")
+    .trim()
+    .notEmpty()
+    .withMessage("La version est requise")
+    .isLength({ min: 1, max: 50 })
+    .withMessage("La version doit contenir entre 1 et 50 caractères"),
+
+  body("title")
+    .trim()
+    .notEmpty()
+    .withMessage("Le titre est requis")
+    .isLength({ min: 2, max: 100 })
+    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
+
+  body("description")
+    .optional()
+    .trim()
+    .isLength({ max: 1000 })
+    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+
+  body("url").optional().trim().isURL().withMessage("L'URL doit être valide"),
+
+  handleValidationErrors,
+];
+
+export const validateUpdateRelease = [
+  param("id")
+    .notEmpty()
+    .withMessage("L'ID de la release est requis")
+    .isMongoId()
+    .withMessage("L'ID de la release n'est pas valide"),
+
+  body("version")
+    .optional()
+    .trim()
+    .isLength({ min: 1, max: 50 })
+    .withMessage("La version doit contenir entre 1 et 50 caractères"),
+
+  body("title")
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 100 })
+    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
+
+  body("description")
+    .optional()
+    .trim()
+    .isLength({ max: 1000 })
+    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+
+  body("url").optional().trim().isURL().withMessage("L'URL doit être valide"),
+
+  handleValidationErrors,
+];
