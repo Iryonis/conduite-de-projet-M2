@@ -33,6 +33,16 @@ const projectSchema = new Schema(
       closedIssuesCount: { type: Number, default: 0 },
     },
 
+    // Gestion des tests
+    test: { type: Boolean, default: false },
+
+    // Documentation - tableau de tableaux d'URLs
+    documentation: {
+      user: [{ type: String, trim: true }],
+      admin: [{ type: String, trim: true }],
+      dev: [{ type: String, trim: true }],
+    },
+
     // Références vers les collections issues et tasks (à créer plus tard)
     issues: [{ type: Schema.Types.ObjectId, ref: "Issue" }],
     tasks: [{ type: Schema.Types.ObjectId, ref: "Task" }],
