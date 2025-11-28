@@ -156,9 +156,14 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                 Tests, documentation et releases
               </h3>
               <div class="space-y-3">
-                <div class="mb-2">
-                  <input type="checkbox" class="m-2" id="test_update" (click)="updateTest()" />
-                  <label>Tous les tests sont passés</label>
+                <div
+                  class="mb-2 rounded-lg cursor-pointer"
+                  (click)="updateTest()"
+                  [class.hover:bg-green-100]="!testChecked()"
+                  [class.hover:bg-red-100]="testChecked()"
+                >
+                  <input type="checkbox" class="m-2 cursor-pointer" [checked]="testChecked()" />
+                  <label class="select-none cursor-pointer  ">Tous les tests sont passés</label>
                 </div>
                 <button class="btn btn-ghost w-full">Voir les releases</button>
 
@@ -196,6 +201,7 @@ export class ProjectDashboardComponent implements OnInit {
   backRoute = signal<string>('/dashboard');
   progression = signal<number>(0);
   thereIsNoIssue = signal<boolean>(true);
+  testChecked = signal<boolean>(false);
 
   constructor() {
     // Auto-update stats when projectStats change
@@ -311,8 +317,8 @@ export class ProjectDashboardComponent implements OnInit {
    */
   async updateTest() {
     try {
-      const input = (document.getElementById('test_update') as HTMLInputElement)?.checked;
-      console.log(input);
+      this.testChecked.set(this.testChecked() ? false : true);
+      console.log(this.testChecked());
       // await this.testService.updateTestStatus(this.projectId(), true);
     } catch (err: any) {
       this.error.set(err.message || 'Erreur lors de la mise à jour des tests');
