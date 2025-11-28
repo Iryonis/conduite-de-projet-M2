@@ -85,7 +85,8 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
             <div class="card">
               <h3 class="text-lg font-semibold text-gray-900 mb-2">Membres</h3>
               <p class="text-3xl font-bold text-purple-600">
-                {{ project()!.members?.length || 0 }}
+                <!-- +1 pour le propriétaire -->
+                {{ (project()!.members?.length || 0) + 1 }}
               </p>
             </div>
             <div class="card">
@@ -134,7 +135,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                   </span>
                 </p>
                 @if (isOwner()) {
-                  <button class="btn btn-ghost w-full cursor-pointer" (click)="modifyProject()">
+                  <button class="btn btn-ghost w-full" (click)="modifyProject()">
                     Modifier le projet
                   </button>
                   <app-confirm-delete
@@ -147,6 +148,21 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                     (onConfirmed)="handleDeleteConfirmed()"
                   ></app-confirm-delete>
                 }
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                Tests, documentation et releases
+              </h3>
+              <div class="space-y-3">
+                <div class="mb-2">
+                  <input type="checkbox" class="m-2" id="test_update" (click)="updateTest()" />
+                  <label>Tous les tests sont passés</label>
+                </div>
+                <button class="btn btn-ghost w-full">Voir les releases</button>
+
+                <button class="btn btn-ghost w-full">Voir la documentation</button>
               </div>
             </div>
           </div>
@@ -273,7 +289,8 @@ export class ProjectDashboardComponent implements OnInit {
   }
 
   /**
-   * Gérer la confirmation de suppression depuis le composant enfant
+   * Handle delete confirmation from child component.
+   * @returns Promise<void>
    */
   async handleDeleteConfirmed() {
     try {
@@ -285,6 +302,20 @@ export class ProjectDashboardComponent implements OnInit {
       this.router.navigate(['/dashboard']);
     } catch (err: any) {
       this.error.set(err.message || 'Erreur lors de la suppression');
+    }
+  }
+
+  /**
+   * Update test status based on checkbox.
+   * @returns Promise<void>
+   */
+  async updateTest() {
+    try {
+      const input = (document.getElementById('test_update') as HTMLInputElement)?.checked;
+      console.log(input);
+      // await this.testService.updateTestStatus(this.projectId(), true);
+    } catch (err: any) {
+      this.error.set(err.message || 'Erreur lors de la mise à jour des tests');
     }
   }
 }
