@@ -23,14 +23,29 @@ const options = {
   definition: {
     openapi: "3.0.0",
     info: {
-      title: "Contact REST API",
-      description: "A REST API built with Express and MongoDB.",
-      version: "0.1",
+      title: "Project Management REST API",
+      description:
+        "A REST API for project management with releases, issues, and tasks.",
+      version: "4.0.0",
     },
     servers: [
       {
         url: `http://${host}:${port}/api`,
         description: "Development server",
+      },
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+      },
+    },
+    security: [
+      {
+        bearerAuth: [],
       },
     ],
   },
@@ -41,7 +56,10 @@ const app = express();
 connectDb();
 
 const openapiSpecification = swaggerJsDoc(options);
-app.use("/docs", serve, setup(openapiSpecification));
+app.use("/api-docs", serve, setup(openapiSpecification));
+app.use("/docs", (req, res) => {
+  res.redirect("/api-docs");
+});
 
 // Middlewares de logging
 app.use(requestLogger);
