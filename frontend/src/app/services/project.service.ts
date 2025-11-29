@@ -14,6 +14,7 @@ export interface Project {
   members?: Member[];
   createdAt?: string;
   updatedAt?: string;
+  test?: boolean;
   stats?: {
     tasksCount: number;
     closedTasksCount: number;

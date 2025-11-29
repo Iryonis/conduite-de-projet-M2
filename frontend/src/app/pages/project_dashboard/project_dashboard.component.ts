@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal, ElementRef, viewChild, effect } from
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ProjectService, Project } from '../../services/project.service';
+import { TestService } from '../../services/test.service';
 import { CommonModule } from '@angular/common';
 import { NewIssueComponent } from '../../components/buttons/new_issue.component';
 import { NewTaskComponent } from '../../components/buttons/new_task.component';
@@ -162,8 +163,22 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                   [class.hover:bg-green-100]="!testChecked()"
                   [class.hover:bg-red-100]="testChecked()"
                 >
-                  <input type="checkbox" class="m-2 cursor-pointer" [checked]="testChecked()" />
-                  <label class="select-none cursor-pointer  ">Tous les tests sont passés</label>
+                  @if (testLoadingDelayed()) {
+                    <div class="inline-flex items-center gap-2 m-2">
+                      <div
+                        class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"
+                      ></div>
+                      <span class="text-sm text-gray-600">Mise à jour du statut...</span>
+                    </div>
+                  } @else {
+                    <input
+                      type="checkbox"
+                      class="m-2 cursor-pointer"
+                      [checked]="testChecked()"
+                      [disabled]="testLoading()"
+                    />
+                    <label class="select-none cursor-pointer"> Tous les tests sont passés </label>
+                  }
                 </div>
                 <button class="btn btn-ghost w-full">Voir les releases</button>
 
@@ -185,6 +200,7 @@ export class ProjectDashboardComponent implements OnInit {
   private router = inject(Router);
   private auth = inject(AuthService);
   private projectService = inject(ProjectService);
+  private testService = inject(TestService);
 
   // Signals
   projectId = signal<string>('');
@@ -201,7 +217,12 @@ export class ProjectDashboardComponent implements OnInit {
   backRoute = signal<string>('/dashboard');
   progression = signal<number>(0);
   thereIsNoIssue = signal<boolean>(true);
+
+  // Signals for test checkbox
   testChecked = signal<boolean>(false);
+  testLoading = signal<boolean>(false);
+  testLoadingDelayed = signal<boolean>(false);
+  private loadingTimer?: number;
 
   constructor() {
     // Auto-update stats when projectStats change
@@ -227,6 +248,7 @@ export class ProjectDashboardComponent implements OnInit {
     try {
       const projectData = await this.projectService.getProjectById(id);
       this.project.set(projectData);
+      this.testChecked.set(projectData.test || false);
       this.projectStats.set(this.project()?.stats ?? null);
       this.isOwner.set(projectData?.owner?._id === this.auth.currentUser?._id);
     } catch (err: any) {
@@ -317,11 +339,39 @@ export class ProjectDashboardComponent implements OnInit {
    */
   async updateTest() {
     try {
-      this.testChecked.set(this.testChecked() ? false : true);
-      console.log(this.testChecked());
-      // await this.testService.updateTestStatus(this.projectId(), true);
+      // Disable the button BEFORE changing the state
+      this.testLoading.set(true);
+
+      // Start timer to show delayed loading indicator
+      this.loadingTimer = window.setTimeout(() => {
+        this.testLoadingDelayed.set(true);
+      }, 300);
+
+      const newValue = !this.testChecked();
+      await this.testService.updateTestStatus(this.projectId(), newValue);
+
+      this.testChecked.set(newValue);
     } catch (err: any) {
-      this.error.set(err.message || 'Erreur lors de la mise à jour des tests');
+      this.error.set(err.message || 'Erreur lors de la mise à jour du statut des tests');
+    } finally {
+      // Enable the button again
+      this.testLoading.set(false);
+      this.testLoadingDelayed.set(false);
+
+      // Clean up the timer
+      if (this.loadingTimer) {
+        clearTimeout(this.loadingTimer);
+        this.loadingTimer = undefined;
+      }
+    }
+  }
+
+  /**
+   * Clean up timers when the component is destroyed
+   */
+  ngOnDestroy() {
+    if (this.loadingTimer) {
+      clearTimeout(this.loadingTimer);
     }
   }
 }
