@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { TaskService, Task } from '../../services/task.service';
 import { IssueService, Issue } from '../../services/issue.service';
 import { AuthService } from '../../services/auth.service';
@@ -11,7 +11,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [CommonModule, GoBackComponent, ConfirmDeleteComponent],
+  imports: [CommonModule, GoBackComponent, ConfirmDeleteComponent, RouterLink],
   template: `
     <div class="min-h-max bg-gray-50 p-8">
       <div class="max-w-5xl mx-auto">
@@ -29,7 +29,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
         @if (error() && !loading()) {
           <div class="card bg-red-50 border border-red-200 p-4 mb-6">
             <p class="text-red-800">{{ error() }}</p>
-            <button (click)="backToIssue()" class="btn btn-ghost mt-4">Retour à l'issue</button>
+            <a [routerLink]="backRoute()" class="btn btn-ghost mt-4">Retour à l'issue</a>
           </div>
         }
 
@@ -74,8 +74,17 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
 
                 <!-- Parent Issue -->
                 @if (issue()) {
-                  <div class="flex items-center gap-2 text-gray-600 mb-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <a
+                    [routerLink]="backRoute()"
+                    class="flex items-center gap-2 text-gray-600 mb-2  hover:text-blue-600 cursor-pointer"
+                  >
+                    <svg
+                      class="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
                       <path
                         stroke-linecap="round"
                         stroke-linejoin="round"
@@ -83,18 +92,24 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                         d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                       />
                     </svg>
-                    <button
-                      (click)="backToIssue()"
-                      class="hover:text-blue-600 transition-colors cursor-pointer"
-                    >
+                    <span class="transition-colors">
                       Issue parente : #{{ issue()!.issueNumber }} - {{ issue()!.title }}
-                    </button>
-                  </div>
+                    </span>
+                  </a>
                 }
 
                 @if (project()) {
-                  <div class="flex items-center gap-2 text-gray-600">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <button
+                    class="flex items-center gap-2 text-gray-600 hover:text-blue-600 cursor-pointer"
+                    (click)="backToProject()"
+                  >
+                    <svg
+                      class="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
                       <path
                         stroke-linecap="round"
                         stroke-linejoin="round"
@@ -102,13 +117,8 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                         d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
                       />
                     </svg>
-                    <button
-                      (click)="backToProject()"
-                      class="hover:text-blue-600 transition-colors cursor-pointer"
-                    >
-                      Project parent : {{ project()!.name }}
-                    </button>
-                  </div>
+                    <span class="transition-colors"> Project parent : {{ project()!.name }} </span>
+                  </button>
                 }
               </div>
 
@@ -157,19 +167,6 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                       }
                     </button>
                   }
-
-                  <!-- <button
-                  (click)="deleteTask()"
-                  [disabled]="actionLoading() === 'delete'"
-                  class="btn btn-danger"
-                  [class.opacity-50]="actionLoading() === 'delete'"
-                >
-                  @if (actionLoading() === 'delete') {
-                    <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                  } @else {
-                    Supprimer la tâche
-                  }
-                </button> -->
                 </div>
                 <app-confirm-delete
                   buttonText="Supprimer la tâche"
@@ -422,6 +419,7 @@ export class TaskDetailComponent implements OnInit {
     }
   }
 
+  // Navigation helpers
   editTask() {
     this.router.navigate([
       '/project',
@@ -432,11 +430,6 @@ export class TaskDetailComponent implements OnInit {
       this.taskId(),
       'edit',
     ]);
-  }
-
-  // Navigation helpers
-  backToIssue() {
-    this.router.navigate(['/project', this.projectId(), 'issues', this.issueId()]);
   }
 
   backToProject() {

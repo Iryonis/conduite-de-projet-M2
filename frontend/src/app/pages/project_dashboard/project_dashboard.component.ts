@@ -1,8 +1,9 @@
 import { Component, inject, OnInit, signal, ElementRef, viewChild, effect } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { TestService } from '../../services/test.service';
+import { ReleaseService, type Release } from '../../services/release.service';
 import { CommonModule } from '@angular/common';
 import { NewIssueComponent } from '../../components/buttons/new_issue.component';
 import { NewTaskComponent } from '../../components/buttons/new_task.component';
@@ -18,6 +19,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
     NewTaskComponent,
     GoBackComponent,
     ConfirmDeleteComponent,
+    RouterLink,
   ],
   template: `
     <div class="min-h-max bg-gray-50">
@@ -81,89 +83,119 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
             </div>
           </div>
 
-          <!-- Statistiques du projet -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-2">Membres</h3>
-              <p class="text-3xl font-bold text-purple-600">
-                <!-- +1 pour le propriétaire -->
-                {{ (project()!.members?.length || 0) + 1 }}
-              </p>
-            </div>
-            <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-2">Issues & Tâches</h3>
-              <span class="inline-flex items-baseline justify-between w-full">
-                <p class="text-3xl font-bold text-blue-500">
-                  {{ projectStats()?.issuesCount || 0 }}
-                </p>
+          <div class="flex flex-row justify-between mb-6">
+            <!-- Statistiques du projet -->
+            <div class="grid grid-cols-1 md:grid-cols-2 w-2/3 gap-6">
+              <div>
+                <div class="card">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-2">Issues & Tâches</h3>
+                  <span class="inline-flex items-baseline justify-between w-full">
+                    <p class="text-3xl font-bold text-blue-500">
+                      {{ projectStats()?.issuesCount || 0 }}
+                    </p>
 
-                <p class="text-3xl font-bold text-green-700">
-                  {{ projectStats()?.tasksCount || 0 }}
-                </p>
-              </span>
-              <progress #issuesTasksProgress id="issues_tasks_progress" class="w-full"></progress>
-            </div>
-            <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-2">Progression</h3>
-              <p class="text-3xl font-bold text-amber-600">{{ progression() || 0 }}%</p>
-              <progress #progressionProgress id="progression" max="100" class="w-full"></progress>
-            </div>
-          </div>
-
-          <!-- Actions du projet -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div>
-              <div class="card">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
-                <div class="flex flex-col justify-between gap-4">
-                  <app-new-issue [projectId]="projectId()"></app-new-issue>
-                  <app-new-task
-                    [projectId]="projectId()"
-                    [disabled]="thereIsNoIssue()"
-                  ></app-new-task>
-                  <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
-                    Voir toutes les issues
-                  </button>
+                    <p class="text-3xl font-bold text-green-700">
+                      {{ projectStats()?.tasksCount || 0 }}
+                    </p>
+                  </span>
+                  <progress
+                    #issuesTasksProgress
+                    id="issues_tasks_progress"
+                    class="w-full"
+                  ></progress>
                 </div>
               </div>
-            </div>
+              <div>
+                <div class="card">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-2">Progression</h3>
+                  <p class="text-3xl font-bold text-amber-600">{{ progression() || 0 }}%</p>
+                  <progress
+                    #progressionProgress
+                    id="progression"
+                    max="100"
+                    class="w-full"
+                  ></progress>
+                </div>
+              </div>
 
-            <div>
-              <div class="card">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">Paramètres</h3>
-                <div class="space-y-3">
-                  <p>
-                    Dernière modification le :
-                    <span class="text-sm font-medium text-gray-900">
-                      {{ project()!.updatedAt | date: 'dd MMMM yyyy' : undefined : 'fr' }}
-                    </span>
-                  </p>
-                  @if (isOwner()) {
-                    <button class="btn btn-ghost w-full" (click)="modifyProject()">
-                      Modifier le projet
+              <!-- Actions du projet -->
+              <div>
+                <div class="card">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
+                  <div class="flex flex-col justify-between gap-4">
+                    <app-new-issue [projectId]="projectId()"></app-new-issue>
+                    <app-new-task
+                      [projectId]="projectId()"
+                      [disabled]="thereIsNoIssue()"
+                    ></app-new-task>
+                    <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
+                      Voir toutes les issues
                     </button>
-                    <app-confirm-delete
-                      buttonText="Supprimer le projet"
-                      (onConfirmed)="handleDeleteConfirmed()"
-                    ></app-confirm-delete>
-                  } @else {
-                    <app-confirm-delete
-                      buttonText="Quitter le projet"
-                      (onConfirmed)="handleDeleteConfirmed()"
-                    ></app-confirm-delete>
-                  }
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="card">
+                  <h3 class="text-lg font-semibold text-gray-900 mb-4">Paramètres</h3>
+                  <div class="space-y-3">
+                    <p>
+                      Dernière modification le :
+                      <span class="text-sm font-medium text-gray-900">
+                        {{ project()!.updatedAt | date: 'dd MMMM yyyy' : undefined : 'fr' }}
+                      </span>
+                    </p>
+                    @if (isOwner()) {
+                      <button class="btn btn-ghost w-full" (click)="modifyProject()">
+                        Modifier le projet
+                      </button>
+                      <app-confirm-delete
+                        buttonText="Supprimer le projet"
+                        (onConfirmed)="handleDeleteConfirmed()"
+                      ></app-confirm-delete>
+                    } @else {
+                      <app-confirm-delete
+                        buttonText="Quitter le projet"
+                        (onConfirmed)="handleDeleteConfirmed()"
+                      ></app-confirm-delete>
+                    }
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div>
-              <div class="card">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">
-                  Tests, documentation et releases
-                </h3>
-                <div class="space-y-3">
+            <div class="card">
+              <div class="space-y-2">
+                <!-- Members section -->
+                <h3 class="font-semibold text-gray-900 mb-2">Membres</h3>
+                <p class="text-lg font-semibold text-slate-700 inline-flex items-center gap-2">
+                  <!-- +1 pour le propriétaire -->
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.5"
+                    stroke="currentColor"
+                    class="size-6 text-black"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"
+                    />
+                  </svg>
+                  @if (membersCount() === 1) {
+                    1 membre
+                  } @else {
+                    {{ membersCount() }} membres
+                  }
+                </p>
+                <!-- Test section -->
+                <div class="border-t border-gray-300 pt-3 my-3">
+                  <h3 class="font-semibold text-gray-900 mb-2">Tests</h3>
                   <div
-                    class="mb-2 rounded-lg cursor-pointer"
+                    class="rounded-lg cursor-pointer"
                     (click)="updateTest()"
                     [class.hover:bg-green-100]="!testChecked()"
                     [class.hover:bg-red-100]="testChecked()"
@@ -185,128 +217,192 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                       <label class="select-none cursor-pointer"> Tous les tests sont passés </label>
                     }
                   </div>
-                  <button class="btn btn-ghost w-full">Voir les releases</button>
+                </div>
 
-                  <button
-                    class="btn btn-ghost w-full"
-                    (click)="displayDocumentation.set(!displayDocumentation())"
+                <!-- Releases section -->
+                <div class="border-y py-3 my-3 border-gray-300">
+                  <a
+                    [routerLink]="['/project', projectId(), 'releases']"
+                    class="text-md font-semibold text-gray-800 cursor-pointer hover:text-purple-600"
                   >
-                    Voir la documentation
-                  </button>
-                  <div
-                    [class.hidden]="!displayDocumentation()"
-                    class="border border-gray-200 p-2 rounded-lg mt-2"
-                  >
-                    <label class="label" for="documentation">Documentation</label>
-                    <div class="flex flex-row items-center justify-between gap-3">
-                      <span
-                        class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke-width="1.5"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                          class="size-4 text-black"
+                    Releases
+                  </a>
+                  @if (latestRelease()) {
+                    <div
+                      class="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer my-2"
+                      (click)="viewReleaseDetail()"
+                    >
+                      <div class="flex items-center gap-2 mb-1">
+                        <span
+                          class="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-purple-700 bg-purple-100 rounded-full"
                         >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                          />
-                        </svg>
+                          {{ latestRelease()!.version }}
+                        </span>
+                        <span class="text-sm font-medium text-gray-900">
+                          {{ latestRelease()!.title }}
+                        </span>
+                      </div>
+                      @if (latestRelease()!.createdAt) {
+                        <div class="text-xs text-gray-500">
+                          {{ formatDate(latestRelease()!.createdAt!) }}
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="flex items-center gap-2 mb-2 text-sm text-gray-600">
+                      <p>Aucune release -</p>
+                      <a
+                        [routerLink]="['/project', projectId(), 'releases', 'new']"
+                        class="text-purple-600 hover:underline hover:text-purple-700 cursor-pointer"
+                        >Créer une nouvelle release</a
+                      >
+                    </div>
+                  }
+                </div>
 
-                        Utilisateur</span
+                <h3 class="font-semibold text-gray-900 mb-2">Documentation</h3>
+
+                <div class="flex flex-row items-center justify-between gap-3">
+                  <span class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke-width="1.5"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                      class="size-4 text-black"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                      />
+                    </svg>
+
+                    Utilisateur</span
+                  >
+                  @if (
+                    project()!.documentation?.user && (project()!.documentation?.user)![0] !== ''
+                  ) {
+                    <a
+                      class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1"
+                      href="{{ project()!.documentation?.user || '' }}"
+                      target="_blank"
+                    >
+                      Cliquez ici
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
                       >
-                      @if (
-                        project()!.documentation?.user &&
-                        (project()!.documentation?.user)![0] !== ''
-                      ) {
-                        <a
-                          class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all"
-                          href="{{ project()!.documentation?.user || '' }}"
-                          target="_blank"
-                        >
-                          Cliquez ici
-                        </a>
-                      } @else {
-                        <span class="text-sm"> Pas de documentation </span>
-                      }
-                    </div>
-                    <div class="flex flex-row items-center justify-between gap-3">
-                      <span
-                        class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                        />
+                      </svg>
+                    </a>
+                  } @else {
+                    <span class="text-sm"> Pas de documentation </span>
+                  }
+                </div>
+                <div class="flex flex-row items-center justify-between gap-3">
+                  <span class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke-width="1.5"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                      class="size-4 text-black"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                      />
+                    </svg>
+                    Administrateur</span
+                  >
+                  @if (
+                    project()!.documentation?.admin && (project()!.documentation?.admin)![0] !== ''
+                  ) {
+                    <a
+                      class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1"
+                      href="{{ project()!.documentation?.admin || '' }}"
+                      target="_blank"
+                    >
+                      Cliquez ici
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke-width="1.5"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                          class="size-4 text-black"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                          />
-                        </svg>
-                        Administrateur</span
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                        />
+                      </svg>
+                    </a>
+                  } @else {
+                    <span class="text-sm"> Pas de documentation </span>
+                  }
+                </div>
+                <div class="flex flex-row items-center justify-between gap-3">
+                  <span class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke-width="1.5"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                      class="size-4 text-black"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                      />
+                    </svg>
+                    Développeur</span
+                  >
+                  @if (
+                    project()!.documentation?.dev && (project()!.documentation?.dev)![0] !== ''
+                  ) {
+                    <a
+                      class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1"
+                      href="{{ project()!.documentation?.dev || '' }}"
+                      target="_blank"
+                    >
+                      Cliquez ici
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
                       >
-                      @if (
-                        project()!.documentation?.admin &&
-                        (project()!.documentation?.admin)![0] !== ''
-                      ) {
-                        <a
-                          class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all"
-                          href="{{ project()!.documentation?.admin || '' }}"
-                          target="_blank"
-                        >
-                          Cliquez ici
-                        </a>
-                      } @else {
-                        <span class="text-sm"> Pas de documentation </span>
-                      }
-                    </div>
-                    <div class="flex flex-row items-center justify-between gap-3">
-                      <span
-                        class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke-width="1.5"
-                          stroke="currentColor"
-                          aria-hidden="true"
-                          class="size-4 text-black"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                          />
-                        </svg>
-                        Développeur</span
-                      >
-                      @if (
-                        project()!.documentation?.dev && (project()!.documentation?.dev)![0] !== ''
-                      ) {
-                        <a
-                          class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all"
-                          href="{{ project()!.documentation?.dev || '' }}"
-                          target="_blank"
-                        >
-                          Cliquez ici
-                        </a>
-                      } @else {
-                        <span class="text-sm"> Pas de documentation </span>
-                      }
-                    </div>
-                  </div>
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                        />
+                      </svg>
+                    </a>
+                  } @else {
+                    <span class="text-sm"> Pas de documentation </span>
+                  }
                 </div>
               </div>
             </div>
@@ -326,6 +422,7 @@ export class ProjectDashboardComponent implements OnInit {
   private auth = inject(AuthService);
   private projectService = inject(ProjectService);
   private testService = inject(TestService);
+  private releaseService = inject(ReleaseService);
 
   // Signals
   projectId = signal<string>('');
@@ -343,6 +440,8 @@ export class ProjectDashboardComponent implements OnInit {
   progression = signal<number>(0);
   thereIsNoIssue = signal<boolean>(true);
   displayDocumentation = signal<boolean>(false);
+  latestRelease = signal<Release | null>(null);
+  membersCount = signal<number>(0);
 
   // Signals for test checkbox
   testChecked = signal<boolean>(false);
@@ -377,6 +476,10 @@ export class ProjectDashboardComponent implements OnInit {
       this.testChecked.set(projectData.test || false);
       this.projectStats.set(this.project()?.stats ?? null);
       this.isOwner.set(projectData?.owner?._id === this.auth.currentUser?._id);
+
+      // Load latest release
+      await this.loadLatestRelease();
+      this.membersCount.set((projectData.members?.length || 0) + 1);
     } catch (err: any) {
       this.error.set(err.message || 'Erreur lors du chargement du projet');
     } finally {
@@ -499,5 +602,49 @@ export class ProjectDashboardComponent implements OnInit {
     if (this.loadingTimer) {
       clearTimeout(this.loadingTimer);
     }
+  }
+
+  /**
+   * Load the latest release for the project
+   * @returns Promise<void>
+   */
+  async loadLatestRelease(): Promise<void> {
+    try {
+      const release = await this.releaseService.getLatestRelease(this.projectId());
+      this.latestRelease.set(release);
+    } catch (err: any) {
+      console.error('Error loading latest release:', err);
+      this.latestRelease.set(null);
+    }
+  }
+
+  /**
+   * Navigate to all releases page
+   * @returns void
+   */
+  viewAllReleases(): void {
+    this.router.navigate(['/project', this.projectId(), 'releases']);
+  }
+
+  /**
+   * Navigate to releases list (no detail page anymore)
+   * @returns void
+   */
+  viewReleaseDetail(): void {
+    this.router.navigate(['/project', this.projectId(), 'releases']);
+  }
+
+  /**
+   * Format date to French locale
+   * @param dateString - The date string
+   * @returns Formatted date
+   */
+  formatDate(dateString: string): string {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('fr-FR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(date);
   }
 }

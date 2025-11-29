@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { IssueService, Issue } from '../../services/issue.service';
 import { TaskService, Task } from '../../services/task.service';
 import { ProjectService, Project } from '../../services/project.service';
@@ -12,7 +12,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
 @Component({
   selector: 'app-issue-detail',
   standalone: true,
-  imports: [CommonModule, NewTaskComponent, GoBackComponent, ConfirmDeleteComponent],
+  imports: [CommonModule, NewTaskComponent, GoBackComponent, ConfirmDeleteComponent, RouterLink],
   template: `
     <div class="min-h-max bg-gray-50 p-8">
       <div class="max-w-5xl mx-auto">
@@ -68,7 +68,10 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                 </h1>
 
                 @if (project()) {
-                  <div class="flex items-center gap-2 text-gray-600">
+                  <a
+                    [routerLink]="backRoute()"
+                    class="flex items-center gap-2 text-gray-600 hover:text-blue-600"
+                  >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         stroke-linecap="round"
@@ -78,14 +81,11 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                         d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
                       />
                     </svg>
-                    <button
-                      (click)="backToProject()"
-                      class="hover:text-blue-600 transition-colors cursor-pointer"
-                    >
+                    <span class=" transition-colors cursor-pointer">
                       Project parent :
                       {{ project()!.name }}
-                    </button>
-                  </div>
+                    </span>
+                  </a>
                 }
               </div>
 

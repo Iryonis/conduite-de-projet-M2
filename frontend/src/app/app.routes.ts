@@ -11,6 +11,8 @@ import { IssueFormComponent } from './pages/issue-form/issue-form.component';
 import { IssueDetailComponent } from './pages/issue-detail/issue-detail.component';
 import { TaskFormComponent } from './pages/task-form/task-form.component';
 import { TaskDetailComponent } from './pages/task-detail/task-detail.component';
+import { ReleaseListComponent } from './pages/release-list/release-list.component';
+import { ReleaseFormComponent } from './pages/release-form/release-form.component';
 import { authGuard } from './guards/auth.guard';
 import { guestGuard } from './guards/guest.guard'; // facultatif mais utile
 import { HomeRedirectGuard } from './guards/home_redirect.guard';
@@ -71,6 +73,23 @@ export const routes: Routes = [
   {
     path: 'project/:projectId/issues/:issueId/tasks/:taskId/edit',
     component: TaskFormComponent,
+    canActivate: [authGuard],
+  },
+
+  // Routes pour les releases
+  {
+    path: 'project/:projectId/releases',
+    component: ReleaseListComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'project/:projectId/releases/new',
+    component: ReleaseFormComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'project/:projectId/releases/:releaseId/edit',
+    component: ReleaseFormComponent,
     canActivate: [authGuard],
   },
 
