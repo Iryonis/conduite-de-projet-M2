@@ -112,77 +112,202 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
 
           <!-- Actions du projet -->
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
-              <div class="flex flex-col justify-between gap-4">
-                <app-new-issue [projectId]="projectId()"></app-new-issue>
-                <app-new-task
-                  [projectId]="projectId()"
-                  [disabled]="thereIsNoIssue()"
-                ></app-new-task>
-                <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
-                  Voir toutes les issues
-                </button>
-              </div>
-            </div>
-
-            <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">Paramètres</h3>
-              <div class="space-y-3">
-                <p>
-                  Dernière modification le :
-                  <span class="text-sm font-medium text-gray-900">
-                    {{ project()!.updatedAt | date: 'dd MMMM yyyy' : undefined : 'fr' }}
-                  </span>
-                </p>
-                @if (isOwner()) {
-                  <button class="btn btn-ghost w-full" (click)="modifyProject()">
-                    Modifier le projet
+            <div>
+              <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion des issues</h3>
+                <div class="flex flex-col justify-between gap-4">
+                  <app-new-issue [projectId]="projectId()"></app-new-issue>
+                  <app-new-task
+                    [projectId]="projectId()"
+                    [disabled]="thereIsNoIssue()"
+                  ></app-new-task>
+                  <button (click)="viewAllIssues()" class="btn btn-ghost w-full">
+                    Voir toutes les issues
                   </button>
-                  <app-confirm-delete
-                    buttonText="Supprimer le projet"
-                    (onConfirmed)="handleDeleteConfirmed()"
-                  ></app-confirm-delete>
-                } @else {
-                  <app-confirm-delete
-                    buttonText="Quitter le projet"
-                    (onConfirmed)="handleDeleteConfirmed()"
-                  ></app-confirm-delete>
-                }
+                </div>
               </div>
             </div>
 
-            <div class="card">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">
-                Tests, documentation et releases
-              </h3>
-              <div class="space-y-3">
-                <div
-                  class="mb-2 rounded-lg cursor-pointer"
-                  (click)="updateTest()"
-                  [class.hover:bg-green-100]="!testChecked()"
-                  [class.hover:bg-red-100]="testChecked()"
-                >
-                  @if (testLoadingDelayed()) {
-                    <div class="inline-flex items-center gap-2 m-2">
-                      <div
-                        class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"
-                      ></div>
-                      <span class="text-sm text-gray-600">Mise à jour du statut...</span>
-                    </div>
+            <div>
+              <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Paramètres</h3>
+                <div class="space-y-3">
+                  <p>
+                    Dernière modification le :
+                    <span class="text-sm font-medium text-gray-900">
+                      {{ project()!.updatedAt | date: 'dd MMMM yyyy' : undefined : 'fr' }}
+                    </span>
+                  </p>
+                  @if (isOwner()) {
+                    <button class="btn btn-ghost w-full" (click)="modifyProject()">
+                      Modifier le projet
+                    </button>
+                    <app-confirm-delete
+                      buttonText="Supprimer le projet"
+                      (onConfirmed)="handleDeleteConfirmed()"
+                    ></app-confirm-delete>
                   } @else {
-                    <input
-                      type="checkbox"
-                      class="m-2 cursor-pointer"
-                      [checked]="testChecked()"
-                      [disabled]="testLoading()"
-                    />
-                    <label class="select-none cursor-pointer"> Tous les tests sont passés </label>
+                    <app-confirm-delete
+                      buttonText="Quitter le projet"
+                      (onConfirmed)="handleDeleteConfirmed()"
+                    ></app-confirm-delete>
                   }
                 </div>
-                <button class="btn btn-ghost w-full">Voir les releases</button>
+              </div>
+            </div>
 
-                <button class="btn btn-ghost w-full">Voir la documentation</button>
+            <div>
+              <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                  Tests, documentation et releases
+                </h3>
+                <div class="space-y-3">
+                  <div
+                    class="mb-2 rounded-lg cursor-pointer"
+                    (click)="updateTest()"
+                    [class.hover:bg-green-100]="!testChecked()"
+                    [class.hover:bg-red-100]="testChecked()"
+                  >
+                    @if (testLoadingDelayed()) {
+                      <div class="inline-flex items-center gap-2 m-2">
+                        <div
+                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"
+                        ></div>
+                        <span class="text-sm text-gray-600">Mise à jour du statut...</span>
+                      </div>
+                    } @else {
+                      <input
+                        type="checkbox"
+                        class="m-2 cursor-pointer"
+                        [checked]="testChecked()"
+                        [disabled]="testLoading()"
+                      />
+                      <label class="select-none cursor-pointer"> Tous les tests sont passés </label>
+                    }
+                  </div>
+                  <button class="btn btn-ghost w-full">Voir les releases</button>
+
+                  <button
+                    class="btn btn-ghost w-full"
+                    (click)="displayDocumentation.set(!displayDocumentation())"
+                  >
+                    Voir la documentation
+                  </button>
+                  <div
+                    [class.hidden]="!displayDocumentation()"
+                    class="border border-gray-200 p-2 rounded-lg mt-2"
+                  >
+                    <label class="label" for="documentation">Documentation</label>
+                    <div class="flex flex-row items-center justify-between gap-3">
+                      <span
+                        class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="1.5"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                          class="size-4 text-black"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                          />
+                        </svg>
+
+                        Utilisateur</span
+                      >
+                      @if (
+                        project()!.documentation?.user &&
+                        (project()!.documentation?.user)![0] !== ''
+                      ) {
+                        <a
+                          class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all"
+                          href="{{ project()!.documentation?.user || '' }}"
+                          target="_blank"
+                        >
+                          Cliquez ici
+                        </a>
+                      } @else {
+                        <span class="text-sm"> Pas de documentation </span>
+                      }
+                    </div>
+                    <div class="flex flex-row items-center justify-between gap-3">
+                      <span
+                        class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="1.5"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                          class="size-4 text-black"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                          />
+                        </svg>
+                        Administrateur</span
+                      >
+                      @if (
+                        project()!.documentation?.admin &&
+                        (project()!.documentation?.admin)![0] !== ''
+                      ) {
+                        <a
+                          class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all"
+                          href="{{ project()!.documentation?.admin || '' }}"
+                          target="_blank"
+                        >
+                          Cliquez ici
+                        </a>
+                      } @else {
+                        <span class="text-sm"> Pas de documentation </span>
+                      }
+                    </div>
+                    <div class="flex flex-row items-center justify-between gap-3">
+                      <span
+                        class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke-width="1.5"
+                          stroke="currentColor"
+                          aria-hidden="true"
+                          class="size-4 text-black"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                          />
+                        </svg>
+                        Développeur</span
+                      >
+                      @if (
+                        project()!.documentation?.dev && (project()!.documentation?.dev)![0] !== ''
+                      ) {
+                        <a
+                          class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all"
+                          href="{{ project()!.documentation?.dev || '' }}"
+                          target="_blank"
+                        >
+                          Cliquez ici
+                        </a>
+                      } @else {
+                        <span class="text-sm"> Pas de documentation </span>
+                      }
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -217,6 +342,7 @@ export class ProjectDashboardComponent implements OnInit {
   backRoute = signal<string>('/dashboard');
   progression = signal<number>(0);
   thereIsNoIssue = signal<boolean>(true);
+  displayDocumentation = signal<boolean>(false);
 
   // Signals for test checkbox
   testChecked = signal<boolean>(false);

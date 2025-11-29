@@ -8,7 +8,7 @@ import { UserService } from '../../services/user.service';
 
 @Component({
   standalone: true,
-  selector: 'app-project-parameter',
+  selector: 'app-project-form',
   imports: [CommonModule, FormsModule],
   template: `
     <div class="min-h-max bg-gray-50">
@@ -92,6 +92,108 @@ import { UserService } from '../../services/user.service';
                   </div>
                 }
 
+                <!-- Documentation links inputs --->
+                <div class="space-y-2">
+                  <span class="label" for="documentation"
+                    >Documentation
+                    <span class="ml-5 text-xs font-semibold text-red-600"
+                      >AVERTISSEMENT : Issue tracker n'est pas responsable de la sécurité des liens
+                      fournis.</span
+                    ></span
+                  >
+                  <div class="flex flex-row items-center justify-between gap-3">
+                    <label
+                      class="translate-x-18 text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                        class="size-4 text-black"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                        />
+                      </svg>
+
+                      Utilisateur</label
+                    ><input
+                      type="url"
+                      class="input w-8/10"
+                      [(ngModel)]="userDocumentation"
+                      id="userDocumentation"
+                      name="userDocumentation"
+                      placeholder="URL de la documentation utilisateur"
+                      [disabled]="loading"
+                    />
+                  </div>
+                  <div class="flex flex-row items-center justify-between gap-3">
+                    <label
+                      class="translate-x-18 text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                        class="size-4 text-black"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                        />
+                      </svg>
+                      Administrateur</label
+                    ><input
+                      type="url"
+                      class="input w-8/10"
+                      [(ngModel)]="adminDocumentation"
+                      id="adminDocumentation"
+                      name="adminDocumentation"
+                      placeholder="URL de la documentation administrateur"
+                      [disabled]="loading"
+                    />
+                  </div>
+                  <div class="flex flex-row items-center justify-between gap-3">
+                    <label
+                      class="translate-x-18 text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                        class="size-4 text-black"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                        />
+                      </svg>
+                      Développeur</label
+                    ><input
+                      type="url"
+                      class="input w-8/10"
+                      [(ngModel)]="devDocumentation"
+                      id="developerDocumentation"
+                      name="developerDocumentation"
+                      placeholder="URL de la documentation développeur"
+                      [disabled]="loading"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label class="label" for="user-search">Ajouter des utilisateurs</label>
                   <div class="relative">
@@ -142,9 +244,9 @@ import { UserService } from '../../services/user.service';
                         ×
                       </button>
                     </span>
-                    <div *ngIf="!selectedUsers.length" class="text-xs text-slate-500">
-                      Aucun utilisateur ajouté
-                    </div>
+                    @if (!selectedUsers.length) {
+                      <div class="text-xs text-slate-500">Aucun utilisateur ajouté</div>
+                    }
                   </div>
                 </div>
 
@@ -182,7 +284,7 @@ import { UserService } from '../../services/user.service';
     </div>
   `,
 })
-export class ProjectParameterComponent implements OnInit {
+export class ProjectFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private auth = inject(AuthService);
@@ -192,6 +294,9 @@ export class ProjectParameterComponent implements OnInit {
   // Form states
   name = '';
   description = '';
+  userDocumentation = '';
+  adminDocumentation = '';
+  devDocumentation = '';
   status: 'active' | 'on_hold' | 'archived' = 'active';
   searchQuery = '';
   usersResults: User[] = [];
@@ -241,6 +346,9 @@ export class ProjectParameterComponent implements OnInit {
       // Fill the form with project data
       this.name = this.currentProject.name;
       this.description = this.currentProject.description || '';
+      this.userDocumentation = this.currentProject.documentation?.user || '';
+      this.adminDocumentation = this.currentProject.documentation?.admin || '';
+      this.devDocumentation = this.currentProject.documentation?.dev || '';
       this.status = (this.currentProject.status as 'active' | 'on_hold' | 'archived') || 'active';
 
       const members = this.currentProject.members || [];
@@ -335,15 +443,32 @@ export class ProjectParameterComponent implements OnInit {
         // Handle member changes
         await this.updateProjectMembers();
 
+        // Update documentation links
+        await this.projectService.updateDocumentation(this.projectId, {
+          user: this.userDocumentation,
+          admin: this.adminDocumentation,
+          dev: this.devDocumentation,
+        });
+
         await this.router.navigate(['/project', this.projectId]);
       } else {
         // Create mode
-        await this.projectService.createProject(
+        const res = await this.projectService.createProject(
           this.name.trim(),
           this.description.trim(),
           this.selectedUsers.map((u) => u.email),
         );
-        await this.router.navigateByUrl('/dashboard');
+
+        const projectId = res._id || res.id || '';
+
+        // Set documentation links
+        await this.projectService.updateDocumentation(projectId, {
+          user: this.userDocumentation,
+          admin: this.adminDocumentation,
+          dev: this.devDocumentation,
+        });
+
+        await this.router.navigate(['/project', projectId]);
       }
     } catch (err: any) {
       console.error('Project operation error', err);
