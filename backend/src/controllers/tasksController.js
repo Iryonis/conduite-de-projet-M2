@@ -430,3 +430,52 @@ export async function reopenTask(taskId, userId) {
     return { success: false, message: "Error reopening task: " + err.message };
   }
 }
+
+// Désassigner une tâche
+export async function unassignTask(taskId, userId) {
+  try {
+    const task = await Task.findById(taskId).populate("project");
+
+    if (!task) {
+      return { success: false, message: "Task not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = task.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to unassign this task",
+      };
+    }
+
+    // Vérifier si la tâche est assignée
+    if (!task.assignedTo) {
+      return { success: false, message: "Task is not assigned to anyone" };
+    }
+
+    // Désassigner la tâche
+    task.assignedTo = null;
+    await task.save();
+
+    // Remettre test à false car la tâche a été modifiée
+    await Project.findByIdAndUpdate(task.project._id, { test: false });
+
+    const updatedTask = await Task.findById(taskId)
+      .populate("issue", "title issueNumber")
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedTask };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error unassigning task: " + err.message,
+    };
+  }
+}

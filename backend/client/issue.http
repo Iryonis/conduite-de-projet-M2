@@ -92,6 +92,10 @@ Content-Type: application/json
     "assignedTo": "690909f71348ef59e8d7c198b" # userId
 }
 
+### unassignIssue - Désassigner une issue
+PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/unassign # issueId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
 ### closeIssue
 PATCH http://localhost:5000/api/issues/690371cec53969810c4394a2/close # issueId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8

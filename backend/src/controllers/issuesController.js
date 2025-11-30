@@ -285,6 +285,51 @@ export async function assignIssue(issueId, assignedUserId, userId) {
   }
 }
 
+// Désassigner une issue
+export async function unassignIssue(issueId, userId) {
+  try {
+    const issue = await Issue.findById(issueId).populate("project");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Vérifier que l'utilisateur est membre du projet
+    const project = issue.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to unassign this issue",
+      };
+    }
+
+    // Vérifier si l'issue est assignée
+    if (!issue.assignedTo) {
+      return { success: false, message: "Issue is not assigned to anyone" };
+    }
+
+    // Désassigner l'issue
+    issue.assignedTo = null;
+    await issue.save();
+
+    const updatedIssue = await Issue.findById(issueId)
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedIssue };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error unassigning issue: " + err.message,
+    };
+  }
+}
+
 // Récupérer les issues d'un projet avec filtres
 export async function getProjectIssues(projectId, userId, filters = {}) {
   try {

@@ -28,6 +28,7 @@ import {
   updateIssue,
   closeIssue,
   assignIssue,
+  unassignIssue,
   getProjectIssues,
   getIssueById,
   reopenIssue,
@@ -41,6 +42,7 @@ import {
   getTaskById,
   closeTask,
   reopenTask,
+  unassignTask,
 } from "../controllers/tasksController.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
@@ -1447,6 +1449,63 @@ router
 
 /**
  * @openapi
+ * /issues/{id}/unassign:
+ *   patch:
+ *     tags:
+ *       - Issues
+ *     summary: Unassign an issue
+ *     description: Remove the assigned user from an issue
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Issue ID
+ *     responses:
+ *       200:
+ *         description: Issue unassigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Issue'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router
+  .route("/issues/:id/unassign")
+  .patch(validateIssueId, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const issueId = req.params.id;
+      const userId = req.user.id;
+      let responses = await unassignIssue(issueId, userId);
+      if (responses.success) {
+        res.status(200).json(responses);
+      } else {
+        res.status(400).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
  * /issues/{id}:
  *   delete:
  *     tags:
@@ -1890,6 +1949,61 @@ router.route("/tasks/:id/reopen").patch(validateTaskId, async (req, res) => {
     const taskId = req.params.id;
     const userId = req.user.id;
     let responses = await reopenTask(taskId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /tasks/{id}/unassign:
+ *   patch:
+ *     tags:
+ *       - Tasks
+ *     summary: Unassign a task
+ *     description: Remove the assigned user from a task
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Task ID
+ *     responses:
+ *       200:
+ *         description: Task unassigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Task'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router.route("/tasks/:id/unassign").patch(validateTaskId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const taskId = req.params.id;
+    const userId = req.user.id;
+    let responses = await unassignTask(taskId, userId);
     if (responses.success) {
       res.status(200).json(responses);
     } else {
