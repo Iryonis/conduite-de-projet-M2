@@ -26,6 +26,7 @@ vi.mock("../../src/models/projectsModel.js", () => {
   return {
     default: {
       findById: vi.fn(),
+      findByIdAndUpdate: vi.fn(),
     },
   };
 });
@@ -45,6 +46,10 @@ describe("tasksController.createTask - Tests unitaires", () => {
       _id: "project123",
       owner: "owner123",
       members: [{ user: "user123" }],
+      stats: { tasksCount: 0 },
+      tasks: [],
+      test: true,
+      save: vi.fn().mockResolvedValue(true),
     };
 
     const mockIssue = {
@@ -154,6 +159,10 @@ describe("tasksController.createTask - Tests unitaires", () => {
       _id: "project123",
       owner: "user123",
       members: [],
+      stats: { tasksCount: 0 },
+      tasks: [],
+      test: true,
+      save: vi.fn().mockResolvedValue(true),
     };
 
     const mockIssue = {
@@ -211,17 +220,22 @@ describe("tasksController.updateTask - Tests unitaires", () => {
     const mockTask = {
       _id: "task123",
       title: "Original Title",
+      status: "todo",
       project: mockProject,
     };
 
     const mockUpdatedTask = {
       _id: "task123",
       title: "Updated Title",
+      status: "todo",
     };
 
     Task.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(mockTask),
     });
+
+    // Mock pour Project.findByIdAndUpdate (appelé pour mettre à jour test: false)
+    Project.findByIdAndUpdate.mockResolvedValue(mockProject);
 
     // 4 niveaux de populate pour findByIdAndUpdate
     Task.findByIdAndUpdate.mockReturnValue({
@@ -253,12 +267,16 @@ describe("tasksController.updateTask - Tests unitaires", () => {
 
     const mockTask = {
       _id: "task123",
+      status: "todo",
       project: mockProject,
     };
 
     Task.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(mockTask),
     });
+
+    // Mock pour Project.findByIdAndUpdate
+    Project.findByIdAndUpdate.mockResolvedValue(mockProject);
 
     Task.findByIdAndUpdate.mockReturnValue({
       populate: vi.fn().mockReturnValue({
@@ -321,6 +339,7 @@ describe("tasksController.deleteTask - Tests unitaires", () => {
     const mockTask = {
       _id: "task123",
       title: "To Delete",
+      status: "todo",
       project: mockProject,
     };
 
@@ -329,6 +348,9 @@ describe("tasksController.deleteTask - Tests unitaires", () => {
     });
 
     Task.findByIdAndDelete.mockResolvedValue(mockTask);
+
+    // Mock pour Project.findByIdAndUpdate
+    Project.findByIdAndUpdate.mockResolvedValue(mockProject);
 
     const result = await tasksController.deleteTask("task123", "user123");
 
