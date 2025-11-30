@@ -1,9 +1,9 @@
 import Release from "../models/releaseModel.js";
 import Project from "../models/projectsModel.js";
 
-// Validation du format de version (V ou V suivi de chiffres et points, ex: V1.0.0 ou v2 ou v10.2) ( max 2 points )
+// Validation du format de version (V1.0.0 ou v1.0.0)
 function isValidVersionFormat(version) {
-  const versionRegex = /^[vV]\d+(\.\d+){0,2}$/;
+  const versionRegex = /^[vV]\d+(\.\d+)*$/;
   return versionRegex.test(version);
 }
 
