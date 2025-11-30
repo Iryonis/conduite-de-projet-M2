@@ -85,7 +85,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
 
           <div class="flex flex-row justify-between mb-6">
             <!-- Statistiques du projet -->
-            <div class="grid grid-cols-1 md:grid-cols-2 w-2/3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 w-2/3 items-center gap-6">
               <div>
                 <div class="card">
                   <h3 class="text-lg font-semibold text-gray-900 mb-2">Issues & Tâches</h3>
@@ -164,245 +164,258 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
               </div>
             </div>
 
-            <div class="card">
-              <div class="space-y-2">
-                <!-- Members section -->
-                <h3 class="font-semibold text-gray-900 mb-2">Membres</h3>
-                <p class="text-lg font-semibold text-slate-700 inline-flex items-center gap-2">
-                  <!-- +1 pour le propriétaire -->
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke-width="1.5"
-                    stroke="currentColor"
-                    class="size-6 text-black"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"
-                    />
-                  </svg>
-                  @if (membersCount() === 1) {
-                    1 membre
-                  } @else {
-                    {{ membersCount() }} membres
+            <div>
+              <div class="card lg:min-w-[300px] ml-6">
+                <div class="space-y-2">
+                  <!-- Members section -->
+                  <h3 class="font-semibold text-gray-900 mb-2">Membres</h3>
+                  <p class="text-lg font-semibold text-slate-700 inline-flex items-center gap-2">
+                    <!-- +1 pour le propriétaire -->
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke-width="1.5"
+                      stroke="currentColor"
+                      class="size-6 text-black"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"
+                      />
+                    </svg>
+                    @if (membersCount() === 1) {
+                      1 membre
+                    } @else {
+                      {{ membersCount() }} membres
+                    }
+                  </p>
+                  <!-- Test section -->
+                  @if (this.isOwner()) {
+                    <div class="border-t border-gray-300 pt-3 my-3">
+                      <h3 class="font-semibold text-gray-900 mb-2">Tests</h3>
+                      <div
+                        class="rounded-lg cursor-pointer"
+                        (click)="updateTest()"
+                        [class.hover:bg-green-100]="!testChecked()"
+                        [class.hover:bg-red-100]="testChecked()"
+                      >
+                        @if (testLoadingDelayed()) {
+                          <div class="inline-flex items-center gap-2 m-2">
+                            <div
+                              class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"
+                            ></div>
+                            <span class="text-sm text-gray-600">Mise à jour du statut...</span>
+                          </div>
+                        } @else {
+                          <input
+                            type="checkbox"
+                            class="m-2 cursor-pointer"
+                            [checked]="testChecked()"
+                            [disabled]="testLoading()"
+                          />
+                          <label class="select-none cursor-pointer">
+                            Tous les tests sont passés
+                          </label>
+                        }
+                      </div>
+                    </div>
                   }
-                </p>
-                <!-- Test section -->
-                <div class="border-t border-gray-300 pt-3 my-3">
-                  <h3 class="font-semibold text-gray-900 mb-2">Tests</h3>
-                  <div
-                    class="rounded-lg cursor-pointer"
-                    (click)="updateTest()"
-                    [class.hover:bg-green-100]="!testChecked()"
-                    [class.hover:bg-red-100]="testChecked()"
-                  >
-                    @if (testLoadingDelayed()) {
-                      <div class="inline-flex items-center gap-2 m-2">
-                        <div
-                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"
-                        ></div>
-                        <span class="text-sm text-gray-600">Mise à jour du statut...</span>
+
+                  <!-- Releases section -->
+                  <div class="border-y py-3 my-3 border-gray-300">
+                    <a
+                      [routerLink]="['/project', projectId(), 'releases']"
+                      class="text-md font-semibold text-gray-800 cursor-pointer hover:text-purple-600"
+                    >
+                      Releases
+                    </a>
+                    @if (latestRelease()) {
+                      <div
+                        class="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer my-2"
+                        (click)="viewReleaseDetail()"
+                      >
+                        <div class="flex items-center gap-2 mb-1">
+                          <span
+                            class="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-purple-700 bg-purple-100 rounded-full"
+                          >
+                            {{ latestRelease()!.version }}
+                          </span>
+                          <span class="text-sm font-medium text-gray-900">
+                            {{ latestRelease()!.title }}
+                          </span>
+                        </div>
+                        @if (latestRelease()!.createdAt) {
+                          <div class="text-xs text-gray-500">
+                            {{ formatDate(latestRelease()!.createdAt!) }}
+                          </div>
+                        }
                       </div>
                     } @else {
-                      <input
-                        type="checkbox"
-                        class="m-2 cursor-pointer"
-                        [checked]="testChecked()"
-                        [disabled]="testLoading()"
-                      />
-                      <label class="select-none cursor-pointer"> Tous les tests sont passés </label>
+                      <div class="flex items-center gap-2 mb-2 text-sm text-gray-600">
+                        <p>Aucune release -</p>
+                        <a
+                          [routerLink]="['/project', projectId(), 'releases', 'new']"
+                          class="text-purple-600 hover:underline hover:text-purple-700 cursor-pointer"
+                          >Créer une nouvelle release</a
+                        >
+                      </div>
                     }
                   </div>
-                </div>
 
-                <!-- Releases section -->
-                <div class="border-y py-3 my-3 border-gray-300">
-                  <a
-                    [routerLink]="['/project', projectId(), 'releases']"
-                    class="text-md font-semibold text-gray-800 cursor-pointer hover:text-purple-600"
-                  >
-                    Releases
-                  </a>
-                  @if (latestRelease()) {
-                    <div
-                      class="p-3 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer my-2"
-                      (click)="viewReleaseDetail()"
+                  <h3 class="font-semibold text-gray-900 mb-2">Documentation</h3>
+
+                  <div class="flex flex-col lg:flex-row items-center justify-between lg:gap-3">
+                    <span
+                      class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2 break-all"
                     >
-                      <div class="flex items-center gap-2 mb-1">
-                        <span
-                          class="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-purple-700 bg-purple-100 rounded-full"
-                        >
-                          {{ latestRelease()!.version }}
-                        </span>
-                        <span class="text-sm font-medium text-gray-900">
-                          {{ latestRelease()!.title }}
-                        </span>
-                      </div>
-                      @if (latestRelease()!.createdAt) {
-                        <div class="text-xs text-gray-500">
-                          {{ formatDate(latestRelease()!.createdAt!) }}
-                        </div>
-                      }
-                    </div>
-                  } @else {
-                    <div class="flex items-center gap-2 mb-2 text-sm text-gray-600">
-                      <p>Aucune release -</p>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                        class="size-4 text-black hidden lg:inline-block"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                        />
+                      </svg>
+
+                      Utilisateur</span
+                    >
+                    @if (
+                      project()!.documentation?.user && (project()!.documentation?.user)![0] !== ''
+                    ) {
                       <a
-                        [routerLink]="['/project', projectId(), 'releases', 'new']"
-                        class="text-purple-600 hover:underline hover:text-purple-700 cursor-pointer"
-                        >Créer une nouvelle release</a
+                        class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1 break-all"
+                        href="{{ project()!.documentation?.user || '' }}"
+                        target="_blank"
                       >
-                    </div>
-                  }
-                </div>
-
-                <h3 class="font-semibold text-gray-900 mb-2">Documentation</h3>
-
-                <div class="flex flex-row items-center justify-between gap-3">
-                  <span class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke-width="1.5"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                      class="size-4 text-black"
+                        Cliquez ici
+                        <svg
+                          class="w-4 h-4 hidden lg:inline-block"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          />
+                        </svg>
+                      </a>
+                    } @else {
+                      <span class="text-sm break-all"> Pas de documentation </span>
+                    }
+                  </div>
+                  <div class="flex flex-col lg:flex-row items-center justify-between lg:gap-3">
+                    <span
+                      class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2  break-all"
                     >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                      />
-                    </svg>
-
-                    Utilisateur</span
-                  >
-                  @if (
-                    project()!.documentation?.user && (project()!.documentation?.user)![0] !== ''
-                  ) {
-                    <a
-                      class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1"
-                      href="{{ project()!.documentation?.user || '' }}"
-                      target="_blank"
-                    >
-                      Cliquez ici
                       <svg
-                        class="w-4 h-4"
+                        xmlns="http://www.w3.org/2000/svg"
                         fill="none"
-                        stroke="currentColor"
                         viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
                         aria-hidden="true"
+                        class="size-4 text-black hidden lg:inline-block"
                       >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
                         />
                       </svg>
-                    </a>
-                  } @else {
-                    <span class="text-sm"> Pas de documentation </span>
-                  }
-                </div>
-                <div class="flex flex-row items-center justify-between gap-3">
-                  <span class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke-width="1.5"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                      class="size-4 text-black"
+                      Administrateur</span
                     >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                      />
-                    </svg>
-                    Administrateur</span
-                  >
-                  @if (
-                    project()!.documentation?.admin && (project()!.documentation?.admin)![0] !== ''
-                  ) {
-                    <a
-                      class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1"
-                      href="{{ project()!.documentation?.admin || '' }}"
-                      target="_blank"
+                    @if (
+                      project()!.documentation?.admin &&
+                      (project()!.documentation?.admin)![0] !== ''
+                    ) {
+                      <a
+                        class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1 break-all"
+                        href="{{ project()!.documentation?.admin || '' }}"
+                        target="_blank"
+                      >
+                        Cliquez ici
+                        <svg
+                          class="w-4 h-4 hidden lg:inline-block"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          />
+                        </svg>
+                      </a>
+                    } @else {
+                      <span class="text-sm break-all"> Pas de documentation </span>
+                    }
+                  </div>
+                  <div class="flex flex-col lg:flex-row items-center justify-between lg:gap-3">
+                    <span
+                      class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2 break-all"
                     >
-                      Cliquez ici
                       <svg
-                        class="w-4 h-4"
+                        xmlns="http://www.w3.org/2000/svg"
                         fill="none"
-                        stroke="currentColor"
                         viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
                         aria-hidden="true"
+                        class="size-4 text-black hidden lg:inline-block"
                       >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
                         />
                       </svg>
-                    </a>
-                  } @else {
-                    <span class="text-sm"> Pas de documentation </span>
-                  }
-                </div>
-                <div class="flex flex-row items-center justify-between gap-3">
-                  <span class="text-sm font-semibold text-slate-700 inline-flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke-width="1.5"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                      class="size-4 text-black"
+                      Développeur</span
                     >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                      />
-                    </svg>
-                    Développeur</span
-                  >
-                  @if (
-                    project()!.documentation?.dev && (project()!.documentation?.dev)![0] !== ''
-                  ) {
-                    <a
-                      class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1"
-                      href="{{ project()!.documentation?.dev || '' }}"
-                      target="_blank"
-                    >
-                      Cliquez ici
-                      <svg
-                        class="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
+                    @if (
+                      project()!.documentation?.dev && (project()!.documentation?.dev)![0] !== ''
+                    ) {
+                      <a
+                        class="text-sm underline text-blue-600 hover:text-blue-800 visited:text-purple-600 break-all inline-flex items-center gap-1 break-all"
+                        href="{{ project()!.documentation?.dev || '' }}"
+                        target="_blank"
                       >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                        />
-                      </svg>
-                    </a>
-                  } @else {
-                    <span class="text-sm"> Pas de documentation </span>
-                  }
+                        Cliquez ici
+                        <svg
+                          class="w-4 h-4 hidden lg:inline-block"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                          />
+                        </svg>
+                      </a>
+                    } @else {
+                      <span class="text-sm  break-all"> Pas de documentation </span>
+                    }
+                  </div>
                 </div>
               </div>
             </div>

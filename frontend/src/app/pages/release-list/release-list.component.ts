@@ -81,7 +81,11 @@ const LOADING_DELAY = 300;
         @if (!loading() && releases().length > 0 && project()) {
           <div class="space-y-4">
             @for (release of releases(); track $index) {
-              <app-release-card [release]="release" [project]="project()!" />
+              <app-release-card
+                [release]="release"
+                [project]="project()!"
+                (onDeleted)="handleReleaseDeleted($event)"
+              />
             }
           </div>
         }
@@ -190,6 +194,14 @@ export class ReleaseListComponent implements OnInit {
       this.loading.set(false);
       this.loadingDelayed.set(false);
     }
+  }
+
+  /**
+   * Handle release deletion from child component
+   * @param releaseId - The ID of the deleted release
+   */
+  handleReleaseDeleted(releaseId: string): void {
+    this.releases.update((releases) => releases.filter((r) => (r._id ?? r.id) !== releaseId));
   }
 
   /**

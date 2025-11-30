@@ -1,4 +1,4 @@
-import { Component, input, inject } from '@angular/core';
+import { Component, input, inject, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -48,10 +48,10 @@ import type { Project } from '../../services/project.service';
         </div>
 
         @if (canEdit()) {
-          <div class="flex items-center gap-2">
-            <button class="btn btn-purple" (click)="editRelease()">
+          <div class="flex items-start gap-2">
+            <button class="btn btn-purple h-[40px]" (click)="editRelease()">
               <svg
-                class="w-5 h-5"
+                class="size-5"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -68,6 +68,7 @@ import type { Project } from '../../services/project.service';
             </button>
             <app-confirm-delete
               buttonText="Supprimer la release"
+              (onConfirmed)="deleteRelease()"
               id="{{ release()._id || release().id }}"
             />
           </div>
@@ -139,6 +140,8 @@ export class ReleaseCardComponent {
   release = input.required<Release>();
   project = input.required<Project>();
 
+  onDeleted = output<string>();
+
   /**
    * Check if current user can edit this release
    */
@@ -167,29 +170,22 @@ export class ReleaseCardComponent {
     }
   }
 
-  // /**
-  //  * Delete the release
-  //  */
-  // async deleteRelease(): Promise<void> {
-  //   const releaseId = this.release()._id ?? this.release().id;
-  //   if (!releaseId) return;
+  /**
+   * Delete the release
+   */
+  async deleteRelease(): Promise<void> {
+    const releaseId = this.release()._id ?? this.release().id;
+    if (!releaseId) return;
 
-  //   try {
-  //     await this.releaseService.deleteRelease(releaseId);
+    try {
+      await this.releaseService.deleteRelease(releaseId);
 
-  //     let projectId = '';
-  //     if (typeof this.release().project === 'string') {
-  //       projectId = this.release().project;
-  //     } else {
-  //       projectId = this.release().project._id || this.release().project.id || '';
-  //     }
-
-  //     // Reload the page to refresh the list
-  //     window.location.reload();
-  //   } catch (err: any) {
-  //     console.error('Erreur lors de la suppression:', err);
-  //   }
-  // }
+      // Emit event to parent component to refresh the list
+      this.onDeleted.emit(releaseId);
+    } catch (err: any) {
+      console.error('Erreur lors de la suppression:', err);
+    }
+  }
 
   /**
    * Get initials from name

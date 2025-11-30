@@ -24,6 +24,20 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
           </h1>
         </div>
 
+        <!-- Error message -->
+        @if (error()) {
+          <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+            {{ error() }}
+          </div>
+        }
+
+        <!-- Success message -->
+        @if (success()) {
+          <div class="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg">
+            {{ success() }}
+          </div>
+        }
+
         <!-- Form -->
         <div class="card">
           <form (ngSubmit)="handleSubmit($event)">
@@ -32,18 +46,23 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               <label for="version" class="label">
                 Version<span class="text-red-500">*</span>
               </label>
-              <input
-                type="text"
-                id="version"
-                [(ngModel)]="version"
-                name="version"
-                maxlength="15"
-                required
-                placeholder="v1.0.0"
-                class="input"
-                [disabled]="loading()"
-              />
-              <p class="text-xs text-gray-500 mt-1">Format demandé : V1.0.0 or v1.0.0</p>
+              <div class="flex items-center gap-2">
+                <span>V</span>
+                <input
+                  type="text"
+                  id="version"
+                  [(ngModel)]="version"
+                  name="version"
+                  maxlength="14"
+                  required
+                  placeholder="1.0.0"
+                  class="input"
+                  [disabled]="loading()"
+                />
+              </div>
+              <p class="text-xs text-gray-500 mt-1">
+                Format recommandé : 1.2.3 (1 -> majeur, 2 -> mineur, 3 -> patch)
+              </p>
             </div>
 
             <!-- Title -->
@@ -54,6 +73,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                 id="title"
                 [(ngModel)]="title"
                 name="title"
+                maxlength="100"
                 required
                 placeholder="Titre de la release"
                 class="input"
@@ -69,6 +89,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                 [(ngModel)]="description"
                 name="description"
                 rows="8"
+                maxlength="1000"
                 placeholder="Description détaillée de la release..."
                 class="input"
                 [disabled]="loading()"
@@ -95,31 +116,15 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               </p>
             </div>
 
-            <!-- Error message -->
-            @if (error()) {
-              <div class="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
-                {{ error() }}
-              </div>
-            }
-
-            <!-- Success message -->
-            @if (success()) {
-              <div class="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg">
-                {{ success() }}
-              </div>
-            }
-
             <!-- Buttons -->
             <div class="flex gap-4 pt-4">
               <app-go-back [route]="backRoute()" [isInForm]="true"></app-go-back>
               <button
                 type="submit"
-                [disabled]="loading() || version().trim().length < 6 || title().trim().length < 2"
+                [disabled]="loading() || !version().trim() || title().trim().length < 2"
                 [ngClass]="{
-                  'btn-disabled':
-                    loading() || version().trim().length < 6 || title().trim().length < 2,
-                  'btn-primary':
-                    !loading() && version().trim().length >= 6 && title().trim().length >= 2,
+                  'btn-disabled': loading() || !version().trim() || title().trim().length < 2,
+                  'btn-primary': !loading() && version().trim() && title().trim().length >= 2,
                 }"
                 class="btn btn-purple flex-1"
               >
@@ -198,11 +203,18 @@ export class ReleaseFormComponent implements OnInit {
 
   /**
    * Load the release for editing
+   * It pre-fills the form fields with existing data
    */
   private async loadRelease(): Promise<void> {
     try {
       const release = await this.releaseService.getReleaseById(this.releaseId());
-      this.version.set(release.version);
+
+      // Remove leading 'V' or 'v' from version for editing
+      const versionStr =
+        release.version.startsWith('V') || release.version.startsWith('v')
+          ? release.version.substring(1)
+          : release.version;
+      this.version.set(versionStr);
       this.title.set(release.title);
       this.description.set(release.description ?? '');
       this.url.set(release.url ?? '');
@@ -220,6 +232,11 @@ export class ReleaseFormComponent implements OnInit {
     if (!this.version().trim() || !this.title().trim()) {
       this.error.set('La version et le titre sont requis.');
       return;
+    } else if (!this.isVersionValid()) {
+      this.error.set(
+        'Format de version invalide : Utilisez le format 1.0.0 (nombres séparés par des points).',
+      );
+      return;
     }
 
     this.loading.set(true);
@@ -228,7 +245,7 @@ export class ReleaseFormComponent implements OnInit {
 
     try {
       const releaseData = {
-        version: this.version().trim(),
+        version: 'V' + this.version().trim(),
         title: this.title().trim(),
         description: this.description().trim() || undefined,
         url: this.url().trim() || undefined,
@@ -253,4 +270,13 @@ export class ReleaseFormComponent implements OnInit {
       this.loading.set(false);
     }
   }
+
+  /**
+   * Check if the version format is valid (e.g., 1, 1.0.0, 1.2.3.4, etc.)
+   * @returns true if valid, false otherwise
+   */
+  isVersionValid = (): boolean => {
+    const versionRegex = /^\d+(\.\d+)*$/;
+    return versionRegex.test(this.version().trim());
+  };
 }
