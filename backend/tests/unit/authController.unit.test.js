@@ -1,7 +1,21 @@
 // tests/unit/authController.unit.test.js
+
+/**
+ * Unit Tests for Authentication Controller
+ * 
+ * These tests verify the authentication logic in isolation using mocks.
+ * They do not connect to a real database and test only the business logic.
+ * 
+ * Test Coverage:
+ * - User registration with validation
+ * - User login with credential verification
+ * - Get all users functionality
+ * - Error handling for various scenarios
+ */
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock du modèle User
+// Mock User model
 vi.mock("../../src/models/userModel.js", () => {
   return {
     default: {
@@ -14,7 +28,7 @@ vi.mock("../../src/models/userModel.js", () => {
   };
 });
 
-// Mock bcrypt
+// Mock bcrypt for password hashing
 vi.mock("bcrypt", () => ({
   default: {
     compare: vi.fn(),
@@ -22,7 +36,7 @@ vi.mock("bcrypt", () => ({
   },
 }));
 
-// Mock jsonwebtoken
+// Mock jsonwebtoken for JWT generation
 vi.mock("jsonwebtoken", () => ({
   default: {
     sign: vi.fn(),
@@ -36,11 +50,12 @@ import jwt from "jsonwebtoken";
 import * as authController from "../../src/controllers/authController.js";
 
 beforeEach(() => {
+  // Clear all mock call history before each test
   vi.clearAllMocks();
 });
 
-describe("authController.registerUser - Tests unitaires", () => {
-  it("devrait créer un utilisateur avec succès", async () => {
+describe("authController.registerUser - Unit Tests", () => {
+  it("should create user successfully", async () => {
     const mockUser = {
       _id: "user123",
       name: "Test User",
@@ -48,7 +63,8 @@ describe("authController.registerUser - Tests unitaires", () => {
       password: "hashedPassword",
     };
 
-    User.findOne.mockResolvedValue(null); // Pas d'utilisateur existant
+    // Setup mocks
+    User.findOne.mockResolvedValue(null); // No existing user
     User.create.mockResolvedValue(mockUser);
     jwt.sign.mockReturnValue("jwt-token-123");
 
@@ -58,17 +74,21 @@ describe("authController.registerUser - Tests unitaires", () => {
       password: "password123",
     });
 
+    // Verify success response
     expect(result.success).toBe(true);
     expect(result.data.user).toHaveProperty("_id", "user123");
     expect(result.data.user).toHaveProperty("name", "Test User");
     expect(result.data.user).toHaveProperty("email", "test@example.com");
-    expect(result.data.user).not.toHaveProperty("password");
+    expect(result.data.user).not.toHaveProperty("password"); // Password excluded
     expect(result.data.token).toBe("jwt-token-123");
+    
+    // Verify correct function calls
     expect(User.findOne).toHaveBeenCalledWith({ email: "test@example.com" });
     expect(User.create).toHaveBeenCalled();
   });
 
-  it("devrait échouer si l'email existe déjà", async () => {
+  it("should fail if email already exists", async () => {
+    // Mock existing user
     User.findOne.mockResolvedValue({ email: "test@example.com" });
 
     const result = await authController.registerUser({
@@ -77,24 +97,26 @@ describe("authController.registerUser - Tests unitaires", () => {
       password: "password123",
     });
 
+    // Verify error response
     expect(result.success).toBe(false);
-    expect(result.message).toMatch(/existe déjà/i);
+    expect(result.message).toMatch(/already exists/i);
     expect(User.create).not.toHaveBeenCalled();
   });
 
-  it("devrait échouer si les champs requis sont manquants", async () => {
+  it("should fail if required fields are missing", async () => {
     const result = await authController.registerUser({
       name: "Test User",
-      // email manquant
+      // email missing
       password: "password123",
     });
 
+    // Verify validation error
     expect(result.success).toBe(false);
-    expect(result.message).toMatch(/champs requis/i);
+    expect(result.message).toMatch(/required fields/i);
     expect(User.create).not.toHaveBeenCalled();
   });
 
-  it("devrait gérer les erreurs de base de données", async () => {
+  it("should handle database errors", async () => {
     User.findOne.mockResolvedValue(null);
     User.create.mockRejectedValue(new Error("Database error"));
 
@@ -104,13 +126,14 @@ describe("authController.registerUser - Tests unitaires", () => {
       password: "password123",
     });
 
+    // Verify error is handled gracefully
     expect(result.success).toBe(false);
-    expect(result.message).toMatch(/Erreur lors de l'inscription/i);
+    expect(result.message).toMatch(/Registration error/i);
   });
 });
 
-describe("authController.loginUser - Tests unitaires", () => {
-  it("devrait connecter un utilisateur avec des identifiants valides", async () => {
+describe("authController.loginUser - Unit Tests", () => {
+  it("should login user with valid credentials", async () => {
     const mockUser = {
       _id: "user123",
       name: "Test User",
@@ -118,10 +141,11 @@ describe("authController.loginUser - Tests unitaires", () => {
       password: "hashedPassword",
     };
 
+    // Setup mocks for successful login
     User.findOne.mockReturnValue({
       select: vi.fn().mockResolvedValue(mockUser),
     });
-    bcrypt.compare.mockResolvedValue(true);
+    bcrypt.compare.mockResolvedValue(true); // Password matches
     jwt.sign.mockReturnValue("jwt-token-456");
 
     const result = await authController.loginUser(
@@ -129,17 +153,21 @@ describe("authController.loginUser - Tests unitaires", () => {
       "password123",
     );
 
+    // Verify successful login
     expect(result.success).toBe(true);
     expect(result.data.user).toHaveProperty("_id", "user123");
-    expect(result.data.user).not.toHaveProperty("password");
+    expect(result.data.user).not.toHaveProperty("password"); // Password excluded
     expect(result.data.token).toBe("jwt-token-456");
+    
+    // Verify password was compared
     expect(bcrypt.compare).toHaveBeenCalledWith(
       "password123",
       "hashedPassword",
     );
   });
 
-  it("devrait échouer si l'email n'existe pas", async () => {
+  it("should fail if email does not exist", async () => {
+    // Mock user not found
     User.findOne.mockReturnValue({
       select: vi.fn().mockResolvedValue(null),
     });
@@ -149,12 +177,13 @@ describe("authController.loginUser - Tests unitaires", () => {
       "password123",
     );
 
+    // Verify error response (generic message for security)
     expect(result.success).toBe(false);
-    expect(result.message).toMatch(/incorrect/i);
+    expect(result.message).toMatch(/Invalid email or password/i);
     expect(bcrypt.compare).not.toHaveBeenCalled();
   });
 
-  it("devrait échouer si le mot de passe est incorrect", async () => {
+  it("should fail if password is incorrect", async () => {
     const mockUser = {
       _id: "user123",
       email: "test@example.com",
@@ -164,29 +193,33 @@ describe("authController.loginUser - Tests unitaires", () => {
     User.findOne.mockReturnValue({
       select: vi.fn().mockResolvedValue(mockUser),
     });
-    bcrypt.compare.mockResolvedValue(false);
+    bcrypt.compare.mockResolvedValue(false); // Password does not match
 
     const result = await authController.loginUser(
       "test@example.com",
       "wrongpassword",
     );
 
+    // Verify error response (generic message for security)
     expect(result.success).toBe(false);
-    expect(result.message).toMatch(/incorrect/i);
+    expect(result.message).toMatch(/Invalid email or password/i);
     expect(jwt.sign).not.toHaveBeenCalled();
   });
 
-  it("devrait échouer si email ou password manquant", async () => {
+  it("should fail if email or password is missing", async () => {
+    // Test missing email
     const result1 = await authController.loginUser("", "password123");
     expect(result1.success).toBe(false);
-    expect(result1.message).toMatch(/requis/i);
+    expect(result1.message).toMatch(/required/i);
 
+    // Test missing password
     const result2 = await authController.loginUser("test@example.com", "");
     expect(result2.success).toBe(false);
-    expect(result2.message).toMatch(/requis/i);
+    expect(result2.message).toMatch(/required/i);
   });
 
-  it("devrait gérer les erreurs de base de données", async () => {
+  it("should handle database errors", async () => {
+    // Mock database error
     User.findOne.mockReturnValue({
       select: vi.fn().mockRejectedValue(new Error("Database error")),
     });
@@ -196,18 +229,20 @@ describe("authController.loginUser - Tests unitaires", () => {
       "password123",
     );
 
+    // Verify error is handled gracefully
     expect(result.success).toBe(false);
-    expect(result.message).toMatch(/Erreur lors de la connexion/i);
+    expect(result.message).toMatch(/Login error/i);
   });
 });
 
-describe("authController.getAllUsers - Tests unitaires", () => {
-  it("devrait retourner tous les utilisateurs", async () => {
+describe("authController.getAllUsers - Unit Tests", () => {
+  it("should return all users", async () => {
     const mockUsers = [
       { _id: "1", name: "User 1", email: "user1@example.com" },
       { _id: "2", name: "User 2", email: "user2@example.com" },
     ];
 
+    // Setup mocks
     User.countDocuments.mockResolvedValue(2);
     User.find.mockReturnValue({
       limit: vi.fn().mockResolvedValue(mockUsers),
@@ -215,12 +250,14 @@ describe("authController.getAllUsers - Tests unitaires", () => {
 
     const result = await authController.getAllUsers();
 
+    // Verify response
     expect(result.success).toBe(true);
     expect(result.data).toEqual(mockUsers);
     expect(result.total).toBe("2");
   });
 
-  it("devrait gérer le cas où il n'y a pas d'utilisateurs", async () => {
+  it("should handle case with no users", async () => {
+    // Setup mocks for empty database
     User.countDocuments.mockResolvedValue(0);
     User.find.mockReturnValue({
       limit: vi.fn().mockResolvedValue([]),
@@ -228,18 +265,21 @@ describe("authController.getAllUsers - Tests unitaires", () => {
 
     const result = await authController.getAllUsers();
 
+    // Verify empty response
     expect(result.success).toBe(true);
     expect(result.data).toEqual([]);
     expect(result.total).toBe("0");
   });
 
-  it("devrait gérer les erreurs", async () => {
+  it("should handle errors", async () => {
+    // Mock database error
     User.countDocuments.mockImplementation(() =>
       Promise.reject(new Error("Database error")),
     );
 
     const result = await authController.getAllUsers();
 
+    // Verify error is handled
     expect(result.success).toBe(false);
     expect(result.message).toMatch(/Users not found/i);
   });
