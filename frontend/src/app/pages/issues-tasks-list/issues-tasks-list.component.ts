@@ -149,7 +149,7 @@ interface IssueOrTask {
               class="input w-full"
             >
               <option value="">Tous</option>
-              @for (user of allUsers(); track $index) {
+              @for (user of allUsers(); track user._id || user.id) {
                 <option [value]="user._id || user.id">{{ user.name }}</option>
               }
             </select>
@@ -192,7 +192,7 @@ interface IssueOrTask {
 
       @if (!loading() && filteredItems().length > 0) {
         <div class="space-y-4">
-          @for (item of filteredItems(); track item._id || item.id) {
+          @for (item of paginatedItems(); track item._id || item.id) {
             <div
               (click)="viewItem(item)"
               class="card p-6 transition-all cursor-pointer group border-l-4"
@@ -348,8 +348,92 @@ interface IssueOrTask {
           }
         </div>
 
+        <!-- Pagination Controls -->
+        @if (totalPages() > 1) {
+          <div class="mt-8 flex flex-col items-center gap-4">
+            <div class="flex items-center gap-2">
+              <!-- Previous button -->
+              <button
+                (click)="previousPage()"
+                [disabled]="currentPage() === 1"
+                class="btn btn-ghost px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Page précédente"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+
+              <div class="flex items-center gap-2">
+                @for (page of pageNumbers(); track $index) {
+                  @if (page === '...') {
+                    <span class="px-3 py-2 text-gray-500" aria-hidden="true">...</span>
+                  } @else {
+                    <button
+                      (click)="goToPage(page)"
+                      [class.bg-blue-600]="currentPage() === page"
+                      [class.text-white]="currentPage() === page"
+                      [class.bg-gray-200]="currentPage() !== page"
+                      [class.text-gray-700]="currentPage() !== page"
+                      [class.hover:bg-blue-500]="currentPage() === page"
+                      [class.hover:bg-gray-300]="currentPage() !== page"
+                      class="btn btn-ghost px-3 py-2 min-w-[40px]"
+                      [attr.aria-label]="'Aller à la page ' + page"
+                      [attr.aria-current]="currentPage() === page ? 'page' : null"
+                    >
+                      {{ page }}
+                    </button>
+                  }
+                }
+              </div>
+
+              <!-- Next button -->
+              <button
+                (click)="nextPage()"
+                [disabled]="currentPage() === totalPages()"
+                class="btn btn-ghost px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Page suivante"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <p class="text-sm text-gray-600">
+              Page {{ currentPage() }} sur {{ totalPages() }} ({{ itemsPerPage }} éléments affichés
+              sur {{ totalItems() }} au total)
+            </p>
+          </div>
+        }
+
         <div class="mt-6 text-center text-gray-600 space-y-1">
-          <p>{{ filteredItems().length }} élément(s) sur {{ allItems().length }} au total</p>
+          <p>
+            {{ filteredItems().length }} élément(s) sélectionnés sur {{ allItems().length }} au
+            total
+          </p>
           <p class="text-sm">
             {{ countByType('issue') }} issues • {{ countByType('task') }} tâches
           </p>
@@ -389,6 +473,58 @@ export class IssuesTasksListComponent implements OnInit {
   selectedStatus = signal<string>('');
   selectedPriority = signal<string>('');
   selectedAssignee = signal<string>('');
+
+  // Pagination signals
+  currentPage = signal<number>(1);
+  itemsPerPage = 10;
+
+  /**
+   * Computed: Get total number of filtered items
+   */
+  totalItems = () => this.filteredItems().length;
+
+  /**
+   * Computed: Get total number of pages
+   */
+  totalPages = () => Math.ceil(this.filteredItems().length / this.itemsPerPage);
+
+  /**
+   * Computed: Get items for the current page
+   */
+  paginatedItems = () => {
+    const start = (this.currentPage() - 1) * this.itemsPerPage;
+    const end = start + this.itemsPerPage;
+    return this.filteredItems().slice(start, end);
+  };
+
+  /**
+   * Computed: Generate page numbers for pagination UI
+   */
+  pageNumbers = () => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    const pages: (number | string)[] = [];
+
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('...');
+
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+
+      if (current < total - 2) pages.push('...');
+      pages.push(total);
+    }
+
+    return pages;
+  };
 
   /**
    * Lifecycle hook called on component initialization
@@ -479,10 +615,14 @@ export class IssuesTasksListComponent implements OnInit {
    */
   async loadUsers() {
     try {
-      const users = await this.userService.getAllUsers();
-      this.allUsers.set(users);
+      const project = await this.projectService.getProjectById(this.projectId());
+      const members = [project.owner];
+      for (const member of project.members || []) {
+        members.push(member.user);
+      }
+      this.allUsers.set(members);
     } catch (err: any) {
-      console.error('Erreur chargement utilisateurs:', err);
+      console.error('Erreur lors du chargement des utilisateurs:', err);
     }
   }
 
@@ -511,6 +651,7 @@ export class IssuesTasksListComponent implements OnInit {
     }
 
     this.filteredItems.set(filtered);
+    this.currentPage.set(1);
   }
 
   /**
@@ -661,5 +802,43 @@ export class IssuesTasksListComponent implements OnInit {
    */
   isOverdue(dueDate: string): boolean {
     return new Date(dueDate) < new Date();
+  }
+
+  /**
+   * Navigate to previous page
+   */
+  previousPage(): void {
+    if (this.currentPage() > 1) {
+      this.currentPage.update((p) => p - 1);
+      this.scrollToTop();
+    }
+  }
+
+  /**
+   * Navigate to next page
+   */
+  nextPage(): void {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.update((p) => p + 1);
+      this.scrollToTop();
+    }
+  }
+
+  /**
+   * Navigate to specific page
+   * @param page - Page number to navigate to
+   */
+  goToPage(page: number | string): void {
+    if (typeof page === 'number' && page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+      this.scrollToTop();
+    }
+  }
+
+  /**
+   * Scroll to top of page smoothly
+   */
+  private scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

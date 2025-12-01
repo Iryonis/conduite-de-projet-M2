@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, inject } from '@angular/core';
+import { Component, OnInit, signal, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReleaseService, type Release } from '../../services/release.service';
@@ -22,7 +22,16 @@ const LOADING_DELAY = 300;
         <div class="flex items-center justify-between ">
           <div class="flex items-center gap-4">
             <app-go-back [route]="backRoute()"></app-go-back>
-            <h1 class="text-3xl font-bold text-gray-900">Releases</h1>
+            <h1 class="text-3xl font-bold text-gray-900 flex items-center gap-3">
+              Releases
+              @if (totalReleases() > 0) {
+                <span
+                  class="px-2 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-semibold"
+                >
+                  {{ totalReleases() }}
+                </span>
+              }
+            </h1>
           </div>
           <button class="btn btn-ghost group" (click)="createRelease()">
             <svg
@@ -80,7 +89,7 @@ const LOADING_DELAY = 300;
         <!-- Releases list -->
         @if (!loading() && releases().length > 0 && project()) {
           <div class="space-y-4">
-            @for (release of releases(); track $index) {
+            @for (release of paginatedReleases(); track $index) {
               <app-release-card
                 [release]="release"
                 [project]="project()!"
@@ -88,6 +97,83 @@ const LOADING_DELAY = 300;
               />
             }
           </div>
+
+          <!-- Pagination controls -->
+          @if (totalPages() > 1) {
+            <div class="flex items-center justify-center gap-2 mt-8">
+              <!-- Previous button -->
+              <button
+                (click)="previousPage()"
+                [disabled]="currentPage() === 1"
+                class="btn btn-ghost px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Page précédente"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+
+              <!-- Page numbers -->
+              <div class="flex items-center gap-1">
+                @for (page of pageNumbers(); track page) {
+                  @if (page === '...') {
+                    <span class="px-3 py-2 text-gray-500">...</span>
+                  } @else {
+                    <button
+                      (click)="goToPage(page)"
+                      [class.bg-purple-600]="currentPage() === page"
+                      [class.text-white]="currentPage() === page"
+                      [class.hover:bg-gray-200]="currentPage() !== page"
+                      class="btn btn-ghost px-3 py-2 min-w-[40px]"
+                      [attr.aria-current]="currentPage() === page ? 'page' : null"
+                    >
+                      {{ page }}
+                    </button>
+                  }
+                }
+              </div>
+
+              <!-- Next button -->
+              <button
+                (click)="nextPage()"
+                [disabled]="currentPage() === totalPages()"
+                class="btn btn-ghost px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Page suivante"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Page info -->
+            <div class="text-center text-sm text-gray-600 mt-4">
+              Page {{ currentPage() }} sur {{ totalPages() }} ({{ itemsPerPage }} releases affichées
+              sur {{ totalReleases() }} au total)
+            </div>
+          }
         }
 
         <!-- Empty state -->
@@ -146,7 +232,60 @@ export class ReleaseListComponent implements OnInit {
   error = signal<string | null>(null);
   backRoute = signal<string>('/');
 
+  // Pagination signals
+  currentPage = signal<number>(1);
+  itemsPerPage = 5;
+
   private loadingTimeout?: number;
+
+  /**
+   * Computed: Get total number of releases
+   */
+  totalReleases = computed(() => this.releases().length);
+
+  /**
+   * Computed: Get total number of pages
+   */
+  totalPages = computed(() => Math.ceil(this.totalReleases() / this.itemsPerPage));
+
+  /**
+   * Computed: Get releases for the current page
+   */
+  paginatedReleases = computed(() => {
+    const start = (this.currentPage() - 1) * this.itemsPerPage;
+    const end = start + this.itemsPerPage;
+    return this.releases().slice(start, end);
+  });
+
+  /**
+   * Computed: Generate page numbers for pagination UI
+   * Shows: 1 ... 3 4 5 ... 8 (example with current page = 4)
+   */
+  pageNumbers = computed(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    const pages: (number | string)[] = [];
+
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('...');
+
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+
+      if (current < total - 2) pages.push('...');
+      pages.push(total);
+    }
+
+    return pages;
+  });
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('projectId');
@@ -209,5 +348,43 @@ export class ReleaseListComponent implements OnInit {
    */
   createRelease(): void {
     this.router.navigate(['/project', this.projectId(), 'releases', 'new']);
+  }
+
+  /**
+   * Navigate to previous page
+   */
+  previousPage(): void {
+    if (this.currentPage() > 1) {
+      this.currentPage.update((p) => p - 1);
+      this.scrollToTop();
+    }
+  }
+
+  /**
+   * Navigate to next page
+   */
+  nextPage(): void {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.update((p) => p + 1);
+      this.scrollToTop();
+    }
+  }
+
+  /**
+   * Navigate to specific page
+   * @param page - Page number to navigate to
+   */
+  goToPage(page: number | string): void {
+    if (typeof page === 'number' && page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+      this.scrollToTop();
+    }
+  }
+
+  /**
+   * Scroll to top of page smoothly
+   */
+  private scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

@@ -30,7 +30,9 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
             <div class="card w-full">
               <form (ngSubmit)="submit()" class="space-y-6">
                 <div>
-                  <label class="label" for="name">Nom du projet*</label>
+                  <label class="label" for="name"
+                    >Nom du projet<span class="text-red-500">*</span></label
+                  >
                   <input
                     id="name"
                     name="name"
@@ -325,6 +327,7 @@ export class ProjectFormComponent implements OnInit {
     } catch (err: any) {
       this.error = err.message || 'Erreur lors du chargement';
     } finally {
+      this.setBackRoute();
       this.pageLoading = false;
     }
   }
@@ -525,9 +528,9 @@ export class ProjectFormComponent implements OnInit {
    */
   setBackRoute() {
     if (this.isEditMode() && this.projectId) {
-      this.router.navigate(['/project', this.projectId]);
+      this.backRoute.set('/project/' + this.projectId);
     } else {
-      this.router.navigateByUrl('/dashboard');
+      this.backRoute.set('/dashboard');
     }
   }
 }

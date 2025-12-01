@@ -212,7 +212,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                     </div>
                   </div>
                 } @else {
-                  <p class="text-gray-500 text-sm">Non assigné</p>
+                  <p class="text-gray-500 text-sm">Non assignée</p>
                 }
                 @if (task()!.dueDate) {
                   <div>

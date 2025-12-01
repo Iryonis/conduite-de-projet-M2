@@ -93,9 +93,10 @@ export async function updateIssue(issueId, updateData, userId) {
     const allowedFields = [
       "title",
       "description",
-      "priority",
-      "labels",
       "status",
+      "priority",
+      "assignedTo",
+      "labels",
     ];
     const filteredData = {};
 

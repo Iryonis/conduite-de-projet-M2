@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { IssueService, Issue } from '../../services/issue.service';
@@ -282,7 +282,7 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
 
             @if (!loadingTasks() && tasks().length > 0) {
               <div class="space-y-3">
-                @for (task of tasks(); track task._id || task.id) {
+                @for (task of paginatedTasks(); track task._id || task.id) {
                   <div
                     (click)="viewTask(task._id || task.id!)"
                     class="card hover:border-green-500 transition-all cursor-pointer group p-4"
@@ -368,6 +368,87 @@ import { ConfirmDeleteComponent } from '../../components/buttons/delete.componen
                   </div>
                 }
               </div>
+
+              <!-- Pagination Controls for Tasks -->
+              @if (totalPages() > 1) {
+                <div class="mt-6 flex flex-col items-center gap-4">
+                  <div class="flex items-center gap-2">
+                    <!-- Previous button -->
+                    <button
+                      (click)="previousPage()"
+                      [disabled]="currentPage() === 1"
+                      class="btn btn-ghost px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      aria-label="Page précédente"
+                    >
+                      <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 19l-7-7 7-7"
+                        />
+                      </svg>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                      @for (page of pageNumbers(); track $index) {
+                        @if (page === '...') {
+                          <span class="px-3 py-2 text-gray-500" aria-hidden="true">...</span>
+                        } @else {
+                          <button
+                            (click)="goToPage(page)"
+                            [class.bg-green-600]="currentPage() === page"
+                            [class.text-white]="currentPage() === page"
+                            [class.bg-gray-200]="currentPage() !== page"
+                            [class.text-gray-700]="currentPage() !== page"
+                            [class.hover:bg-green-500]="currentPage() === page"
+                            [class.hover:bg-gray-300]="currentPage() !== page"
+                            class="btn btn-ghost px-3 py-2 min-w-[40px]"
+                            [attr.aria-label]="'Aller à la page ' + page + ' des tâches'"
+                            [attr.aria-current]="currentPage() === page ? 'page' : null"
+                          >
+                            {{ page }}
+                          </button>
+                        }
+                      }
+                    </div>
+
+                    <!-- Next button -->
+                    <button
+                      (click)="nextPage()"
+                      [disabled]="currentPage() === totalPages()"
+                      class="btn btn-ghost px-3 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      aria-label="Page suivante"
+                    >
+                      <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <p class="text-sm text-gray-600">
+                    Page {{ currentPage() }} sur {{ totalPages() }} ({{ itemsPerPage }} tâches
+                    affichées sur {{ totalTasks() }} au total)
+                  </p>
+                </div>
+              }
             }
           </div>
         }
@@ -396,6 +477,60 @@ export class IssueDetailComponent implements OnInit {
   loadingTasks = signal<boolean>(false);
   error = signal<string>('');
   actionLoading = signal<string>(''); // Track which action is loading
+
+  // Pagination for tasks
+  currentPage = signal<number>(1);
+  itemsPerPage = 5;
+
+  /**
+   * Computed property that returns the total number of tasks.
+   */
+  totalTasks = computed(() => this.tasks().length);
+
+  /**
+   * Computed property that calculates the total number of pages for tasks.
+   */
+  totalPages = computed(() => Math.ceil(this.totalTasks() / this.itemsPerPage));
+
+  /**
+   * Computed property that returns the tasks for the current page.
+   */
+  paginatedTasks = computed(() => {
+    const startIndex = (this.currentPage() - 1) * this.itemsPerPage;
+    const endIndex = startIndex + this.itemsPerPage;
+    return this.tasks().slice(startIndex, endIndex);
+  });
+
+  /**
+   * Computed property that generates the page numbers array with ellipsis.
+   * Returns an array like [1, '...', 4, 5, 6, '...', 10] for better UX.
+   */
+  pageNumbers = computed(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    const pages: (number | string)[] = [];
+
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('...');
+
+      const startPage = Math.max(2, current - 1);
+      const endPage = Math.min(total - 1, current + 1);
+
+      for (let i = startPage; i <= endPage; i++) {
+        pages.push(i);
+      }
+
+      if (current < total - 2) pages.push('...');
+      pages.push(total);
+    }
+
+    return pages;
+  });
 
   private loadingTimeout: any;
   private readonly LOADING_DELAY = 300; // Time in ms before showing loading spinner
@@ -663,6 +798,44 @@ export class IssueDetailComponent implements OnInit {
    */
   isOverdue(dueDate: string): boolean {
     return new Date(dueDate) < new Date();
+  }
+
+  /**
+   * Navigate to the previous page of tasks.
+   */
+  previousPage() {
+    if (this.currentPage() > 1) {
+      this.currentPage.set(this.currentPage() - 1);
+      this.scrollToTasks();
+    }
+  }
+
+  /**
+   * Navigate to the next page of tasks.
+   */
+  nextPage() {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.set(this.currentPage() + 1);
+      this.scrollToTasks();
+    }
+  }
+
+  /**
+   * Navigate to a specific page of tasks.
+   * @param page - The page number to navigate to
+   */
+  goToPage(page: number | string) {
+    if (typeof page === 'number') {
+      this.currentPage.set(page);
+      this.scrollToTasks();
+    }
+  }
+
+  /**
+   * Scroll to the tasks section.
+   */
+  private scrollToTasks() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /**
