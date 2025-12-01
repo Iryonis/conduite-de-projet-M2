@@ -1,4 +1,19 @@
-// tests/integration/issuesController.integration.test.js
+/**
+ * File Path: tests/integration/issuesController.integration.test.js
+ *
+ * This file contains integration tests for the issues controller.
+ * It covers:
+ *  - Creating issues (createIssue)
+ *  - Updating issues (updateIssue)
+ *  - Deleting issues (deleteIssue)
+ *  - Closing and reopening issues (closeIssue, reopenIssue)
+ *  - Assigning issues (assignIssue)
+ *  - Fetching project issues with filters and sorting (getProjectIssues)
+ *  - Complex workflows and project statistics integrity
+ *
+ * The tests run against an in-memory MongoDB instance to ensure realistic
+ * behavior without impacting a real database.
+ */
 
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import User from "../../src/models/userModel.js";
@@ -11,6 +26,11 @@ import * as projectsController from "../../src/controllers/projectsController.js
 
 let testUser1, testUser2, testProject;
 
+/**
+ * Global setup:
+ *  - Connect to the in-memory database
+ *  - Sync indexes for User, Project, and Issue models
+ */
 beforeAll(async () => {
   await connectTestDB();
   await User.syncIndexes();
@@ -18,16 +38,26 @@ beforeAll(async () => {
   await Issue.syncIndexes?.();
 });
 
+/**
+ * Global teardown:
+ *  - Close the in-memory database connection and server
+ */
 afterAll(async () => {
   await closeTestDB();
 });
 
+/**
+ * Before each test:
+ *  - Clear User, Project, and Issue collections
+ *  - Create two test users
+ *  - Create a test project owned by testUser1
+ */
 beforeEach(async () => {
   await User.deleteMany({});
   await Project.deleteMany({});
   await Issue.deleteMany({});
 
-  // Créer les utilisateurs tests
+  // Create test users
   const user1Result = await authController.registerUser({
     name: "Test User 1",
     email: "user1@example.com",
@@ -42,7 +72,7 @@ beforeEach(async () => {
   });
   testUser2 = user2Result.data.user;
 
-  // Créer un projet test
+  // Create a test project
   const projectResult = await projectsController.addProject(
     {
       name: "Test Project",
@@ -53,8 +83,13 @@ beforeEach(async () => {
   testProject = projectResult.data;
 });
 
-describe("issuesController.createIssue - Tests d'intégration", () => {
-  it("devrait créer une issue avec tous les champs", async () => {
+/**
+ * ======================================================================
+ * issuesController.createIssue - Integration Tests
+ * ======================================================================
+ */
+describe("issuesController.createIssue - Integration Tests", () => {
+  it("should create an issue with all fields", async () => {
     const issueData = {
       projectId: testProject._id,
       title: "Critical Bug",
@@ -77,13 +112,13 @@ describe("issuesController.createIssue - Tests d'intégration", () => {
     expect(result.data.assignedTo._id.toString()).toBe(testUser1._id.toString());
     expect(result.data.createdBy._id.toString()).toBe(testUser1._id.toString());
 
-    // Vérifier dans la BD
+    // Verify in database
     const issueInDb = await Issue.findById(result.data._id);
     expect(issueInDb).toBeTruthy();
     expect(issueInDb.title).toBe("Critical Bug");
   });
 
-  it("devrait créer une issue avec les champs minimaux", async () => {
+  it("should create an issue with minimal required fields", async () => {
     const result = await issuesController.createIssue(
       {
         projectId: testProject._id,
@@ -100,7 +135,7 @@ describe("issuesController.createIssue - Tests d'intégration", () => {
     expect(result.data.issueNumber).toBe(1);
   });
 
-  it("devrait générer des issueNumbers incrémentaux", async () => {
+  it("should generate incremental issueNumbers", async () => {
     const issue1 = await issuesController.createIssue(
       {
         projectId: testProject._id,
@@ -133,7 +168,7 @@ describe("issuesController.createIssue - Tests d'intégration", () => {
     expect(issue3.data.issueNumber).toBe(3);
   });
 
-  it("devrait mettre à jour les statistiques du projet", async () => {
+  it("should update project statistics when creating issues", async () => {
     await issuesController.createIssue(
       {
         projectId: testProject._id,
@@ -157,7 +192,7 @@ describe("issuesController.createIssue - Tests d'intégration", () => {
     expect(updatedProject.issues).toHaveLength(2);
   });
 
-  it("devrait échouer si le projet n'existe pas", async () => {
+  it("should fail if project does not exist", async () => {
     const result = await issuesController.createIssue(
       {
         projectId: "507f1f77bcf86cd799439011",
@@ -171,7 +206,7 @@ describe("issuesController.createIssue - Tests d'intégration", () => {
     expect(result.message).toBe("Project not found");
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre du projet", async () => {
+  it("should fail if user is not a member of the project", async () => {
     const result = await issuesController.createIssue(
       {
         projectId: testProject._id,
@@ -185,8 +220,8 @@ describe("issuesController.createIssue - Tests d'intégration", () => {
     expect(result.message).toMatch(/must be a member of the project/i);
   });
 
-  it("devrait mettre test à false après création", async () => {
-    // Mettre test à true d'abord
+  it("should set test flag to false after issue creation", async () => {
+    // First set test=true on the project
     await projectsController.updateTestStatus(testProject._id, true, testUser1._id);
 
     await issuesController.createIssue(
@@ -203,7 +238,12 @@ describe("issuesController.createIssue - Tests d'intégration", () => {
   });
 });
 
-describe("issuesController.updateIssue - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * issuesController.updateIssue - Integration Tests
+ * ======================================================================
+ */
+describe("issuesController.updateIssue - Integration Tests", () => {
   let issueId;
 
   beforeEach(async () => {
@@ -220,7 +260,7 @@ describe("issuesController.updateIssue - Tests d'intégration", () => {
     issueId = result.data._id;
   });
 
-  it("devrait mettre à jour le titre de l'issue", async () => {
+  it("should update the issue title", async () => {
     const result = await issuesController.updateIssue(
       issueId,
       { title: "Updated Title" },
@@ -232,7 +272,7 @@ describe("issuesController.updateIssue - Tests d'intégration", () => {
     expect(result.data.description).toBe("Original description");
   });
 
-  it("devrait mettre à jour plusieurs champs", async () => {
+  it("should update multiple fields on the issue", async () => {
     const result = await issuesController.updateIssue(
       issueId,
       {
@@ -253,7 +293,7 @@ describe("issuesController.updateIssue - Tests d'intégration", () => {
     expect(result.data.labels).toEqual(["updated", "tags"]);
   });
 
-  it("devrait mettre à jour closedIssuesCount si status change à done", async () => {
+  it("should increment closedIssuesCount when status changes to done", async () => {
     const result = await issuesController.updateIssue(
       issueId,
       { status: "done" },
@@ -267,15 +307,15 @@ describe("issuesController.updateIssue - Tests d'intégration", () => {
     expect(updatedProject.stats.closedIssuesCount).toBe(1);
   });
 
-  it("devrait décrémenter closedIssuesCount si status change de done à autre", async () => {
-    // Fermer d'abord l'issue
+  it("should decrement closedIssuesCount when status changes from done to another status", async () => {
+    // First close the issue
     await issuesController.updateIssue(
       issueId,
       { status: "done" },
       testUser1._id,
     );
 
-    // Rouvrir l'issue
+    // Then reopen the issue
     const result = await issuesController.updateIssue(
       issueId,
       { status: "todo" },
@@ -289,7 +329,7 @@ describe("issuesController.updateIssue - Tests d'intégration", () => {
     expect(updatedProject.stats.closedIssuesCount).toBe(0);
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     const result = await issuesController.updateIssue(
       "507f1f77bcf86cd799439011",
       { title: "Updated" },
@@ -300,7 +340,7 @@ describe("issuesController.updateIssue - Tests d'intégration", () => {
     expect(result.message).toBe("Issue not found");
   });
 
-  it("devrait mettre test à false après modification", async () => {
+  it("should set test flag to false after updating an issue", async () => {
     await projectsController.updateTestStatus(testProject._id, true, testUser1._id);
 
     await issuesController.updateIssue(
@@ -314,7 +354,12 @@ describe("issuesController.updateIssue - Tests d'intégration", () => {
   });
 });
 
-describe("issuesController.deleteIssue - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * issuesController.deleteIssue - Integration Tests
+ * ======================================================================
+ */
+describe("issuesController.deleteIssue - Integration Tests", () => {
   let issueId;
 
   beforeEach(async () => {
@@ -329,18 +374,18 @@ describe("issuesController.deleteIssue - Tests d'intégration", () => {
     issueId = result.data._id;
   });
 
-  it("devrait supprimer une issue", async () => {
+  it("should delete an issue", async () => {
     const result = await issuesController.deleteIssue(issueId, testUser1._id);
 
     expect(result.success).toBe(true);
     expect(result.message).toBe("Issue deleted successfully");
 
-    // Vérifier que l'issue n'existe plus
+    // Verify issue no longer exists
     const issueInDb = await Issue.findById(issueId);
     expect(issueInDb).toBeNull();
   });
 
-  it("devrait mettre à jour les statistiques du projet", async () => {
+  it("should update project statistics after deletion", async () => {
     await issuesController.deleteIssue(issueId, testUser1._id);
 
     const updatedProject = await Project.findById(testProject._id);
@@ -348,11 +393,11 @@ describe("issuesController.deleteIssue - Tests d'intégration", () => {
     expect(updatedProject.issues).toHaveLength(0);
   });
 
-  it("devrait décrémenter closedIssuesCount si issue était fermée", async () => {
-    // Fermer l'issue d'abord
+  it("should decrement closedIssuesCount when a closed issue is deleted", async () => {
+    // Close the issue first
     await issuesController.closeIssue(issueId, testUser1._id);
 
-    // Supprimer l'issue
+    // Then delete it
     await issuesController.deleteIssue(issueId, testUser1._id);
 
     const updatedProject = await Project.findById(testProject._id);
@@ -361,7 +406,12 @@ describe("issuesController.deleteIssue - Tests d'intégration", () => {
   });
 });
 
-describe("issuesController.closeIssue - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * issuesController.closeIssue - Integration Tests
+ * ======================================================================
+ */
+describe("issuesController.closeIssue - Integration Tests", () => {
   let issueId;
 
   beforeEach(async () => {
@@ -376,7 +426,7 @@ describe("issuesController.closeIssue - Tests d'intégration", () => {
     issueId = result.data._id;
   });
 
-  it("devrait fermer une issue", async () => {
+  it("should close an issue", async () => {
     const result = await issuesController.closeIssue(issueId, testUser1._id);
 
     expect(result.success).toBe(true);
@@ -387,7 +437,7 @@ describe("issuesController.closeIssue - Tests d'intégration", () => {
     expect(updatedProject.stats.closedIssuesCount).toBe(1);
   });
 
-  it("devrait échouer si l'issue est déjà fermée", async () => {
+  it("should fail if the issue is already closed", async () => {
     await issuesController.closeIssue(issueId, testUser1._id);
 
     const result = await issuesController.closeIssue(issueId, testUser1._id);
@@ -397,7 +447,12 @@ describe("issuesController.closeIssue - Tests d'intégration", () => {
   });
 });
 
-describe("issuesController.reopenIssue - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * issuesController.reopenIssue - Integration Tests
+ * ======================================================================
+ */
+describe("issuesController.reopenIssue - Integration Tests", () => {
   let issueId;
 
   beforeEach(async () => {
@@ -413,7 +468,7 @@ describe("issuesController.reopenIssue - Tests d'intégration", () => {
     await issuesController.closeIssue(issueId, testUser1._id);
   });
 
-  it("devrait rouvrir une issue fermée", async () => {
+  it("should reopen a closed issue", async () => {
     const result = await issuesController.reopenIssue(issueId, testUser1._id);
 
     expect(result.success).toBe(true);
@@ -424,7 +479,7 @@ describe("issuesController.reopenIssue - Tests d'intégration", () => {
     expect(updatedProject.stats.closedIssuesCount).toBe(0);
   });
 
-  it("devrait échouer si l'issue est déjà ouverte", async () => {
+  it("should fail if the issue is already open", async () => {
     await issuesController.reopenIssue(issueId, testUser1._id);
 
     const result = await issuesController.reopenIssue(issueId, testUser1._id);
@@ -434,7 +489,12 @@ describe("issuesController.reopenIssue - Tests d'intégration", () => {
   });
 });
 
-describe("issuesController.assignIssue - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * issuesController.assignIssue - Integration Tests
+ * ======================================================================
+ */
+describe("issuesController.assignIssue - Integration Tests", () => {
   let issueId;
 
   beforeEach(async () => {
@@ -448,7 +508,7 @@ describe("issuesController.assignIssue - Tests d'intégration", () => {
     );
     issueId = result.data._id;
 
-    // Ajouter user2 au projet
+    // Add user2 as a project member
     await projectsController.addMember(
       testProject._id,
       testUser2._id,
@@ -456,7 +516,7 @@ describe("issuesController.assignIssue - Tests d'intégration", () => {
     );
   });
 
-  it("devrait assigner une issue à un utilisateur", async () => {
+  it("should assign an issue to a user", async () => {
     const result = await issuesController.assignIssue(
       issueId,
       testUser2._id,
@@ -467,7 +527,7 @@ describe("issuesController.assignIssue - Tests d'intégration", () => {
     expect(result.data.assignedTo._id.toString()).toBe(testUser2._id.toString());
   });
 
-  it("devrait permettre de réassigner une issue", async () => {
+  it("should allow reassigning an issue to another user", async () => {
     await issuesController.assignIssue(issueId, testUser1._id, testUser1._id);
 
     const result = await issuesController.assignIssue(
@@ -481,9 +541,14 @@ describe("issuesController.assignIssue - Tests d'intégration", () => {
   });
 });
 
-describe("issuesController.getProjectIssues - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * issuesController.getProjectIssues - Integration Tests
+ * ======================================================================
+ */
+describe("issuesController.getProjectIssues - Integration Tests", () => {
   beforeEach(async () => {
-    // Créer plusieurs issues avec différents statuts et priorités
+    // Create multiple issues with different statuses and priorities
     await issuesController.createIssue(
       {
         projectId: testProject._id,
@@ -518,7 +583,7 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
       testUser1._id,
     );
 
-    // Mettre à jour les statuts via updateIssue
+    // Update statuses via updateIssue
     await issuesController.updateIssue(
       issue2.data._id,
       { status: "in_progress" },
@@ -532,7 +597,7 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
     );
   });
 
-  it("devrait retourner toutes les issues d'un projet", async () => {
+  it("should return all issues for a project", async () => {
     const result = await issuesController.getProjectIssues(
       testProject._id,
       testUser1._id,
@@ -543,7 +608,7 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
     expect(result.total).toBe(3);
   });
 
-  it("devrait filtrer par statut", async () => {
+  it("should filter by status", async () => {
     const result = await issuesController.getProjectIssues(
       testProject._id,
       testUser1._id,
@@ -555,7 +620,7 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
     expect(result.data[0].status).toBe("todo");
   });
 
-  it("devrait filtrer par priorité", async () => {
+  it("should filter by priority", async () => {
     const result = await issuesController.getProjectIssues(
       testProject._id,
       testUser1._id,
@@ -567,7 +632,7 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
     expect(result.data[0].priority).toBe("high");
   });
 
-  it("devrait filtrer par labels", async () => {
+  it("should filter by labels", async () => {
     const result = await issuesController.getProjectIssues(
       testProject._id,
       testUser1._id,
@@ -579,7 +644,7 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
     expect(result.data[0].labels).toContain("bug");
   });
 
-  it("devrait trier par issueNumber", async () => {
+  it("should sort by issueNumber", async () => {
     const result = await issuesController.getProjectIssues(
       testProject._id,
       testUser1._id,
@@ -592,7 +657,7 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
     expect(result.data[2].issueNumber).toBe(3);
   });
 
-  it("devrait trier par titre", async () => {
+  it("should sort by title", async () => {
     const result = await issuesController.getProjectIssues(
       testProject._id,
       testUser1._id,
@@ -604,9 +669,14 @@ describe("issuesController.getProjectIssues - Tests d'intégration", () => {
   });
 });
 
-describe("Scénarios complexes avec issues", () => {
-  it("devrait gérer le workflow complet d'une issue", async () => {
-    // Créer l'issue
+/**
+ * ======================================================================
+ * Complex scenarios with issues
+ * ======================================================================
+ */
+describe("Complex scenarios with issues", () => {
+  it("should handle the full workflow of an issue", async () => {
+    // Create the issue
     const createResult = await issuesController.createIssue(
       {
         projectId: testProject._id,
@@ -620,7 +690,7 @@ describe("Scénarios complexes avec issues", () => {
     expect(createResult.data.status).toBe("todo");
     expect(createResult.data.issueNumber).toBe(1);
 
-    // Passer en in_progress
+    // Move to in_progress
     const progressResult = await issuesController.updateIssue(
       issueId,
       { status: "in_progress" },
@@ -628,14 +698,14 @@ describe("Scénarios complexes avec issues", () => {
     );
     expect(progressResult.data.status).toBe("in_progress");
 
-    // Fermer l'issue
+    // Close the issue
     const closeResult = await issuesController.closeIssue(
       issueId,
       testUser1._id,
     );
     expect(closeResult.data.status).toBe("done");
 
-    // Rouvrir l'issue
+    // Reopen the issue
     const reopenResult = await issuesController.reopenIssue(
       issueId,
       testUser1._id,
@@ -643,8 +713,8 @@ describe("Scénarios complexes avec issues", () => {
     expect(reopenResult.data.status).toBe("todo");
   });
 
-  it("devrait maintenir l'intégrité des statistiques du projet", async () => {
-    // Créer 5 issues
+  it("should maintain project statistics integrity", async () => {
+    // Create 5 issues
     const issues = [];
     for (let i = 1; i <= 5; i++) {
       const result = await issuesController.createIssue(
@@ -661,7 +731,7 @@ describe("Scénarios complexes avec issues", () => {
     let project = await Project.findById(testProject._id);
     expect(project.stats.issuesCount).toBe(5);
 
-    // Fermer 3 issues
+    // Close 3 issues
     await issuesController.closeIssue(issues[0]._id, testUser1._id);
     await issuesController.closeIssue(issues[1]._id, testUser1._id);
     await issuesController.closeIssue(issues[2]._id, testUser1._id);
@@ -669,7 +739,7 @@ describe("Scénarios complexes avec issues", () => {
     project = await Project.findById(testProject._id);
     expect(project.stats.closedIssuesCount).toBe(3);
 
-    // Supprimer 1 issue fermée
+    // Delete 1 closed issue
     await issuesController.deleteIssue(issues[0]._id, testUser1._id);
 
     project = await Project.findById(testProject._id);

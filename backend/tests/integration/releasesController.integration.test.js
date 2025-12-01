@@ -1,4 +1,18 @@
-// tests/integration/releasesController.integration.test.js
+/**
+ * File Path: tests/integration/releasesController.integration.test.js
+ *
+ * This file contains integration tests for the releases controller.
+ * It covers:
+ *  - Creating releases (createRelease)
+ *  - Updating releases (updateRelease)
+ *  - Deleting releases (deleteRelease)
+ *  - Listing project releases with filters and sorting (getProjectReleases)
+ *  - Fetching a single release by id (getReleaseById)
+ *  - Complex permission and lifecycle scenarios
+ *
+ * The tests run against an in-memory MongoDB instance to simulate
+ * real database behavior without impacting a real database.
+ */
 
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import User from "../../src/models/userModel.js";
@@ -11,6 +25,11 @@ import * as projectsController from "../../src/controllers/projectsController.js
 
 let testUser1, testUser2, testProject1, testProject2;
 
+/**
+ * Global setup:
+ *  - Connect to the in-memory test database
+ *  - Sync indexes for User, Project, and Release models
+ */
 beforeAll(async () => {
   await connectTestDB();
   await User.syncIndexes();
@@ -18,10 +37,20 @@ beforeAll(async () => {
   await Release.syncIndexes?.();
 });
 
+/**
+ * Global teardown:
+ *  - Close the in-memory test database
+ */
 afterAll(async () => {
   await closeTestDB();
 });
 
+/**
+ * Before each test:
+ *  - Clear User, Project, and Release collections
+ *  - Create two test users
+ *  - Create two test projects (each owned by a different user)
+ */
 beforeEach(async () => {
   await User.deleteMany({});
   await Project.deleteMany({});
@@ -62,6 +91,11 @@ beforeEach(async () => {
   testProject2 = project2Result.data;
 });
 
+/**
+ * ======================================================================
+ * releasesController.createRelease - Integration Tests
+ * ======================================================================
+ */
 describe("releasesController.createRelease - Integration Tests", () => {
   it("should create a release with all fields", async () => {
     const releaseData = {
@@ -113,7 +147,7 @@ describe("releasesController.createRelease - Integration Tests", () => {
     expect(result.data.title).toBe("Simple Release");
   });
 
-  it("should accept uppercase V format", async () => {
+  it("should accept uppercase V version format", async () => {
     const result = await releasesController.createRelease(
       {
         projectId: testProject1._id,
@@ -128,7 +162,7 @@ describe("releasesController.createRelease - Integration Tests", () => {
     expect(result.data.version).toBe("V2.3.1");
   });
 
-  it("should accept lowercase v format", async () => {
+  it("should accept lowercase v version format", async () => {
     const result = await releasesController.createRelease(
       {
         projectId: testProject1._id,
@@ -160,16 +194,16 @@ describe("releasesController.createRelease - Integration Tests", () => {
 
   /**
    * KNOWN ISSUE: Version validation regex is too permissive
-   * 
+   *
    * The current regex /^[vV]\d+(\.\d+)*$/ in isValidVersionFormat()
    * accepts "V1.0" when it should only accept "V1.0.0" format.
-   * 
+   *
    * This test is temporarily skipped until the controller is fixed.
-   * 
+   *
    * TO FIX: Update src/controllers/releasesController.js
    * Change regex from: /^[vV]\d+(\.\d+)*$/
    * To: /^[vV]\d+\.\d+\.\d+$/
-   * 
+   *
    * Expected behavior: Only accept exactly 3 numeric parts (major.minor.patch)
    */
   it.skip("should reject incomplete version format (V1.0) - TODO: Fix controller", async () => {
@@ -217,7 +251,7 @@ describe("releasesController.createRelease - Integration Tests", () => {
     expect(result.message).toMatch(/Only project owner or members/i);
   });
 
-  it("should allow member to create release", async () => {
+  it("should allow a project member to create a release", async () => {
     // Add user2 as member to project
     await projectsController.addMember(
       testProject1._id,
@@ -239,7 +273,7 @@ describe("releasesController.createRelease - Integration Tests", () => {
     expect(result.data.createdBy._id.toString()).toBe(testUser2._id.toString());
   });
 
-  it("should prevent duplicate versions for same project", async () => {
+  it("should prevent duplicate versions for the same project", async () => {
     await releasesController.createRelease(
       {
         projectId: testProject1._id,
@@ -292,7 +326,7 @@ describe("releasesController.createRelease - Integration Tests", () => {
     );
   });
 
-  it("should set test to false after creation", async () => {
+  it("should set project test flag to false after release creation", async () => {
     // Set test to true first
     await projectsController.updateTestStatus(
       testProject1._id,
@@ -315,6 +349,11 @@ describe("releasesController.createRelease - Integration Tests", () => {
   });
 });
 
+/**
+ * ======================================================================
+ * releasesController.updateRelease - Integration Tests
+ * ======================================================================
+ */
 describe("releasesController.updateRelease - Integration Tests", () => {
   let releaseId;
 
@@ -344,7 +383,7 @@ describe("releasesController.updateRelease - Integration Tests", () => {
     expect(result.data.description).toBe("Original description");
   });
 
-  it("should update multiple fields", async () => {
+  it("should update multiple fields of a release", async () => {
     const result = await releasesController.updateRelease(
       releaseId,
       {
@@ -361,7 +400,7 @@ describe("releasesController.updateRelease - Integration Tests", () => {
     expect(result.data.url).toBe("https://github.com/new");
   });
 
-  it("should update version if valid", async () => {
+  it("should update version if the new version is valid", async () => {
     const result = await releasesController.updateRelease(
       releaseId,
       { version: "V2.0.0" },
@@ -383,7 +422,7 @@ describe("releasesController.updateRelease - Integration Tests", () => {
     expect(result.message).toMatch(/Invalid version format/i);
   });
 
-  it("should fail if new version already exists", async () => {
+  it("should fail if the new version already exists for the project", async () => {
     // Create another release with V2.0.0
     await releasesController.createRelease(
       {
@@ -417,7 +456,7 @@ describe("releasesController.updateRelease - Integration Tests", () => {
     expect(result.message).toBe("Release not found");
   });
 
-  it("should set test to false after modification", async () => {
+  it("should set project test flag to false after release modification", async () => {
     await projectsController.updateTestStatus(
       testProject1._id,
       true,
@@ -435,6 +474,11 @@ describe("releasesController.updateRelease - Integration Tests", () => {
   });
 });
 
+/**
+ * ======================================================================
+ * releasesController.deleteRelease - Integration Tests
+ * ======================================================================
+ */
 describe("releasesController.deleteRelease - Integration Tests", () => {
   let releaseId;
 
@@ -451,7 +495,7 @@ describe("releasesController.deleteRelease - Integration Tests", () => {
     releaseId = result.data._id;
   });
 
-  it("should delete release (owner)", async () => {
+  it("should delete a release when requested by the owner", async () => {
     const result = await releasesController.deleteRelease(
       releaseId,
       testUser1._id,
@@ -465,7 +509,7 @@ describe("releasesController.deleteRelease - Integration Tests", () => {
     expect(releaseInDb).toBeNull();
   });
 
-  it("should fail if member attempts to delete", async () => {
+  it("should fail if a member attempts to delete a release", async () => {
     // Add user2 as member
     await projectsController.addMember(
       testProject1._id,
@@ -492,7 +536,7 @@ describe("releasesController.deleteRelease - Integration Tests", () => {
     expect(result.message).toBe("Release not found");
   });
 
-  it("should set test to false after deletion", async () => {
+  it("should set project test flag to false after deletion", async () => {
     await projectsController.updateTestStatus(
       testProject1._id,
       true,
@@ -506,6 +550,11 @@ describe("releasesController.deleteRelease - Integration Tests", () => {
   });
 });
 
+/**
+ * ======================================================================
+ * releasesController.getProjectReleases - Integration Tests
+ * ======================================================================
+ */
 describe("releasesController.getProjectReleases - Integration Tests", () => {
   beforeEach(async () => {
     // Create multiple releases
@@ -628,6 +677,11 @@ describe("releasesController.getProjectReleases - Integration Tests", () => {
   });
 });
 
+/**
+ * ======================================================================
+ * releasesController.getReleaseById - Integration Tests
+ * ======================================================================
+ */
 describe("releasesController.getReleaseById - Integration Tests", () => {
   let releaseId;
 
@@ -645,7 +699,7 @@ describe("releasesController.getReleaseById - Integration Tests", () => {
     releaseId = result.data._id;
   });
 
-  it("should return release with all details", async () => {
+  it("should return a release with all details", async () => {
     const result = await releasesController.getReleaseById(
       releaseId,
       testUser1._id,
@@ -668,7 +722,7 @@ describe("releasesController.getReleaseById - Integration Tests", () => {
     expect(result.message).toBe("Release not found");
   });
 
-  it("should fail if user does not have access", async () => {
+  it("should fail if user does not have access to the project", async () => {
     const result = await releasesController.getReleaseById(
       releaseId,
       testUser2._id,
@@ -679,6 +733,11 @@ describe("releasesController.getReleaseById - Integration Tests", () => {
   });
 });
 
+/**
+ * ======================================================================
+ * Complex scenarios with releases
+ * ======================================================================
+ */
 describe("Complex scenarios with releases", () => {
   it("should allow creating multiple releases for a project", async () => {
     const versions = ["V1.0.0", "V1.1.0", "V1.2.0", "V2.0.0", "V2.1.0"];

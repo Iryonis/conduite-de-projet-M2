@@ -1,4 +1,18 @@
-// tests/integration/projectsController.integration.test.js
+/**
+ * File Path: tests/integration/projectsController.integration.test.js
+ *
+ * This file contains integration tests for the projects controller.
+ * It covers:
+ *  - Creating projects (addProject)
+ *  - Fetching all projects for a user with filters and sorting (getAllProjects)
+ *  - Fetching a project by id with populated details (getProjectById)
+ *  - Updating projects (updateProject)
+ *  - Removing projects (removeProject)
+ *  - Managing project members (addMember, removeMember)
+ *
+ * The tests run against an in-memory MongoDB instance to simulate
+ * real database behavior without touching a production database.
+ */
 
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import User from "../../src/models/userModel.js";
@@ -9,21 +23,35 @@ import * as authController from "../../src/controllers/authController.js";
 
 let testUser1, testUser2;
 
+/**
+ * Global setup:
+ *  - Connect to the in-memory test database
+ *  - Sync indexes for User and Project models
+ */
 beforeAll(async () => {
   await connectTestDB();
   await User.syncIndexes();
   await Project.syncIndexes?.();
 });
 
+/**
+ * Global teardown:
+ *  - Close the in-memory test database
+ */
 afterAll(async () => {
   await closeTestDB();
 });
 
+/**
+ * Before each test:
+ *  - Clear User and Project collections
+ *  - Create two test users
+ */
 beforeEach(async () => {
   await User.deleteMany({});
   await Project.deleteMany({});
 
-  // Créer des utilisateurs tests
+  // Create test users
   const user1Result = await authController.registerUser({
     name: "Test User 1",
     email: "user1@example.com",
@@ -39,8 +67,13 @@ beforeEach(async () => {
   testUser2 = user2Result.data.user;
 });
 
-describe("projectsController.addProject - Tests d'intégration", () => {
-  it("devrait créer un projet avec owner et membre initial", async () => {
+/**
+ * ======================================================================
+ * projectsController.addProject - Integration Tests
+ * ======================================================================
+ */
+describe("projectsController.addProject - Integration Tests", () => {
+  it("should create a project with an owner and initial member state", async () => {
     const projectData = {
       name: "My First Project",
       description: "A test project",
@@ -57,13 +90,13 @@ describe("projectsController.addProject - Tests d'intégration", () => {
     expect(result.data.owner._id.toString()).toBe(testUser1._id.toString());
     expect(result.data.members).toHaveLength(0);
 
-    // Vérifier dans la BD
+    // Verify in the database
     const projectInDb = await Project.findById(result.data._id);
     expect(projectInDb).toBeTruthy();
     expect(projectInDb.name).toBe("My First Project");
   });
 
-  it("devrait créer un projet avec les valeurs par défaut", async () => {
+  it("should create a project with default values applied", async () => {
     const result = await projectsController.addProject(
       {
         name: "Minimal Project",
@@ -76,7 +109,7 @@ describe("projectsController.addProject - Tests d'intégration", () => {
     expect(result.data.status).toBe("active");
   });
 
-  it("devrait créer un projet avec tags", async () => {
+  it("should create a project with tags", async () => {
     const result = await projectsController.addProject(
       {
         name: "Tagged Project",
@@ -91,9 +124,14 @@ describe("projectsController.addProject - Tests d'intégration", () => {
   });
 });
 
-describe("projectsController.getAllProjects - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * projectsController.getAllProjects - Integration Tests
+ * ======================================================================
+ */
+describe("projectsController.getAllProjects - Integration Tests", () => {
   beforeEach(async () => {
-    // Créer plusieurs projets
+    // Create several projects
     await projectsController.addProject(
       {
         name: "Project 1",
@@ -124,7 +162,7 @@ describe("projectsController.getAllProjects - Tests d'intégration", () => {
     );
   });
 
-  it("devrait retourner tous les projets d'un utilisateur", async () => {
+  it("should return all projects for a user", async () => {
     const result = await projectsController.getAllProjects(testUser1._id);
 
     expect(result.success).toBe(true);
@@ -132,7 +170,7 @@ describe("projectsController.getAllProjects - Tests d'intégration", () => {
     expect(result.total).toBe(2);
   });
 
-  it("devrait filtrer par statut", async () => {
+  it("should filter projects by status", async () => {
     const result = await projectsController.getAllProjects(testUser1._id, {
       status: "active",
     });
@@ -142,7 +180,7 @@ describe("projectsController.getAllProjects - Tests d'intégration", () => {
     expect(result.data[0].name).toBe("Project 1");
   });
 
-  it("devrait filtrer par tags", async () => {
+  it("should filter projects by tags", async () => {
     const result = await projectsController.getAllProjects(testUser1._id, {
       tags: ["tag1"],
     });
@@ -152,16 +190,16 @@ describe("projectsController.getAllProjects - Tests d'intégration", () => {
     expect(result.data[0].name).toBe("Project 1");
   });
 
-  it("devrait retourner les projets triés par date de mise à jour", async () => {
+  it("should return projects sorted by last updated date", async () => {
     const result = await projectsController.getAllProjects(testUser1._id);
 
     expect(result.success).toBe(true);
-    // Le dernier créé devrait être en premier
+    // The last created/updated project should come first
     expect(result.data[0].name).toBe("Project 2");
   });
 
-  it("devrait inclure les projets où l'utilisateur est membre", async () => {
-    // Ajouter user2 comme membre d'un projet de user1
+  it("should include projects where the user is a member", async () => {
+    // Add user2 as a member of one of user1's projects
     const projects = await Project.find({ owner: testUser1._id });
     await projectsController.addMember(
       projects[0]._id,
@@ -172,12 +210,18 @@ describe("projectsController.getAllProjects - Tests d'intégration", () => {
     const result = await projectsController.getAllProjects(testUser2._id);
 
     expect(result.success).toBe(true);
-    expect(result.data.length).toBeGreaterThanOrEqual(2); // Son projet + celui où il est membre
+    // At least: their own project + project where they are a member
+    expect(result.data.length).toBeGreaterThanOrEqual(2);
   });
 });
 
-describe("projectsController.getProjectById - Tests d'intégration", () => {
-  it("devrait retourner un projet avec les détails complets", async () => {
+/**
+ * ======================================================================
+ * projectsController.getProjectById - Integration Tests
+ * ======================================================================
+ */
+describe("projectsController.getProjectById - Integration Tests", () => {
+  it("should return a project with full details", async () => {
     const createResult = await projectsController.addProject(
       {
         name: "Detailed Project",
@@ -196,7 +240,7 @@ describe("projectsController.getProjectById - Tests d'intégration", () => {
     expect(result.data.members).toHaveLength(0);
   });
 
-  it("devrait retourner une erreur pour un ID invalide", async () => {
+  it("should return an error for an invalid project id", async () => {
     const result = await projectsController.getProjectById(
       "507f1f77bcf86cd799439011",
     );
@@ -206,7 +250,12 @@ describe("projectsController.getProjectById - Tests d'intégration", () => {
   });
 });
 
-describe("projectsController.updateProject - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * projectsController.updateProject - Integration Tests
+ * ======================================================================
+ */
+describe("projectsController.updateProject - Integration Tests", () => {
   let projectId;
 
   beforeEach(async () => {
@@ -221,7 +270,7 @@ describe("projectsController.updateProject - Tests d'intégration", () => {
     projectId = result.data._id;
   });
 
-  it("devrait mettre à jour le nom du projet", async () => {
+  it("should update the project name", async () => {
     const result = await projectsController.updateProject(
       projectId,
       {
@@ -232,10 +281,11 @@ describe("projectsController.updateProject - Tests d'intégration", () => {
 
     expect(result.success).toBe(true);
     expect(result.data.name).toBe("Updated Name");
-    expect(result.data.description).toBe("Original description"); // Inchangé
+    // Description should remain unchanged
+    expect(result.data.description).toBe("Original description");
   });
 
-  it("devrait mettre à jour plusieurs champs", async () => {
+  it("should update multiple project fields", async () => {
     const result = await projectsController.updateProject(
       projectId,
       {
@@ -254,25 +304,32 @@ describe("projectsController.updateProject - Tests d'intégration", () => {
     expect(result.data.tags).toEqual(["updated", "tags"]);
   });
 
-  it("ne devrait pas modifier le owner ou les members", async () => {
+  it("should not modify owner or members when updating a project", async () => {
     const result = await projectsController.updateProject(
       projectId,
       {
         name: "Updated",
-        owner: testUser2._id, // Ne devrait pas être pris en compte
-        members: [], // Ne devrait pas être pris en compte
+        owner: testUser2._id, // Should be ignored
+        members: [], // Should be ignored
       },
       testUser1._id,
     );
 
     expect(result.success).toBe(true);
-    expect(result.data.owner._id.toString()).toBe(testUser1._id.toString()); // Inchangé
-    expect(result.data.members).toHaveLength(0); // Inchangé
+    // Owner must remain unchanged
+    expect(result.data.owner._id.toString()).toBe(testUser1._id.toString());
+    // Members must remain unchanged
+    expect(result.data.members).toHaveLength(0);
   });
 });
 
-describe("projectsController.removeProject - Tests d'intégration", () => {
-  it("devrait supprimer un projet", async () => {
+/**
+ * ======================================================================
+ * projectsController.removeProject - Integration Tests
+ * ======================================================================
+ */
+describe("projectsController.removeProject - Integration Tests", () => {
+  it("should remove a project", async () => {
     const createResult = await projectsController.addProject(
       {
         name: "To Delete",
@@ -289,7 +346,7 @@ describe("projectsController.removeProject - Tests d'intégration", () => {
     expect(deleteResult.success).toBe(true);
     expect(deleteResult.message).toBe("Project deleted successfully");
 
-    // Vérifier que le projet n'existe plus
+    // Verify that the project no longer exists
     const checkResult = await projectsController.getProjectById(
       createResult.data._id,
     );
@@ -297,7 +354,12 @@ describe("projectsController.removeProject - Tests d'intégration", () => {
   });
 });
 
-describe("projectsController - Gestion des membres", () => {
+/**
+ * ======================================================================
+ * projectsController - Members management Integration Tests
+ * ======================================================================
+ */
+describe("projectsController - Members management", () => {
   let projectId;
 
   beforeEach(async () => {
@@ -312,12 +374,13 @@ describe("projectsController - Gestion des membres", () => {
   });
 
   describe("addMember", () => {
-    it("devrait empêcher d'ajouter un membre existant", async () => {
+    it("should prevent adding an existing member twice", async () => {
       await projectsController.addMember(
         projectId,
         testUser2._id,
         testUser1._id,
       );
+
       const result = await projectsController.addMember(
         projectId,
         testUser2._id,
@@ -338,7 +401,7 @@ describe("projectsController - Gestion des membres", () => {
       );
     });
 
-    it("devrait retirer un membre", async () => {
+    it("should remove a member from the project", async () => {
       const result = await projectsController.removeMember(
         projectId,
         testUser2._id,
@@ -349,7 +412,7 @@ describe("projectsController - Gestion des membres", () => {
       expect(result.data.members).toHaveLength(0);
     });
 
-    it("devrait empêcher de retirer le propriétaire", async () => {
+    it("should prevent removing the project owner", async () => {
       const result = await projectsController.removeMember(
         projectId,
         testUser1._id,

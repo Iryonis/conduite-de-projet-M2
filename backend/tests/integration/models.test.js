@@ -1,28 +1,55 @@
-// tests/integration/models.test.js
+/**
+ * File Path: tests/integration/models.test.js
+ *
+ * This file contains integration tests for:
+ *  - User model (userModel)
+ *  - Project model (projectsModel)
+ *
+ * It validates:
+ *  - Required fields and validation rules
+ *  - Password hashing behavior on create and update
+ *  - Default values and enum constraints
+ *  - Project statistics initialization and timestamps
+ *  - Members and tags structure
+ *  - updatedAt timestamp behavior on save
+ */
 
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import User from "../../src/models/userModel.js";
 import Project from "../../src/models/projectsModel.js";
 import { connectTestDB, closeTestDB } from "../helpers/setupTestDB.js";
 
+/**
+ * Global setup:
+ *  - Connect to in-memory test database
+ *  - Sync indexes for User and Project models
+ */
 beforeAll(async () => {
   await connectTestDB();
   await User.syncIndexes();
   await Project.syncIndexes?.();
 });
 
+/**
+ * Global teardown:
+ *  - Close in-memory test database
+ */
 afterAll(async () => {
   await closeTestDB();
 });
 
+/**
+ * Before each test:
+ *  - Clear User and Project collections to ensure isolation
+ */
 beforeEach(async () => {
   await User.deleteMany({});
   await Project.deleteMany({});
 });
 
 describe("User Model", () => {
-  describe("Création d'utilisateur", () => {
-    it("devrait créer un utilisateur avec tous les champs requis", async () => {
+  describe("User creation", () => {
+    it("should create a user with all required fields", async () => {
       const userData = {
         name: "Test User",
         email: "test@example.com",
@@ -37,7 +64,7 @@ describe("User Model", () => {
       expect(user.projects).toEqual([]);
     });
 
-    it("devrait générer un ID unique pour chaque utilisateur", async () => {
+    it("should generate a unique ID for each user", async () => {
       const user1 = await User.create({
         name: "User 1",
         email: "user1@example.com",
@@ -55,7 +82,7 @@ describe("User Model", () => {
       expect(user1._id.toString()).not.toBe(user2._id.toString());
     });
 
-    it("devrait hasher le mot de passe avant la sauvegarde", async () => {
+    it("should hash the password before saving", async () => {
       const user = await User.create({
         name: "Test User",
         email: "test@example.com",
@@ -63,46 +90,46 @@ describe("User Model", () => {
       });
 
       expect(user.password).not.toBe("plainPassword");
-      expect(user.password).toMatch(/^\$2[aby]\$/); // Format bcrypt
+      expect(user.password).toMatch(/^\$2[aby]\$/); // bcrypt format
     });
 
-    it("devrait échouer sans nom", async () => {
+    it("should fail without a name", async () => {
       try {
         await User.create({
           email: "test@example.com",
           password: "password123",
         });
-        expect.fail("Devrait échouer");
+        expect.fail("Should have failed");
       } catch (error) {
         expect(error.message).toMatch(/required|Path `name` is required/);
       }
     });
 
-    it("devrait échouer sans email", async () => {
+    it("should fail without an email", async () => {
       try {
         await User.create({
           name: "Test User",
           password: "password123",
         });
-        expect.fail("Devrait échouer");
+        expect.fail("Should have failed");
       } catch (error) {
         expect(error.message).toMatch(/required|Path `email` is required/);
       }
     });
 
-    it("devrait échouer sans mot de passe", async () => {
+    it("should fail without a password", async () => {
       try {
         await User.create({
           name: "Test User",
           email: "test@example.com",
         });
-        expect.fail("Devrait échouer");
+        expect.fail("Should have failed");
       } catch (error) {
         expect(error.message).toMatch(/required|Path `password` is required/);
       }
     });
 
-    it("devrait empêcher les emails en double", async () => {
+    it("should prevent duplicate emails", async () => {
       await User.create({
         name: "User 1",
         email: "duplicate@example.com",
@@ -115,15 +142,16 @@ describe("User Model", () => {
           email: "duplicate@example.com",
           password: "pass123",
         });
-        expect.fail("Devrait échouer");
+        expect.fail("Should have failed");
       } catch (error) {
-        expect(error.code).toBe(11000); // Code d'erreur MongoDB pour duplicate key
+        // MongoDB error code for duplicate key
+        expect(error.code).toBe(11000);
       }
     });
   });
 
-  describe("Mise à jour d'utilisateur", () => {
-    it("devrait hasher le nouveau mot de passe lors d'une mise à jour", async () => {
+  describe("User update", () => {
+    it("should hash the new password on update", async () => {
       const user = await User.create({
         name: "Test User",
         email: "test@example.com",
@@ -140,7 +168,7 @@ describe("User Model", () => {
       expect(user.password).toMatch(/^\$2[aby]\$/);
     });
 
-    it("ne devrait pas hasher le mot de passe si non modifié", async () => {
+    it("should not re-hash the password if it is not modified", async () => {
       const user = await User.create({
         name: "Test User",
         email: "test@example.com",
@@ -160,6 +188,9 @@ describe("User Model", () => {
 describe("Project Model", () => {
   let testUser;
 
+  /**
+   * Create a fresh owner user before each Project Model test.
+   */
   beforeEach(async () => {
     testUser = await User.create({
       name: "Project Owner",
@@ -168,8 +199,8 @@ describe("Project Model", () => {
     });
   });
 
-  describe("Création de projet", () => {
-    it("devrait créer un projet avec tous les champs requis", async () => {
+  describe("Project creation", () => {
+    it("should create a project with all required fields", async () => {
       const projectData = {
         name: "Test Project",
         description: "A test project",
@@ -184,7 +215,7 @@ describe("Project Model", () => {
       expect(project.owner.toString()).toBe(testUser._id.toString());
     });
 
-    it("devrait appliquer les valeurs par défaut", async () => {
+    it("should apply default values", async () => {
       const project = await Project.create({
         name: "Minimal Project",
         owner: testUser._id,
@@ -197,7 +228,7 @@ describe("Project Model", () => {
       expect(project.tasks).toEqual([]);
     });
 
-    it("devrait initialiser les statistiques à zéro", async () => {
+    it("should initialize statistics to zero", async () => {
       const project = await Project.create({
         name: "Stats Project",
         owner: testUser._id,
@@ -209,7 +240,7 @@ describe("Project Model", () => {
       expect(project.stats.closedIssuesCount).toBe(0);
     });
 
-    it("devrait créer des timestamps automatiquement", async () => {
+    it("should automatically create timestamps", async () => {
       const project = await Project.create({
         name: "Timestamped Project",
         owner: testUser._id,
@@ -221,7 +252,7 @@ describe("Project Model", () => {
       expect(project.updatedAt).toBeInstanceOf(Date);
     });
 
-    it("devrait générer un ID unique pour chaque projet", async () => {
+    it("should generate a unique ID for each project", async () => {
       const project1 = await Project.create({
         name: "Project 1",
         owner: testUser._id,
@@ -237,7 +268,7 @@ describe("Project Model", () => {
       expect(project1._id.toString()).not.toBe(project2._id.toString());
     });
 
-    it("devrait accepter tous les statuts valides", async () => {
+    it("should accept all valid statuses", async () => {
       const statuses = [
         "active",
         "archived",
@@ -257,44 +288,44 @@ describe("Project Model", () => {
       }
     });
 
-    it("devrait rejeter un statut invalide", async () => {
+    it("should reject an invalid status", async () => {
       try {
         await Project.create({
           name: "Invalid Status Project",
           owner: testUser._id,
           status: "invalid-status",
         });
-        expect.fail("Devrait échouer");
+        expect.fail("Should have failed");
       } catch (error) {
         expect(error.message).toMatch(/is not a valid enum value/);
       }
     });
 
-    it("devrait échouer sans nom", async () => {
+    it("should fail without a name", async () => {
       try {
         await Project.create({
           owner: testUser._id,
         });
-        expect.fail("Devrait échouer");
+        expect.fail("Should have failed");
       } catch (error) {
         expect(error.message).toMatch(/required|Path `name` is required/);
       }
     });
 
-    it("devrait échouer sans owner", async () => {
+    it("should fail without an owner", async () => {
       try {
         await Project.create({
           name: "No Owner",
         });
-        expect.fail("Devrait échouer");
+        expect.fail("Should have failed");
       } catch (error) {
         expect(error.message).toMatch(/required|Path `owner` is required/);
       }
     });
   });
 
-  describe("Gestion des membres", () => {
-    it("devrait ajouter des membres", async () => {
+  describe("Members management", () => {
+    it("should add members to a project", async () => {
       const user2 = await User.create({
         name: "Member",
         email: "member@example.com",
@@ -320,7 +351,7 @@ describe("Project Model", () => {
   });
 
   describe("Tags", () => {
-    it("devrait accepter plusieurs tags", async () => {
+    it("should accept multiple tags", async () => {
       const project = await Project.create({
         name: "Tagged Project",
         owner: testUser._id,
@@ -331,8 +362,8 @@ describe("Project Model", () => {
     });
   });
 
-  describe("Mise à jour de projet", () => {
-    it("devrait mettre à jour le timestamp updatedAt", async () => {
+  describe("Project update", () => {
+    it("should update the updatedAt timestamp on save", async () => {
       const project = await Project.create({
         name: "Original Name",
         owner: testUser._id,
@@ -340,7 +371,7 @@ describe("Project Model", () => {
 
       const originalUpdatedAt = project.updatedAt;
 
-      // Attendre un peu pour s'assurer que le timestamp change
+      // Wait a bit to ensure the timestamp changes
       await new Promise((resolve) => setTimeout(resolve, 10));
 
       project.name = "Updated Name";

@@ -1,4 +1,42 @@
-// tests/unit/releasesController.unit.test.js
+/**
+ * File Path: tests/unit/releasesController.unit.test.js
+ *
+ * Unit Tests for Releases Controller
+ *
+ * These tests verify the business logic around project releases in isolation
+ * by mocking the underlying Mongoose models. They do not connect to a real
+ * database and focus only on controller behavior.
+ *
+ * Test Coverage:
+ * - createRelease:
+ *   - Creates a release with valid data and permissions
+ *   - Validates semantic version format (V1.0.0 / v2.5.3)
+ *   - Rejects invalid or duplicate versions
+ *   - Enforces project existence and access control (owner or member)
+ *   - Updates project flags (test field) after creation
+ *
+ * - updateRelease:
+ *   - Updates editable release fields
+ *   - Filters out non-updatable fields (project, createdBy)
+ *   - Validates new version format and uniqueness
+ *   - Enforces release existence and project access control
+ *   - Updates project flags (test field) after modification
+ *
+ * - deleteRelease:
+ *   - Deletes a release by ID
+ *   - Enforces project ownership for deletion
+ *   - Updates project flags (test field) after deletion
+ *
+ * - getProjectReleases:
+ *   - Returns all releases for a project
+ *   - Filters by version
+ *   - Supports sorting by date or version
+ *   - Enforces project existence and access control
+ *
+ * - getReleaseById:
+ *   - Returns a single release by ID
+ *   - Enforces access control (owner or member)
+ */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -171,26 +209,26 @@ describe("releasesController.createRelease - Unit Tests", () => {
 
   /**
    * KNOWN ISSUE: Version validation regex too permissive
-   * 
+   *
    * The current regex /^[vV]\d+(\.\d+)*$/ in isValidVersionFormat()
    * incorrectly accepts "V1.0" as valid when it should require "V1.0.0".
-   * 
+   *
    * This test is skipped until the controller is fixed.
-   * 
+   *
    * TO FIX in src/controllers/releasesController.js:
-   * 
+   *
    * Replace:
    * function isValidVersionFormat(version) {
    *   const versionRegex = /^[vV]\d+(\.\d+)*$/;
    *   return versionRegex.test(version);
    * }
-   * 
+   *
    * With:
    * function isValidVersionFormat(version) {
    *   const versionRegex = /^[vV]\d+\.\d+\.\d+$/;
    *   return versionRegex.test(version);
    * }
-   * 
+   *
    * Expected behavior after fix:
    * - V1.0.0 ✓ (valid)
    * - v2.5.3 ✓ (valid)

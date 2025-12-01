@@ -1,11 +1,11 @@
-// tests/unit/authController.unit.test.js
-
 /**
+ * File Path: tests/unit/authController.unit.test.js
+ *
  * Unit Tests for Authentication Controller
- * 
+ *
  * These tests verify the authentication logic in isolation using mocks.
  * They do not connect to a real database and test only the business logic.
- * 
+ *
  * Test Coverage:
  * - User registration with validation
  * - User login with credential verification
@@ -81,7 +81,7 @@ describe("authController.registerUser - Unit Tests", () => {
     expect(result.data.user).toHaveProperty("email", "test@example.com");
     expect(result.data.user).not.toHaveProperty("password"); // Password excluded
     expect(result.data.token).toBe("jwt-token-123");
-    
+
     // Verify correct function calls
     expect(User.findOne).toHaveBeenCalledWith({ email: "test@example.com" });
     expect(User.create).toHaveBeenCalled();
@@ -158,7 +158,7 @@ describe("authController.loginUser - Unit Tests", () => {
     expect(result.data.user).toHaveProperty("_id", "user123");
     expect(result.data.user).not.toHaveProperty("password"); // Password excluded
     expect(result.data.token).toBe("jwt-token-456");
-    
+
     // Verify password was compared
     expect(bcrypt.compare).toHaveBeenCalledWith(
       "password123",

@@ -1,7 +1,26 @@
-// tests/unit/issuesController.unit.test.js
+/**
+ * File Path: tests/unit/issuesController.unit.test.js
+ *
+ * Unit Tests for Issues Controller
+ *
+ * These tests verify the business logic for issue management in isolation using mocks.
+ * They do not connect to a real database and focus only on controller behavior.
+ *
+ * Test Coverage:
+ * - Issue creation with and without optional fields
+ * - Automatic issueNumber generation (first issue and subsequent issues)
+ * - Project flags and statistics updates on issue creation
+ * - Issue update with editable field filtering and closedIssuesCount updates
+ * - Issue deletion with project statistics updates
+ * - Closing and reopening issues
+ * - Assigning issues to project members
+ * - Retrieving project issues with filters and sorting
+ * - Retrieving a single issue by ID with access control
+ */
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock des modèles
+// Mock Issue and Project models
 vi.mock("../../src/models/issuesModel.js", () => {
   return {
     default: {
@@ -30,11 +49,12 @@ import Project from "../../src/models/projectsModel.js";
 import * as issuesController from "../../src/controllers/issuesController.js";
 
 beforeEach(() => {
+  // Clear all mocks before each test to avoid cross-test interference
   vi.clearAllMocks();
 });
 
-describe("issuesController.createIssue - Tests unitaires", () => {
-  it("devrait créer une issue avec succès", async () => {
+describe("issuesController.createIssue - Unit Tests", () => {
+  it("should create an issue successfully", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -98,7 +118,7 @@ describe("issuesController.createIssue - Tests unitaires", () => {
     expect(mockProject.save).toHaveBeenCalled();
   });
 
-  it("devrait générer issueNumber 1 pour la première issue", async () => {
+  it("should generate issueNumber 1 for the first issue", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -112,7 +132,7 @@ describe("issuesController.createIssue - Tests unitaires", () => {
     Project.findById.mockResolvedValue(mockProject);
     Issue.findOne.mockReturnValue({
       sort: vi.fn().mockReturnValue({
-        limit: vi.fn().mockResolvedValue(null), // Pas d'issue précédente
+        limit: vi.fn().mockResolvedValue(null), // No previous issue
       }),
     });
     Issue.create.mockResolvedValue({ _id: "issue123", issueNumber: 1 });
@@ -140,7 +160,7 @@ describe("issuesController.createIssue - Tests unitaires", () => {
     );
   });
 
-  it("devrait échouer si le projet n'existe pas", async () => {
+  it("should fail if the project does not exist", async () => {
     Project.findById.mockResolvedValue(null);
 
     const result = await issuesController.createIssue(
@@ -157,7 +177,7 @@ describe("issuesController.createIssue - Tests unitaires", () => {
     expect(Issue.create).not.toHaveBeenCalled();
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre du projet", async () => {
+  it("should fail if the user is not a member of the project", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -179,7 +199,7 @@ describe("issuesController.createIssue - Tests unitaires", () => {
     expect(result.message).toMatch(/must be a member of the project/i);
   });
 
-  it("devrait créer une issue avec tous les champs optionnels", async () => {
+  it("should create an issue with all optional fields", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -226,7 +246,7 @@ describe("issuesController.createIssue - Tests unitaires", () => {
     );
   });
 
-  it("devrait mettre test à false après création", async () => {
+  it("should set test to false after creation", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -266,8 +286,8 @@ describe("issuesController.createIssue - Tests unitaires", () => {
   });
 });
 
-describe("issuesController.updateIssue - Tests unitaires", () => {
-  it("devrait mettre à jour une issue", async () => {
+describe("issuesController.updateIssue - Unit Tests", () => {
+  it("should update an issue", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -309,7 +329,7 @@ describe("issuesController.updateIssue - Tests unitaires", () => {
     expect(result.data).toEqual(mockUpdatedIssue);
   });
 
-  it("devrait filtrer les champs modifiables", async () => {
+  it("should filter updatable fields", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -358,7 +378,7 @@ describe("issuesController.updateIssue - Tests unitaires", () => {
     );
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     Issue.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(null),
     });
@@ -373,7 +393,7 @@ describe("issuesController.updateIssue - Tests unitaires", () => {
     expect(result.message).toBe("Issue not found");
   });
 
-  it("devrait mettre à jour closedIssuesCount si status change à done", async () => {
+  it("should increment closedIssuesCount when status changes to done", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -412,7 +432,7 @@ describe("issuesController.updateIssue - Tests unitaires", () => {
     );
   });
 
-  it("devrait décrémenter closedIssuesCount si status change de done à autre", async () => {
+  it("should decrement closedIssuesCount when status changes from done to another value", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -452,8 +472,8 @@ describe("issuesController.updateIssue - Tests unitaires", () => {
   });
 });
 
-describe("issuesController.deleteIssue - Tests unitaires", () => {
-  it("devrait supprimer une issue", async () => {
+describe("issuesController.deleteIssue - Unit Tests", () => {
+  it("should delete an issue", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -479,7 +499,7 @@ describe("issuesController.deleteIssue - Tests unitaires", () => {
     expect(Issue.findByIdAndDelete).toHaveBeenCalledWith("issue123");
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     Issue.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(null),
     });
@@ -490,7 +510,7 @@ describe("issuesController.deleteIssue - Tests unitaires", () => {
     expect(result.message).toBe("Issue not found");
   });
 
-  it("devrait décrémenter issuesCount et closedIssuesCount si issue était fermée", async () => {
+  it("should decrement issuesCount and closedIssuesCount if the issue was closed", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -523,8 +543,8 @@ describe("issuesController.deleteIssue - Tests unitaires", () => {
   });
 });
 
-describe("issuesController.closeIssue - Tests unitaires", () => {
-  it("devrait fermer une issue", async () => {
+describe("issuesController.closeIssue - Unit Tests", () => {
+  it("should close an issue", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -545,12 +565,12 @@ describe("issuesController.closeIssue - Tests unitaires", () => {
       project: mockProject,
     };
 
-    // Premier appel pour récupérer l'issue
+    // First call to retrieve the issue
     Issue.findById.mockReturnValueOnce({
       populate: vi.fn().mockResolvedValue(mockIssue),
     });
-    
-    // Deuxième appel après save() pour retourner l'issue mise à jour
+
+    // Second call after save() to return the updated issue
     Issue.findById.mockReturnValueOnce({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -568,7 +588,7 @@ describe("issuesController.closeIssue - Tests unitaires", () => {
     expect(result.data.closedAt).toBeDefined();
   });
 
-  it("devrait échouer si l'issue est déjà fermée", async () => {
+  it("should fail if the issue is already closed", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -592,8 +612,8 @@ describe("issuesController.closeIssue - Tests unitaires", () => {
   });
 });
 
-describe("issuesController.reopenIssue - Tests unitaires", () => {
-  it("devrait rouvrir une issue fermée", async () => {
+describe("issuesController.reopenIssue - Unit Tests", () => {
+  it("should reopen a closed issue", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -615,12 +635,12 @@ describe("issuesController.reopenIssue - Tests unitaires", () => {
       project: mockProject,
     };
 
-    // Premier appel pour récupérer l'issue
+    // First call to retrieve the closed issue
     Issue.findById.mockReturnValueOnce({
       populate: vi.fn().mockResolvedValue(mockIssue),
     });
-    
-    // Deuxième appel après save() pour retourner l'issue mise à jour
+
+    // Second call after save() to return the reopened issue
     Issue.findById.mockReturnValueOnce({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -638,7 +658,7 @@ describe("issuesController.reopenIssue - Tests unitaires", () => {
     expect(result.data.closedAt).toBeNull();
   });
 
-  it("devrait échouer si l'issue est déjà ouverte", async () => {
+  it("should fail if the issue is already open", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -662,8 +682,8 @@ describe("issuesController.reopenIssue - Tests unitaires", () => {
   });
 });
 
-describe("issuesController.assignIssue - Tests unitaires", () => {
-  it("devrait assigner une issue à un utilisateur", async () => {
+describe("issuesController.assignIssue - Unit Tests", () => {
+  it("should assign an issue to a user", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -682,12 +702,12 @@ describe("issuesController.assignIssue - Tests unitaires", () => {
       project: mockProject,
     };
 
-    // Premier appel pour récupérer l'issue
+    // First call to retrieve the issue
     Issue.findById.mockReturnValueOnce({
       populate: vi.fn().mockResolvedValue(mockIssue),
     });
-    
-    // Deuxième appel après save() pour retourner l'issue mise à jour
+
+    // Second call after save() to return the updated issue
     Issue.findById.mockReturnValueOnce({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -706,7 +726,7 @@ describe("issuesController.assignIssue - Tests unitaires", () => {
     expect(result.data.assignedTo).toBe("user456");
   });
 
-  it("devrait échouer si l'utilisateur assigné n'est pas membre", async () => {
+  it("should fail if the assigned user is not a member of the project", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -733,8 +753,8 @@ describe("issuesController.assignIssue - Tests unitaires", () => {
   });
 });
 
-describe("issuesController.getProjectIssues - Tests unitaires", () => {
-  it("devrait retourner toutes les issues d'un projet", async () => {
+describe("issuesController.getProjectIssues - Unit Tests", () => {
+  it("should return all issues of a project", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -765,7 +785,7 @@ describe("issuesController.getProjectIssues - Tests unitaires", () => {
     expect(result.total).toBe(2);
   });
 
-  it("devrait filtrer par statut", async () => {
+  it("should filter by status", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -790,7 +810,7 @@ describe("issuesController.getProjectIssues - Tests unitaires", () => {
     );
   });
 
-  it("devrait trier par issueNumber", async () => {
+  it("should sort by issueNumber", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -816,8 +836,8 @@ describe("issuesController.getProjectIssues - Tests unitaires", () => {
   });
 });
 
-describe("issuesController.getIssueById - Tests unitaires", () => {
-  it("devrait retourner une issue par ID", async () => {
+describe("issuesController.getIssueById - Unit Tests", () => {
+  it("should return an issue by ID", async () => {
     const mockIssue = {
       _id: "issue123",
       title: "Test Issue",
@@ -845,7 +865,7 @@ describe("issuesController.getIssueById - Tests unitaires", () => {
     expect(result.data).toEqual(mockIssue);
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     Issue.findById.mockReturnValue({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
