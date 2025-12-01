@@ -1,3 +1,9 @@
+// src/tests/project-dashboard.component.spec.ts
+/**
+ * Test suite for ProjectDashboardComponent.
+ * Verifies initialization, project loading, navigation, and error handling.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -86,7 +92,16 @@ describe('ProjectDashboardComponent', () => {
   });
 
   it('should load project on init when id is present', async () => {
-    const mockProject: Project = { id: '123', name: 'Demo', stats: { tasksCount: 0, closedTasksCount: 0, issuesCount: 0, closedIssuesCount: 0 } } as any;
+    const mockProject: Project = {
+      id: '123',
+      name: 'Demo',
+      stats: {
+        tasksCount: 0,
+        closedTasksCount: 0,
+        issuesCount: 0,
+        closedIssuesCount: 0,
+      },
+    } as any;
     projectServiceMock.getProjectById.and.returnValue(
       Promise.resolve(mockProject),
     );

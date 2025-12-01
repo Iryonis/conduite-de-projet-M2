@@ -1,3 +1,9 @@
+// src/tests/home_redirect.guard.spec.ts
+/**
+ * Test suite for HomeRedirectGuard.
+ * Verifies redirection logic based on token and user$ observable state.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { of, throwError } from 'rxjs';

@@ -1,10 +1,12 @@
+// src/tests/delete.component.spec.ts
+/**
+ * Test suite for ConfirmDeleteComponent.
+ * Tests button display, confirmation animation, emission, cleanup, and edge cases.
+ */
+
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ConfirmDeleteComponent } from '../app/components/buttons/delete.component';
 
-/**
- * Test suite for ConfirmDeleteComponent
- * Tests button display, confirmation animation, emission, cleanup, and edge cases
- */
 describe('ConfirmDeleteComponent', () => {
   let component: ConfirmDeleteComponent;
   let fixture: ComponentFixture<ConfirmDeleteComponent>;
@@ -32,7 +34,7 @@ describe('ConfirmDeleteComponent', () => {
     });
 
     it('should display custom button text', () => {
-      // FIXED: Use componentRef.setInput() for signal inputs
+      // Use componentRef.setInput() for signal inputs
       fixture.componentRef.setInput('buttonText', 'Supprimer le projet');
       fixture.detectChanges();
 
@@ -43,7 +45,7 @@ describe('ConfirmDeleteComponent', () => {
     });
 
     it('should use provided id', () => {
-      // FIXED: Use componentRef.setInput() for signal inputs
+      // Use componentRef.setInput() for signal inputs
       fixture.componentRef.setInput('id', 'test-123');
       fixture.detectChanges();
 

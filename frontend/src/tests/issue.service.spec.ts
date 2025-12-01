@@ -1,3 +1,9 @@
+// src/tests/issue.service.spec.ts
+/**
+ * Test suite for IssueService.
+ * Tests all CRUD operations, specific actions, error handling, and edge cases.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import {
   HttpClientTestingModule,
@@ -6,10 +12,6 @@ import {
 
 import { IssueService, Issue } from '../app/services/issue.service';
 
-/**
- * Test suite for IssueService
- * Tests all CRUD operations, specific actions, error handling, and edge cases
- */
 describe('IssueService', () => {
   let service: IssueService;
   let httpMock: HttpTestingController;
@@ -26,7 +28,7 @@ describe('IssueService', () => {
   });
 
   afterEach(() => {
-    // Vérifie qu'il n'y a pas de requêtes HTTP en attente
+    // Verify that there are no pending HTTP requests
     httpMock.verify();
   });
 
@@ -36,7 +38,7 @@ describe('IssueService', () => {
     });
 
     it('should get issues by project', async () => {
-      // Arrange: Préparer les données de test
+      // Arrange: Prepare test data
       const projectId = 'project-123';
       const mockIssues: Issue[] = [
         {
@@ -63,17 +65,17 @@ describe('IssueService', () => {
         } as Issue,
       ];
 
-      // Act: Appeler la méthode du service
+      // Act: Call service method
       const promise = service.getIssuesByProject(projectId);
 
-      // Assert: Vérifier la requête HTTP
+      // Assert: Verify HTTP request
       const req = httpMock.expectOne(`${API_URL}/projects/${projectId}/issues`);
       expect(req.request.method).toBe('GET');
 
-      // Simuler la réponse du serveur
+      // Simulate server response
       req.flush({ success: true, data: mockIssues });
 
-      // Vérifier le résultat
+      // Verify result
       const result = await promise;
       expect(result).toEqual(mockIssues);
       expect(result.length).toBe(2);
@@ -90,7 +92,7 @@ describe('IssueService', () => {
 
       const promise = service.getIssuesByProject(projectId, filters);
 
-      // Vérifie l’URL complète avec query params
+      // Verify full URL with query params
       const req = httpMock.expectOne(
         `${API_URL}/projects/${projectId}/issues?status=todo&assignedTo=user-1&priority=high`,
       );
@@ -326,7 +328,7 @@ describe('IssueService', () => {
       const projectId = 'project-123';
       const invalidData = {
         projectId: projectId,
-        title: '', // Titre vide, invalide
+        title: '', // Empty title, invalid
         description: 'Test',
       };
 
@@ -380,7 +382,7 @@ describe('IssueService', () => {
       const promise = service.getIssuesByProject(projectId);
 
       const req = httpMock.expectOne(`${API_URL}/projects/${projectId}/issues`);
-      // Réponse sans le champ data
+      // Response without data field
       req.flush({ success: false, message: 'No data available' });
 
       await expectAsync(promise).toBeRejectedWithError(/No data available/);

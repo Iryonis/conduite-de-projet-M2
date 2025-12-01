@@ -1,3 +1,9 @@
+// src/tests/project-form.component.spec.ts
+/**
+ * Test suite for ProjectFormComponent.
+ * Verifies creation/edit modes, form validation, submission, and error handling.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';

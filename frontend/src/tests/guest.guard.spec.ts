@@ -1,3 +1,9 @@
+// src/tests/guest.guard.spec.ts
+/**
+ * Test suite for guestGuard.
+ * Verifies access rules for guest (unauthenticated) users versus authenticated users.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { guestGuard } from '../app/guards/guest.guard';

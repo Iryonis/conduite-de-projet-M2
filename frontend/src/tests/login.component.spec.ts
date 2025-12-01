@@ -1,3 +1,9 @@
+// src/tests/login.component.spec.ts
+/**
+ * Test suite for LoginComponent.
+ * Verifies creation, login submission behavior, navigation, and error handling.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';

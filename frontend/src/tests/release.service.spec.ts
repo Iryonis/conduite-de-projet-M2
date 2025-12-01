@@ -1,3 +1,9 @@
+// src/tests/release.service.spec.ts
+/**
+ * Test suite for ReleaseService.
+ * Covers CRUD operations, error handling, and edge cases for release management.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import {
   HttpClientTestingModule,
@@ -22,7 +28,7 @@ describe('ReleaseService', () => {
   });
 
   afterEach(() => {
-    // Vérifie qu'il n'y a pas de requêtes HTTP en attente
+    // Verify that there are no pending HTTP requests
     httpMock.verify();
   });
 
@@ -32,7 +38,7 @@ describe('ReleaseService', () => {
     });
 
     it('should get releases by project', async () => {
-      // Arrange: Préparer les données de test
+      // Arrange: Prepare test data
       const projectId = 'project-123';
       const mockReleases: Release[] = [
         {
@@ -58,17 +64,17 @@ describe('ReleaseService', () => {
         },
       ];
 
-      // Act: Appeler la méthode du service
+      // Act: Call the service method
       const promise = service.getReleasesByProject(projectId);
 
-      // Assert: Vérifier la requête HTTP
+      // Assert: Verify HTTP request
       const req = httpMock.expectOne(`${API_URL}/projects/${projectId}/releases`);
       expect(req.request.method).toBe('GET');
 
-      // Simuler la réponse du serveur
+      // Simulate server response
       req.flush({ success: true, data: mockReleases });
 
-      // Vérifier le résultat
+      // Verify result
       const result = await promise;
       expect(result).toEqual(mockReleases);
       expect(result.length).toBe(2);
@@ -226,7 +232,7 @@ describe('ReleaseService', () => {
     it('should handle validation errors on create', async () => {
       const projectId = 'project-123';
       const invalidData = {
-        version: '', // Version vide, invalide
+        version: '', // Empty version, invalid
         title: 'Test',
       };
 
@@ -258,7 +264,7 @@ describe('ReleaseService', () => {
     it('should return null on error when getting latest release', async () => {
       const projectId = 'project-error';
 
-      // Utiliser spyOn pour surveiller console.error
+      // Use spyOn to monitor console.error
       spyOn(console, 'error');
 
       const promise = service.getLatestRelease(projectId);
@@ -271,7 +277,7 @@ describe('ReleaseService', () => {
 
       const result = await promise;
       
-      // La méthode getLatestRelease catch l'erreur et retourne null
+      // getLatestRelease catches the error and returns null
       expect(result).toBeNull();
       expect(console.error).toHaveBeenCalled();
     });
@@ -402,7 +408,7 @@ describe('ReleaseService', () => {
       req.flush({ success: true, data: mockReleases });
 
       const result = await promise;
-      // Le premier élément devrait être le plus récent
+      // The first element should be the most recent
       expect(result[0].version).toBe('v3.0.0');
       expect(result[result.length - 1].version).toBe('v1.0.0');
     });

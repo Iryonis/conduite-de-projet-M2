@@ -1,3 +1,9 @@
+// src/tests/go_back.component.spec.ts
+/**
+ * Test suite for GoBackComponent.
+ * Verifies navigation behavior, styling, SVG icon, edge cases, and accessibility.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -17,7 +23,7 @@ describe('GoBackComponent', () => {
     component = fixture.componentInstance;
     router = TestBed.inject(Router);
     
-    // Espionner la navigation
+    // Spy on navigation
     spyOn(router, 'navigate');
     
     fixture.detectChanges();
@@ -223,15 +229,15 @@ describe('GoBackComponent', () => {
       const compiled = fixture.nativeElement as HTMLElement;
       const button = compiled.querySelector('button') as HTMLButtonElement;
       
-      // Premier clic avec route par défaut
+      // First click with default route
       button.click();
       expect(router.navigate).toHaveBeenCalledWith(['/']);
       
-      // Changer la route
+      // Change route
       fixture.componentRef.setInput('route', '/new-route');
       fixture.detectChanges();
       
-      // Deuxième clic avec nouvelle route
+      // Second click with new route
       button.click();
       expect(router.navigate).toHaveBeenCalledWith(['/new-route']);
     });
@@ -242,12 +248,12 @@ describe('GoBackComponent', () => {
       const compiled = fixture.nativeElement as HTMLElement;
       const button = compiled.querySelector('button') as HTMLButtonElement;
       
-      // Simuler l'appui sur Entrée
+      // Simulate pressing Enter
       const event = new KeyboardEvent('keydown', { key: 'Enter' });
       button.dispatchEvent(event);
       fixture.detectChanges();
       
-      // Le bouton devrait être cliquable au clavier
+      // Button should be keyboard clickable
       expect(button).toBeTruthy();
     });
 
@@ -255,7 +261,7 @@ describe('GoBackComponent', () => {
       const compiled = fixture.nativeElement as HTMLElement;
       const button = compiled.querySelector('button');
       
-      // Les boutons ont implicitement le rôle "button"
+      // Buttons implicitly have the "button" role
       expect(button?.tagName).toBe('BUTTON');
     });
   });

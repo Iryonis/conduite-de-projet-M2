@@ -1,3 +1,9 @@
+// src/tests/app.spec.ts
+/** 
+ * Documentation: Unit test file for the App component. 
+ * Contains creation and rendering tests.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';

@@ -1,3 +1,9 @@
+/**
+ * File Path: src/tests/task.service.spec.ts
+ * This file contains unit tests for the TaskService.
+ * It validates CRUD operations, specific actions, error handling, and edge cases.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import {
   HttpClientTestingModule,
@@ -9,8 +15,16 @@ import { TaskService, Task } from '../app/services/task.service';
 describe('TaskService', () => {
   let service: TaskService;
   let httpMock: HttpTestingController;
+
+  /**
+   * Base API URL used by the service
+   */
   const API_URL = '/api';
 
+  /**
+   * Runs before each test case.
+   * Initializes the testing module and injects dependencies.
+   */
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -21,18 +35,32 @@ describe('TaskService', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
+  /**
+   * Runs after each test case.
+   * Verifies that there are no pending HTTP requests.
+   */
   afterEach(() => {
-    // Vérifie qu'il n'y a pas de requêtes HTTP en attente
     httpMock.verify();
   });
 
+  /**
+   * ================================
+   * CRUD OPERATIONS TESTS
+   * ================================
+   */
   describe('CRUD Operations', () => {
+    /**
+     * Checks if the service is successfully created.
+     */
     it('should be created', () => {
       expect(service).toBeTruthy();
     });
 
+    /**
+     * Retrieves tasks by issue ID without filters.
+     */
     it('should get tasks by issue', async () => {
-      // Arrange: Préparer les données de test
+      // Arrange: Prepare test data
       const issueId = 'issue-123';
       const mockTasks: Task[] = [
         {
@@ -59,43 +87,49 @@ describe('TaskService', () => {
         } as Task,
       ];
 
-      // Act: Appeler la méthode du service
+      // Act: Call the service method
       const promise = service.getTasksByIssue(issueId);
 
-      // Assert: Vérifier la requête HTTP
+      // Assert: Verify HTTP request
       const req = httpMock.expectOne(`${API_URL}/issues/${issueId}/tasks`);
       expect(req.request.method).toBe('GET');
 
-      // Simuler la réponse du serveur
+      // Simulate backend response
       req.flush({ success: true, data: mockTasks });
 
-      // Vérifier le résultat
+      // Validate response
       const result = await promise;
       expect(result).toEqual(mockTasks);
       expect(result.length).toBe(2);
     });
 
+    /**
+     * Retrieves tasks by issue ID with filters.
+     */
     it('should get tasks by issue with filters', async () => {
-    const issueId = 'issue-123';
-    const filters = {
+      const issueId = 'issue-123';
+      const filters = {
         status: 'todo',
         priority: 'high',
         assignedTo: 'user-1',
-    };
+      };
 
-    const promise = service.getTasksByIssue(issueId, filters);
+      const promise = service.getTasksByIssue(issueId, filters);
 
-    // Utiliser expectOne avec l'URL complète incluant les paramètres
-    const req = httpMock.expectOne(
+      const req = httpMock.expectOne(
         `${API_URL}/issues/${issueId}/tasks?status=todo&assignedTo=user-1&priority=high`
-    );
-    expect(req.request.method).toBe('GET');
+      );
+      expect(req.request.method).toBe('GET');
 
-    req.flush({ success: true, data: [] });
+      req.flush({ success: true, data: [] });
 
-    const result = await promise;
-    expect(result).toEqual([]);
+      const result = await promise;
+      expect(result).toEqual([]);
     });
+
+    /**
+     * Retrieves a single task by its ID.
+     */
     it('should get task by id', async () => {
       const taskId = 'task-123';
       const mockTask: Task = {
@@ -121,6 +155,9 @@ describe('TaskService', () => {
       expect(result.title).toBe('Test Task');
     });
 
+    /**
+     * Creates a new task under a specific issue.
+     */
     it('should create task', async () => {
       const issueId = 'issue-123';
       const taskData = {
@@ -152,6 +189,9 @@ describe('TaskService', () => {
       expect(result._id).toBe('task-new');
     });
 
+    /**
+     * Updates an existing task.
+     */
     it('should update task', async () => {
       const taskId = 'task-123';
       const updateData = {
@@ -182,6 +222,9 @@ describe('TaskService', () => {
       expect(result.title).toBe('Updated Title');
     });
 
+    /**
+     * Deletes a task by its ID.
+     */
     it('should delete task', async () => {
       const taskId = 'task-123';
 
@@ -196,7 +239,15 @@ describe('TaskService', () => {
     });
   });
 
+  /**
+   * ================================
+   * SPECIFIC ACTIONS
+   * ================================
+   */
   describe('Specific Actions', () => {
+    /**
+     * Closes a task.
+     */
     it('should close task', async () => {
       const taskId = 'task-123';
       const mockClosedTask: Task = {
@@ -220,6 +271,9 @@ describe('TaskService', () => {
       expect(result.status).toBe('done');
     });
 
+    /**
+     * Reopens a closed task.
+     */
     it('should reopen task', async () => {
       const taskId = 'task-123';
       const mockReopenedTask: Task = {
@@ -243,6 +297,9 @@ describe('TaskService', () => {
       expect(result.status).toBe('todo');
     });
 
+    /**
+     * Retrieves issues by project for task creation.
+     */
     it('should get issues by project for task creation', async () => {
       const projectId = 'project-123';
       const mockIssues = [
@@ -263,7 +320,15 @@ describe('TaskService', () => {
     });
   });
 
+  /**
+   * ================================
+   * ERROR HANDLING
+   * ================================
+   */
   describe('Error Handling', () => {
+    /**
+     * Handles 404 error when a task is not found.
+     */
     it('should handle 404 error when getting task by id', async () => {
       const taskId = 'non-existent';
 
@@ -271,17 +336,20 @@ describe('TaskService', () => {
 
       const req = httpMock.expectOne(`${API_URL}/tasks/${taskId}`);
       req.flush(
-        { message: 'Tâche non trouvée' },
+        { message: 'Task not found' },
         { status: 404, statusText: 'Not Found' }
       );
 
-      await expectAsync(promise).toBeRejectedWithError('Tâche non trouvée');
+      await expectAsync(promise).toBeRejectedWithError('Task not found');
     });
 
+    /**
+     * Handles validation errors from backend.
+     */
     it('should handle validation errors', async () => {
       const issueId = 'issue-123';
       const invalidData = {
-        title: '', // Titre vide, invalide
+        title: '',
         description: 'Test',
       };
 
@@ -301,6 +369,9 @@ describe('TaskService', () => {
       await expectAsync(promise).toBeRejectedWithError(/Validation error.*Title is required/);
     });
 
+    /**
+     * Handles generic backend or network errors.
+     */
     it('should handle network errors gracefully', async () => {
       const issueId = 'issue-123';
 
@@ -315,6 +386,9 @@ describe('TaskService', () => {
       await expectAsync(promise).toBeRejectedWithError(/Server error/);
     });
 
+    /**
+     * Maps backend conflict errors correctly.
+     */
     it('should map backend error messages correctly', async () => {
       const taskId = 'task-123';
 
@@ -330,7 +404,15 @@ describe('TaskService', () => {
     });
   });
 
+  /**
+   * ================================
+   * EDGE CASES
+   * ================================
+   */
   describe('Edge Cases', () => {
+    /**
+     * Handles empty task list.
+     */
     it('should handle empty tasks array', async () => {
       const issueId = 'issue-empty';
 
@@ -344,6 +426,9 @@ describe('TaskService', () => {
       expect(result.length).toBe(0);
     });
 
+    /**
+     * Handles optional task description.
+     */
     it('should handle optional description', async () => {
       const issueId = 'issue-123';
       const taskData = {
@@ -370,6 +455,9 @@ describe('TaskService', () => {
       expect(result.description).toBeUndefined();
     });
 
+    /**
+     * Handles tasks with due date.
+     */
     it('should handle task with due date', async () => {
       const issueId = 'issue-123';
       const dueDate = '2024-12-31';
@@ -396,6 +484,9 @@ describe('TaskService', () => {
       expect(result.dueDate).toBe(dueDate);
     });
 
+    /**
+     * Handles tasks without assigned user.
+     */
     it('should handle task without assigned user', async () => {
       const taskId = 'task-123';
 
@@ -418,6 +509,9 @@ describe('TaskService', () => {
       expect(result.assignedTo).toBeUndefined();
     });
 
+    /**
+     * Handles populated issue object instead of simple ID.
+     */
     it('should handle populated issue object', async () => {
       const taskId = 'task-123';
 
