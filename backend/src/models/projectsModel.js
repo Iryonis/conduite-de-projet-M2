@@ -1,19 +1,37 @@
+/**
+ * Project Model
+ *
+ * Mongoose schema for project management with complete tracking of:
+ * - Project metadata (name, description, status, tags)
+ * - Ownership and team members
+ * - Statistics (issues, tasks counters)
+ * - Test status tracking
+ * - Documentation links (user, admin, dev)
+ * - References to related issues and tasks
+ *
+ * Features:
+ * - Automatic timestamps (createdAt, updatedAt)
+ * - Owner-member relationship management
+ * - Project lifecycle status tracking
+ * - Built-in statistics counters
+ */
+
 import { Schema, model } from "mongoose";
 
-// Setup schema
+// Project schema definition
 const projectSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
     description: { type: String, required: false, trim: true },
 
-    // Gestion de projet
+    // Project management
     status: {
       type: String,
       enum: ["active", "archived", "in_progress", "completed", "on_hold"],
       default: "active",
     },
 
-    // Relations
+    // Relationships
     owner: { type: Schema.Types.ObjectId, ref: "User", required: true },
     members: [
       {
@@ -22,10 +40,10 @@ const projectSchema = new Schema(
       },
     ],
 
-    // Métadonnées
+    // Metadata
     tags: [{ type: String, trim: true }],
 
-    // Statistiques et compteurs
+    // Statistics and counters
     stats: {
       tasksCount: { type: Number, default: 0 },
       closedTasksCount: { type: Number, default: 0 },
@@ -33,22 +51,22 @@ const projectSchema = new Schema(
       closedIssuesCount: { type: Number, default: 0 },
     },
 
-    // Gestion des tests
+    // Test management
     test: { type: Boolean, default: false },
 
-    // Documentation - tableau de tableaux d'URLs
+    // Documentation - arrays of URLs
     documentation: {
       user: [{ type: String, trim: true }],
       admin: [{ type: String, trim: true }],
       dev: [{ type: String, trim: true }],
     },
 
-    // Références vers les collections issues et tasks (à créer plus tard)
+    // References to issues and tasks collections
     issues: [{ type: Schema.Types.ObjectId, ref: "Issue" }],
     tasks: [{ type: Schema.Types.ObjectId, ref: "Task" }],
   },
   {
-    timestamps: true, // Ajoute createdAt et updatedAt automatiquement
+    timestamps: true, // Automatically adds createdAt and updatedAt
   },
 );
 

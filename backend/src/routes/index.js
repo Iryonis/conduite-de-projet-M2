@@ -551,7 +551,7 @@ router.route("/projects/:id/members/:userId").delete(async (req, res) => {
 });
 
 // ========================================
-// ROUTES POUR LA GESTION DES TESTS ET DOCUMENTATION
+// TEST AND DOCUMENTATION MANAGEMENT ROUTES
 // ========================================
 
 /**
@@ -685,7 +685,7 @@ router.route("/projects/:id/documentation").patch(async (req, res) => {
 });
 
 // ========================================
-// ROUTES POUR LA GESTION DES RELEASES
+// RELEASE MANAGEMENT ROUTES
 // ========================================
 
 /**
@@ -1033,7 +1033,7 @@ router.route("/releases/:id").delete(validateReleaseId, async (req, res) => {
 });
 
 // ========================================
-// ROUTES POUR LA GESTION DES ISSUES
+// ISSUE MANAGEMENT ROUTES
 // ========================================
 
 /**
@@ -1547,7 +1547,7 @@ router.route("/issues/:id").delete(validateIssueId, async (req, res) => {
 });
 
 // ========================================
-// ROUTES POUR LA GESTION DES TÂCHES
+// TASK MANAGEMENT ROUTES
 // ========================================
 
 /**

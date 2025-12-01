@@ -1,6 +1,19 @@
+/**
+ * Release Model
+ *
+ * Mongoose schema for project release/version management.
+ *
+ * Features:
+ * - Version tracking with unique constraint per project
+ * - Release notes and documentation URL
+ * - Automatic timestamps (createdAt, updatedAt)
+ * - Indexes for efficient querying
+ * - Composite unique index on version + project
+ */
+
 import { Schema, model } from "mongoose";
 
-// Setup schema
+// Release schema definition
 const releaseSchema = new Schema(
   {
     version: { type: String, required: true, trim: true },
@@ -8,20 +21,20 @@ const releaseSchema = new Schema(
     description: { type: String, required: false, trim: true },
     url: { type: String, required: false, trim: true },
 
-    // Relation vers le projet
+    // Relationship to project
     project: { type: Schema.Types.ObjectId, ref: "Project", required: true },
 
-    // Créateur de la release
+    // Release creator
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
   },
   {
-    timestamps: true, // Ajoute createdAt et updatedAt automatiquement
+    timestamps: true, // Automatically adds createdAt and updatedAt
   },
 );
 
-// Index pour faciliter les recherches
+// Indexes to optimize query performance
 releaseSchema.index({ project: 1 });
-releaseSchema.index({ version: 1, project: 1 }, { unique: true }); // Version unique par projet
+releaseSchema.index({ version: 1, project: 1 }, { unique: true }); // Version unique per project
 releaseSchema.index({ createdBy: 1 });
 
 export default model("Release", releaseSchema);

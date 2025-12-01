@@ -1,22 +1,39 @@
+/**
+ * @fileoverview Release controller module
+ * Handles all release/version-related operations including CRUD operations.
+ * Implements project membership-based access control and version format validation.
+ * Version format must follow pattern: V1.0.0 or v1.0.0
+ */
+
 import Release from "../models/releaseModel.js";
 import Project from "../models/projectsModel.js";
 
-// Validation du format de version (V1.0.0 ou v1.0.0)
+/**
+ * Validates version format (V1.0.0 or v1.0.0)
+ * @param {string} version - Version string to validate
+ * @returns {boolean} True if format is valid
+ */
 function isValidVersionFormat(version) {
   const versionRegex = /^[vV]\d+(\.\d+)*$/;
   return versionRegex.test(version);
 }
 
-// Get all releases for a project
+/**
+ * Retrieves all releases for a project with optional filtering and sorting (members and owner only)
+ * @param {string} projectId - Project ID
+ * @param {string} userId - ID of user making the request
+ * @param {Object} filters - Optional filters (version, sortBy, order)
+ * @returns {Promise<Object>} Result object with success flag, data array, and total count
+ */
 export async function getProjectReleases(projectId, userId, filters = {}) {
   try {
-    // Vérifier que l'utilisateur a accès au projet
+    // Verify that the user has access to the project
     const project = await Project.findById(projectId);
     if (!project) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur est owner ou membre
+    // Verify that the user is owner or member
     const isMember = project.members.some(
       (m) => m.user.toString() === userId.toString(),
     );
@@ -31,10 +48,10 @@ export async function getProjectReleases(projectId, userId, filters = {}) {
 
     let query = { project: projectId };
 
-    // Filtres additionnels
+    // Additional filters
     if (filters.version) query.version = filters.version;
 
-    // Construire le tri
+    // Build sort options
     let sortOptions = {};
     const sortBy = filters.sortBy || "date";
     const order = filters.order === "asc" ? 1 : -1;
@@ -61,7 +78,12 @@ export async function getProjectReleases(projectId, userId, filters = {}) {
   }
 }
 
-// Get release by ID
+/**
+ * Retrieves a single release by ID (members and owner only)
+ * @param {string} releaseId - Release ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and release data
+ */
 export async function getReleaseById(releaseId, userId) {
   try {
     const release = await Release.findById(releaseId)
@@ -72,7 +94,7 @@ export async function getReleaseById(releaseId, userId) {
       return { success: false, message: "Release not found" };
     }
 
-    // Vérifier l'accès au projet
+    // Verify access to the project
     const project = await Project.findById(release.project);
     const isMember = project.members.some(
       (m) => m.user.toString() === userId.toString(),
@@ -95,12 +117,18 @@ export async function getReleaseById(releaseId, userId) {
   }
 }
 
-// Create a new release
+/**
+ * Creates a new release for a project (members and owner only)
+ * Validates version format and ensures version uniqueness per project
+ * @param {Object} body - Release data (projectId, version, title, description, url)
+ * @param {string} userId - ID of user creating the release
+ * @returns {Promise<Object>} Result object with success flag and created release data
+ */
 export async function createRelease(body, userId) {
   try {
     const { projectId, version, title, description, url } = body;
 
-    // Valider le format de la version
+    // Validate version format
     if (!isValidVersionFormat(version)) {
       return {
         success: false,
@@ -108,13 +136,13 @@ export async function createRelease(body, userId) {
       };
     }
 
-    // Vérifier que le projet existe
+    // Verify that the project exists
     const project = await Project.findById(projectId);
     if (!project) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur est owner ou membre
+    // Verify that the user is owner or member
     const isMember = project.members.some(
       (m) => m.user.toString() === userId.toString(),
     );
@@ -127,7 +155,7 @@ export async function createRelease(body, userId) {
       };
     }
 
-    // Vérifier que la version n'existe pas déjà pour ce projet
+    // Verify that the version doesn't already exist for this project
     const existingRelease = await Release.findOne({
       project: projectId,
       version: version,
@@ -154,7 +182,7 @@ export async function createRelease(body, userId) {
       .populate("createdBy", "name email")
       .populate("project", "name");
 
-    // Remettre test à false car une release a été créée
+    // Reset test status to false because a release was created
     await Project.findByIdAndUpdate(projectId, { test: false });
 
     return { success: true, data: populatedRelease };
@@ -166,7 +194,14 @@ export async function createRelease(body, userId) {
   }
 }
 
-// Update a release
+/**
+ * Updates an existing release (members and owner only)
+ * Validates version format and uniqueness if version is being changed
+ * @param {string} releaseId - Release ID
+ * @param {Object} updateData - Fields to update (version, title, description, url)
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated release data
+ */
 export async function updateRelease(releaseId, updateData, userId) {
   try {
     const release = await Release.findById(releaseId);
@@ -175,7 +210,7 @@ export async function updateRelease(releaseId, updateData, userId) {
       return { success: false, message: "Release not found" };
     }
 
-    // Vérifier l'accès au projet
+    // Verify access to the project
     const project = await Project.findById(release.project);
     const isMember = project.members.some(
       (m) => m.user.toString() === userId.toString(),
@@ -189,7 +224,7 @@ export async function updateRelease(releaseId, updateData, userId) {
       };
     }
 
-    // Filtrer les champs modifiables
+    // Filter updatable fields
     const allowedFields = ["version", "title", "description", "url"];
     const filteredData = {};
 
@@ -199,9 +234,9 @@ export async function updateRelease(releaseId, updateData, userId) {
       }
     });
 
-    // Si la version change, vérifier le format et qu'elle n'existe pas déjà
+    // If version changes, verify format and that it doesn't already exist
     if (filteredData.version && filteredData.version !== release.version) {
-      // Valider le format de la nouvelle version
+      // Validate new version format
       if (!isValidVersionFormat(filteredData.version)) {
         return {
           success: false,
@@ -234,7 +269,7 @@ export async function updateRelease(releaseId, updateData, userId) {
       .populate("createdBy", "name email")
       .populate("project", "name");
 
-    // Remettre test à false car une release a été modifiée
+    // Reset test status to false because a release was modified
     await Project.findByIdAndUpdate(release.project, { test: false });
 
     return { success: true, data: updatedRelease };
@@ -246,7 +281,12 @@ export async function updateRelease(releaseId, updateData, userId) {
   }
 }
 
-// Delete a release
+/**
+ * Deletes a release (owner only)
+ * @param {string} releaseId - Release ID
+ * @param {string} userId - ID of user making the request (must be owner)
+ * @returns {Promise<Object>} Result object with success flag and confirmation message
+ */
 export async function deleteRelease(releaseId, userId) {
   try {
     const release = await Release.findById(releaseId);
@@ -255,7 +295,7 @@ export async function deleteRelease(releaseId, userId) {
       return { success: false, message: "Release not found" };
     }
 
-    // Vérifier l'accès au projet
+    // Verify access to the project
     const project = await Project.findById(release.project);
     const isOwner = project.owner.toString() === userId.toString();
 
@@ -268,7 +308,7 @@ export async function deleteRelease(releaseId, userId) {
 
     await Release.findByIdAndDelete(releaseId);
 
-    // Remettre test à false car une release a été supprimée
+    // Reset test status to false because a release was deleted
     await Project.findByIdAndUpdate(release.project, { test: false });
 
     return {

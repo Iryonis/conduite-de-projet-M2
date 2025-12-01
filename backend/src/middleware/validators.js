@@ -1,12 +1,39 @@
+/**
+ * Request Validation Middleware
+ *
+ * This module provides comprehensive input validation for all API endpoints using express-validator.
+ *
+ * Features:
+ * - Field-level validation (type, format, length, patterns)
+ * - Data sanitization (trim, normalize)
+ * - Detailed error messages for client feedback
+ * - Validation chains for authentication, projects, issues, tasks, and releases
+ *
+ * All validators follow the pattern:
+ * 1. Define validation rules using express-validator chains
+ * 2. Apply handleValidationErrors middleware to process results
+ * 3. Return 400 with detailed errors if validation fails
+ */
+
 import { body, param, validationResult } from "express-validator";
 
-// Middleware pour vérifier les erreurs de validation
+/**
+ * Middleware to check for validation errors
+ *
+ * Processes validation results from express-validator chains.
+ * Returns 400 with detailed error information if validation fails.
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {Object} 400 response with validation errors, or calls next()
+ */
 export const handleValidationErrors = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
-      message: "Erreur de validation",
+      message: "Validation error",
       errors: errors.array().map((err) => ({
         field: err.path,
         message: err.msg,
@@ -17,405 +44,461 @@ export const handleValidationErrors = (req, res, next) => {
 };
 
 // ==========================================
-// VALIDATIONS POUR L'AUTHENTIFICATION
+// AUTHENTICATION VALIDATIONS
 // ==========================================
 
+/**
+ * Validation chain for user registration
+ * Validates name, email format, and password strength
+ */
 export const validateRegister = [
   body("name")
     .trim()
     .notEmpty()
-    .withMessage("Le nom est requis")
+    .withMessage("Name is required")
     .isLength({ min: 2, max: 50 })
-    .withMessage("Le nom doit contenir entre 2 et 50 caractères"),
+    .withMessage("Name must be between 2 and 50 characters"),
 
   body("email")
     .trim()
     .notEmpty()
-    .withMessage("L'email est requis")
+    .withMessage("Email is required")
     .isEmail()
-    .withMessage("L'email doit être valide")
+    .withMessage("Email must be valid")
     .normalizeEmail(),
 
   body("password")
     .notEmpty()
-    .withMessage("Le mot de passe est requis")
+    .withMessage("Password is required")
     .isLength({ min: 6 })
-    .withMessage("Le mot de passe doit contenir au moins 6 caractères")
+    .withMessage("Password must be at least 6 characters")
     .matches(/\d/)
-    .withMessage("Le mot de passe doit contenir au moins un chiffre")
+    .withMessage("Password must contain at least one number")
     .matches(/[a-zA-Z]/)
-    .withMessage("Le mot de passe doit contenir au moins une lettre"),
+    .withMessage("Password must contain at least one letter"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for user login
+ * Validates email format and password presence
+ */
 export const validateLogin = [
   body("email")
     .trim()
     .notEmpty()
-    .withMessage("L'email est requis")
+    .withMessage("Email is required")
     .isEmail()
-    .withMessage("L'email doit être valide")
+    .withMessage("Email must be valid")
     .normalizeEmail(),
 
-  body("password").notEmpty().withMessage("Le mot de passe est requis"),
+  body("password").notEmpty().withMessage("Password is required"),
 
   handleValidationErrors,
 ];
 
 // ==========================================
-// VALIDATIONS POUR LES PROJETS
+// PROJECT VALIDATIONS
 // ==========================================
 
+/**
+ * Validation chain for project ID parameter
+ * Validates MongoDB ObjectId format
+ */
 export const validateProjectId = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID du projet est requis")
+    .withMessage("Project ID is required")
     .isMongoId()
-    .withMessage("L'ID du projet n'est pas valide"),
+    .withMessage("Project ID is not valid"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for creating a new project
+ * Validates project name, status, and tags
+ */
 export const validateAddProject = [
   body("name")
     .trim()
     .notEmpty()
-    .withMessage("Le nom du projet est requis")
+    .withMessage("Project name is required")
     .isLength({ min: 2, max: 100 })
-    .withMessage("Le nom doit contenir entre 2 et 100 caractères"),
+    .withMessage("Name must be between 2 and 100 characters"),
 
   body("status")
     .optional()
     .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
-    .withMessage("Statut invalide"),
+    .withMessage("Invalid status"),
 
-  body("tags")
-    .optional()
-    .isArray()
-    .withMessage("Les tags doivent être un tableau"),
+  body("tags").optional().isArray().withMessage("Tags must be an array"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for updating an existing project
+ * Validates project ID parameter and optional update fields
+ */
 export const validateUpdateProject = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID du projet est requis")
+    .withMessage("Project ID is required")
     .isMongoId()
-    .withMessage("L'ID du projet n'est pas valide"),
+    .withMessage("Project ID is not valid"),
 
   body("name")
     .optional()
     .trim()
     .isLength({ min: 2, max: 100 })
-    .withMessage("Le nom doit contenir entre 2 et 100 caractères"),
+    .withMessage("Name must be between 2 and 100 characters"),
 
   body("description")
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+    .withMessage("Description must not exceed 1000 characters"),
 
   body("status")
     .optional()
     .isIn(["active", "archived", "in_progress", "completed", "on_hold"])
-    .withMessage("Statut invalide"),
+    .withMessage("Invalid status"),
 
-  body("tags")
-    .optional()
-    .isArray()
-    .withMessage("Les tags doivent être un tableau"),
+  body("tags").optional().isArray().withMessage("Tags must be an array"),
 
   handleValidationErrors,
 ];
 
 // ==========================================
-// VALIDATIONS POUR LES ISSUES
+// ISSUE VALIDATIONS
 // ==========================================
 
+/**
+ * Validation chain for issue ID parameter
+ * Validates MongoDB ObjectId format
+ */
 export const validateIssueId = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID de l'issue est requis")
+    .withMessage("Issue ID is required")
     .isMongoId()
-    .withMessage("L'ID de l'issue n'est pas valide"),
+    .withMessage("Issue ID is not valid"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for creating a new issue
+ * Validates project ID, title, description, priority, labels, and assignment
+ */
 export const validateCreateIssue = [
   param("projectId")
     .notEmpty()
-    .withMessage("L'ID du projet est requis")
+    .withMessage("Project ID is required")
     .isMongoId()
-    .withMessage("L'ID du projet n'est pas valide"),
+    .withMessage("Project ID is not valid"),
 
   body("title")
     .trim()
     .notEmpty()
-    .withMessage("Le titre de l'issue est requis")
+    .withMessage("Issue title is required")
     .isLength({ min: 2, max: 100 })
-    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
+    .withMessage("Title must be between 2 and 100 characters"),
 
   body("description")
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+    .withMessage("Description must not exceed 1000 characters"),
 
   body("priority")
     .optional()
     .isIn(["low", "medium", "high", "critical"])
-    .withMessage("Priorité invalide"),
+    .withMessage("Invalid priority"),
 
-  body("labels")
-    .optional()
-    .isArray()
-    .withMessage("Les labels doivent être un tableau"),
+  body("labels").optional().isArray().withMessage("Labels must be an array"),
 
   body("assignedTo")
     .optional()
     .isMongoId()
-    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+    .withMessage("Assigned user ID is not valid"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for updating an existing issue
+ * Validates issue ID and optional update fields
+ */
 export const validateUpdateIssue = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID de l'issue est requis")
+    .withMessage("Issue ID is required")
     .isMongoId()
-    .withMessage("L'ID de l'issue n'est pas valide"),
+    .withMessage("Issue ID is not valid"),
 
   body("title")
     .optional()
     .trim()
     .isLength({ min: 2, max: 100 })
-    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
+    .withMessage("Title must be between 2 and 100 characters"),
 
   body("description")
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+    .withMessage("Description must not exceed 1000 characters"),
 
   body("priority")
     .optional()
     .isIn(["low", "medium", "high", "critical"])
-    .withMessage("Priorité invalide"),
+    .withMessage("Invalid priority"),
 
-  body("labels")
-    .optional()
-    .isArray()
-    .withMessage("Les labels doivent être un tableau"),
+  body("labels").optional().isArray().withMessage("Labels must be an array"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for assigning an issue to a user
+ * Validates issue ID and assigned user ID
+ */
 export const validateAssignIssue = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID de l'issue est requis")
+    .withMessage("Issue ID is required")
     .isMongoId()
-    .withMessage("L'ID de l'issue n'est pas valide"),
+    .withMessage("Issue ID is not valid"),
 
   body("assignedTo")
     .notEmpty()
-    .withMessage("L'ID de l'utilisateur assigné est requis")
+    .withMessage("Assigned user ID is required")
     .isMongoId()
-    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+    .withMessage("Assigned user ID is not valid"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for project ID as route parameter
+ * Used for issue-related routes that require project context
+ */
 export const validateProjectIdParam = [
   param("projectId")
     .notEmpty()
-    .withMessage("L'ID du projet est requis")
+    .withMessage("Project ID is required")
     .isMongoId()
-    .withMessage("L'ID du projet n'est pas valide"),
+    .withMessage("Project ID is not valid"),
 
   handleValidationErrors,
 ];
 
 // ==========================================
-// VALIDATIONS POUR LES TÂCHES
+// TASK VALIDATIONS
 // ==========================================
 
+/**
+ * Validation chain for task ID parameter
+ * Validates MongoDB ObjectId format
+ */
 export const validateTaskId = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID de la tâche est requis")
+    .withMessage("Task ID is required")
     .isMongoId()
-    .withMessage("L'ID de la tâche n'est pas valide"),
+    .withMessage("Task ID is not valid"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for creating a new task
+ * Validates issue ID, title, description, priority, assignment, and due date
+ */
 export const validateCreateTask = [
   param("issueId")
     .notEmpty()
-    .withMessage("L'ID de l'issue est requis")
+    .withMessage("Issue ID is required")
     .isMongoId()
-    .withMessage("L'ID de l'issue n'est pas valide"),
+    .withMessage("Issue ID is not valid"),
 
   body("title")
     .trim()
     .notEmpty()
-    .withMessage("Le titre de la tâche est requis")
+    .withMessage("Task title is required")
     .isLength({ min: 2, max: 200 })
-    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+    .withMessage("Title must be between 2 and 200 characters"),
 
   body("description")
     .optional()
     .trim()
     .isLength({ max: 5000 })
-    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+    .withMessage("Description must not exceed 5000 characters"),
 
   body("priority")
     .optional()
     .isIn(["low", "medium", "high", "critical"])
-    .withMessage("Priorité invalide"),
+    .withMessage("Invalid priority"),
 
   body("assignedTo")
     .optional()
     .isMongoId()
-    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+    .withMessage("Assigned user ID is not valid"),
 
   body("dueDate")
     .optional()
     .isISO8601()
-    .withMessage("La date d'échéance doit être une date valide"),
+    .withMessage("Due date must be a valid date"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for updating an existing task
+ * Validates task ID and optional update fields including status
+ */
 export const validateUpdateTask = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID de la tâche est requis")
+    .withMessage("Task ID is required")
     .isMongoId()
-    .withMessage("L'ID de la tâche n'est pas valide"),
+    .withMessage("Task ID is not valid"),
 
   body("title")
     .optional()
     .trim()
     .isLength({ min: 2, max: 200 })
-    .withMessage("Le titre doit contenir entre 2 et 200 caractères"),
+    .withMessage("Title must be between 2 and 200 characters"),
 
   body("description")
     .optional()
     .trim()
     .isLength({ max: 5000 })
-    .withMessage("La description ne doit pas dépasser 5000 caractères"),
+    .withMessage("Description must not exceed 5000 characters"),
 
   body("priority")
     .optional()
     .isIn(["low", "medium", "high", "critical"])
-    .withMessage("Priorité invalide"),
+    .withMessage("Invalid priority"),
 
   body("status")
     .optional()
     .isIn(["todo", "in_progress", "done"])
-    .withMessage("Statut invalide"),
+    .withMessage("Invalid status"),
 
   body("assignedTo")
     .optional()
     .isMongoId()
-    .withMessage("L'ID de l'utilisateur assigné n'est pas valide"),
+    .withMessage("Assigned user ID is not valid"),
 
   body("dueDate")
     .optional()
     .isISO8601()
-    .withMessage("La date d'échéance doit être une date valide"),
+    .withMessage("Due date must be a valid date"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for issue ID as route parameter
+ * Used for task-related routes that require issue context
+ */
 export const validateIssueIdParam = [
   param("issueId")
     .notEmpty()
-    .withMessage("L'ID de l'issue est requis")
+    .withMessage("Issue ID is required")
     .isMongoId()
-    .withMessage("L'ID de l'issue n'est pas valide"),
+    .withMessage("Issue ID is not valid"),
 
   handleValidationErrors,
 ];
 
 // ==========================================
-// VALIDATIONS POUR LES RELEASES
+// RELEASE VALIDATIONS
 // ==========================================
 
+/**
+ * Validation chain for release ID parameter
+ * Validates MongoDB ObjectId format
+ */
 export const validateReleaseId = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID de la release est requis")
+    .withMessage("Release ID is required")
     .isMongoId()
-    .withMessage("L'ID de la release n'est pas valide"),
+    .withMessage("Release ID is not valid"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for creating a new release
+ * Validates project ID, version, title, description, and URL
+ */
 export const validateCreateRelease = [
   param("projectId")
     .notEmpty()
-    .withMessage("L'ID du projet est requis")
+    .withMessage("Project ID is required")
     .isMongoId()
-    .withMessage("L'ID du projet n'est pas valide"),
+    .withMessage("Project ID is not valid"),
 
   body("version")
     .trim()
     .notEmpty()
-    .withMessage("La version est requise")
+    .withMessage("Version is required")
     .isLength({ min: 1, max: 50 })
-    .withMessage("La version doit contenir entre 1 et 50 caractères"),
+    .withMessage("Version must be between 1 and 50 characters"),
 
   body("title")
     .trim()
     .notEmpty()
-    .withMessage("Le titre est requis")
+    .withMessage("Title is required")
     .isLength({ min: 2, max: 100 })
-    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
+    .withMessage("Title must be between 2 and 100 characters"),
 
   body("description")
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+    .withMessage("Description must not exceed 1000 characters"),
 
-  body("url").optional().trim().isURL().withMessage("L'URL doit être valide"),
+  body("url").optional().trim().isURL().withMessage("URL must be valid"),
 
   handleValidationErrors,
 ];
 
+/**
+ * Validation chain for updating an existing release
+ * Validates release ID and optional update fields
+ */
 export const validateUpdateRelease = [
   param("id")
     .notEmpty()
-    .withMessage("L'ID de la release est requis")
+    .withMessage("Release ID is required")
     .isMongoId()
-    .withMessage("L'ID de la release n'est pas valide"),
+    .withMessage("Release ID is not valid"),
 
   body("version")
     .optional()
     .trim()
     .isLength({ min: 1, max: 50 })
-    .withMessage("La version doit contenir entre 1 et 50 caractères"),
+    .withMessage("Version must be between 1 and 50 characters"),
 
   body("title")
     .optional()
     .trim()
     .isLength({ min: 2, max: 100 })
-    .withMessage("Le titre doit contenir entre 2 et 100 caractères"),
+    .withMessage("Title must be between 2 and 100 characters"),
 
   body("description")
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage("La description ne doit pas dépasser 1000 caractères"),
+    .withMessage("Description must not exceed 1000 characters"),
 
-  body("url").optional().trim().isURL().withMessage("L'URL doit être valide"),
+  body("url").optional().trim().isURL().withMessage("URL must be valid"),
 
   handleValidationErrors,
 ];

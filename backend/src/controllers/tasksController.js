@@ -1,13 +1,25 @@
+/**
+ * @fileoverview Task controller module
+ * Handles all task-related operations including CRUD operations, assignment,
+ * status management (open/close/reopen), and filtering.
+ * Implements project membership-based access control and maintains project statistics.
+ */
+
 import Task from "../models/tasksModel.js";
 import Issue from "../models/issuesModel.js";
 import Project from "../models/projectsModel.js";
 
-// Créer une nouvelle tâche
+/**
+ * Creates a new task in an issue (members and owner only)
+ * @param {Object} body - Task data (issueId, title, description, priority, assignedTo, dueDate)
+ * @param {string} userId - ID of user creating the task
+ * @returns {Promise<Object>} Result object with success flag and created task data
+ */
 export async function createTask(body, userId) {
   try {
     const { issueId, title, description, priority, assignedTo, dueDate } = body;
 
-    // Vérifier que l'issue existe
+    // Verify that the issue exists
     const issue = await Issue.findById(issueId).populate("project");
     if (!issue) {
       return { success: false, message: "Issue not found" };
@@ -15,7 +27,7 @@ export async function createTask(body, userId) {
 
     const project = issue.project;
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
       project.owner.toString() === userId.toString();
@@ -27,7 +39,7 @@ export async function createTask(body, userId) {
       };
     }
 
-    // Créer la tâche
+    // Create the task
     const taskData = {
       title,
       description,
@@ -49,17 +61,17 @@ export async function createTask(body, userId) {
       .populate("assignedTo", "name email")
       .populate("createdBy", "name email");
 
-    // Mettre à jour les statistiques du projet (compter la nouvelle tâche)
+    // Update project statistics (count the new task)
     try {
       project.stats.tasksCount = (project.stats.tasksCount || 0) + 1;
       if (!project.tasks) project.tasks = [];
       project.tasks.push(task._id);
-      // Remettre test à false car une tâche a été créée
+      // Reset test status to false because a task was created
       project.test = false;
       await project.save();
     } catch (e) {
-      // Ne pas bloquer la création de la tâche si la mise à jour du projet échoue
-      // mais loggons l'erreur et renvoyons l'avertissement
+      // Don't block task creation if project update fails
+      // but log the error and return a warning
       console.error("Failed updating project stats after task creation:", e);
       return {
         success: true,
@@ -75,7 +87,14 @@ export async function createTask(body, userId) {
   }
 }
 
-// Modifier une tâche
+/**
+ * Updates an existing task (members and owner only)
+ * Automatically resets project test status when task is modified
+ * @param {string} taskId - Task ID
+ * @param {Object} updateData - Fields to update (title, description, priority, status, assignedTo, dueDate)
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated task data
+ */
 export async function updateTask(taskId, updateData, userId) {
   try {
     const task = await Task.findById(taskId).populate("project");
@@ -84,7 +103,7 @@ export async function updateTask(taskId, updateData, userId) {
       return { success: false, message: "Task not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = task.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -97,7 +116,7 @@ export async function updateTask(taskId, updateData, userId) {
       };
     }
 
-    // Filtrer les champs modifiables
+    // Filter updatable fields
     const allowedFields = [
       "title",
       "description",
@@ -123,7 +142,7 @@ export async function updateTask(taskId, updateData, userId) {
       .populate("assignedTo", "name email")
       .populate("createdBy", "name email");
 
-    // Si le statut a changé, mettre à jour les compteurs de tâches complétées
+    // If status changed, update completed tasks counter
     if (
       filteredData.status !== undefined &&
       filteredData.status !== task.status
@@ -140,13 +159,13 @@ export async function updateTask(taskId, updateData, userId) {
             $inc: { "stats.closedTasksCount": inc },
           });
         } catch (e) {
-          // Ne pas bloquer la mise à jour principale si l'update des stats échoue
+          // Don't block main update if stats update fails
           console.error("Failed updating project closedTasksCount:", e);
         }
       }
     }
 
-    // Remettre test à false car la tâche a été modifiée
+    // Reset test status to false because the task was modified
     await Project.findByIdAndUpdate(task.project._id, { test: false });
 
     return { success: true, data: updatedTask };
@@ -155,7 +174,12 @@ export async function updateTask(taskId, updateData, userId) {
   }
 }
 
-// Supprimer une tâche
+/**
+ * Deletes a task and updates project statistics (members and owner only)
+ * @param {string} taskId - Task ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and confirmation message
+ */
 export async function deleteTask(taskId, userId) {
   try {
     const task = await Task.findById(taskId).populate("project");
@@ -164,7 +188,7 @@ export async function deleteTask(taskId, userId) {
       return { success: false, message: "Task not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = task.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -179,7 +203,7 @@ export async function deleteTask(taskId, userId) {
 
     await Task.findByIdAndDelete(taskId);
 
-    // Mettre à jour les statistiques du projet et retirer la référence
+    // Update project statistics and remove reference
     try {
       await Project.findByIdAndUpdate(project._id, {
         $inc: {
@@ -187,10 +211,10 @@ export async function deleteTask(taskId, userId) {
           "stats.closedTasksCount": task.status === "done" ? -1 : 0,
         },
         $pull: { tasks: task._id },
-        test: false, // Remettre test à false car une tâche a été supprimée
+        test: false, // Reset test status to false because a task was deleted
       });
     } catch (e) {
-      // ne pas bloquer la suppression en cas d'erreur sur les stats
+      // Don't block deletion if stats update fails
       console.error("Failed updating project stats after task deletion:", e);
     }
 
@@ -200,10 +224,16 @@ export async function deleteTask(taskId, userId) {
   }
 }
 
-// Récupérer les tâches d'une issue avec filtres
+/**
+ * Retrieves all tasks for an issue with optional filtering and sorting (members and owner only)
+ * @param {string} issueId - Issue ID
+ * @param {string} userId - ID of user making the request
+ * @param {Object} filters - Optional filters (status, assignedTo, priority, createdBy, sortBy, order)
+ * @returns {Promise<Object>} Result object with success flag, data array, and total count
+ */
 export async function getIssueTasks(issueId, userId, filters = {}) {
   try {
-    // Vérifier que l'issue existe
+    // Verify that the issue exists
     const issue = await Issue.findById(issueId).populate("project");
     if (!issue) {
       return { success: false, message: "Issue not found" };
@@ -211,7 +241,7 @@ export async function getIssueTasks(issueId, userId, filters = {}) {
 
     const project = issue.project;
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
       project.owner.toString() === userId.toString();
@@ -223,30 +253,30 @@ export async function getIssueTasks(issueId, userId, filters = {}) {
       };
     }
 
-    // Construire la requête avec filtres
+    // Build query with filters
     let query = { issue: issueId };
 
-    // Filtre par statut
+    // Filter by status
     if (filters.status) {
       query.status = filters.status;
     }
 
-    // Filtre par assigné
+    // Filter by assignee
     if (filters.assignedTo) {
       query.assignedTo = filters.assignedTo;
     }
 
-    // Filtre par priorité
+    // Filter by priority
     if (filters.priority) {
       query.priority = filters.priority;
     }
 
-    // Filtre par créateur
+    // Filter by creator
     if (filters.createdBy) {
       query.createdBy = filters.createdBy;
     }
 
-    // Construire le tri
+    // Build sort options
     let sortOptions = {};
     if (filters.sortBy) {
       switch (filters.sortBy) {
@@ -290,7 +320,12 @@ export async function getIssueTasks(issueId, userId, filters = {}) {
   }
 }
 
-// Récupérer une tâche par son ID
+/**
+ * Retrieves a single task by ID (members and owner only)
+ * @param {string} taskId - Task ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and task data
+ */
 export async function getTaskById(taskId, userId) {
   try {
     const task = await Task.findById(taskId)
@@ -303,7 +338,7 @@ export async function getTaskById(taskId, userId) {
       return { success: false, message: "Task not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = await Project.findById(task.project._id);
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -325,7 +360,12 @@ export async function getTaskById(taskId, userId) {
   }
 }
 
-// Fermer une tâche (passer au statut "done")
+/**
+ * Closes a task (sets status to "done") and updates project statistics (members and owner only)
+ * @param {string} taskId - Task ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated task data
+ */
 export async function closeTask(taskId, userId) {
   try {
     const task = await Task.findById(taskId).populate("project");
@@ -334,7 +374,7 @@ export async function closeTask(taskId, userId) {
       return { success: false, message: "Task not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = task.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -347,20 +387,20 @@ export async function closeTask(taskId, userId) {
       };
     }
 
-    // Vérifier si la tâche n'est pas déjà fermée
+    // Check if the task is not already closed
     if (task.status === "done") {
       return { success: false, message: "Task is already done" };
     }
 
-    // Mettre à jour la tâche
+    // Update the task
     task.status = "done";
     await task.save();
 
-    // Mettre à jour les statistiques du projet
+    // Update project statistics
     try {
       await Project.findByIdAndUpdate(task.project._id, {
         $inc: { "stats.closedTasksCount": 1 },
-        test: false, // Remettre test à false car une tâche a été fermée
+        test: false, // Reset test status to false because a task was closed
       });
     } catch (e) {
       console.error("Failed updating project stats after closing task:", e);
@@ -378,7 +418,12 @@ export async function closeTask(taskId, userId) {
   }
 }
 
-// Rouvrir une tâche fermée (passer au statut "todo")
+/**
+ * Reopens a closed task (sets status to "todo") and updates project statistics (members and owner only)
+ * @param {string} taskId - Task ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated task data
+ */
 export async function reopenTask(taskId, userId) {
   try {
     const task = await Task.findById(taskId).populate("project");
@@ -387,7 +432,7 @@ export async function reopenTask(taskId, userId) {
       return { success: false, message: "Task not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = task.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -400,20 +445,20 @@ export async function reopenTask(taskId, userId) {
       };
     }
 
-    // Vérifier si la tâche n'est pas déjà ouverte
+    // Check if the task is not already open
     if (task.status !== "done") {
       return { success: false, message: "Task is not done" };
     }
 
-    // Mettre à jour la tâche
+    // Update the task
     task.status = "todo";
     await task.save();
 
-    // Mettre à jour les statistiques du projet
+    // Update project statistics
     try {
       await Project.findByIdAndUpdate(task.project._id, {
         $inc: { "stats.closedTasksCount": -1 },
-        test: false, // Remettre test à false car une tâche a été réouverte
+        test: false, // Reset test status to false because a task was reopened
       });
     } catch (e) {
       console.error("Failed updating project stats after reopening task:", e);
@@ -431,7 +476,12 @@ export async function reopenTask(taskId, userId) {
   }
 }
 
-// Désassigner une tâche
+/**
+ * Unassigns a task from its current assignee (members and owner only)
+ * @param {string} taskId - Task ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated task data
+ */
 export async function unassignTask(taskId, userId) {
   try {
     const task = await Task.findById(taskId).populate("project");
@@ -440,7 +490,7 @@ export async function unassignTask(taskId, userId) {
       return { success: false, message: "Task not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = task.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -453,16 +503,16 @@ export async function unassignTask(taskId, userId) {
       };
     }
 
-    // Vérifier si la tâche est assignée
+    // Check if the task is assigned
     if (!task.assignedTo) {
       return { success: false, message: "Task is not assigned to anyone" };
     }
 
-    // Désassigner la tâche
+    // Unassign the task
     task.assignedTo = null;
     await task.save();
 
-    // Remettre test à false car la tâche a été modifiée
+    // Reset test status to false because the task was modified
     await Project.findByIdAndUpdate(task.project._id, { test: false });
 
     const updatedTask = await Task.findById(taskId)
