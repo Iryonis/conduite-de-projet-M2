@@ -14,17 +14,17 @@ import { TaskDetailComponent } from './pages/task-detail/task-detail.component';
 import { ReleaseListComponent } from './pages/release-list/release-list.component';
 import { ReleaseFormComponent } from './pages/release-form/release-form.component';
 import { authGuard } from './guards/auth.guard';
-import { guestGuard } from './guards/guest.guard'; // facultatif mais utile
+import { guestGuard } from './guards/guest.guard';
 import { HomeRedirectGuard } from './guards/home_redirect.guard';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent, canActivate: [HomeRedirectGuard] },
 
-  //  Pages publiques
+  //  Public pages
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'register', component: RegisterComponent, canActivate: [guestGuard] },
 
-  //  Page protégée
+  //  Protected pages
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   {
     path: 'project-parameter/:id/edit',
@@ -34,7 +34,7 @@ export const routes: Routes = [
   { path: 'project-parameter/new', component: ProjectFormComponent, canActivate: [authGuard] },
   { path: 'project/:id', component: ProjectDashboardComponent, canActivate: [authGuard] },
 
-  // Routes pour les issues et tâches
+  /// Routes for issues and tasks
   {
     path: 'project/:projectId/issues',
     component: IssuesTasksListComponent,
@@ -76,7 +76,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
 
-  // Routes pour les releases
+  /// Routes for releases
   {
     path: 'project/:projectId/releases',
     component: ReleaseListComponent,

@@ -25,6 +25,9 @@ export class NewIssueComponent {
   text = input<string>('');
   private router = inject(Router);
 
+  /**
+   * Navigate to the new issue creation page for the current project
+   */
   createIssue() {
     this.router.navigate(['/project', this.projectId(), 'issues', 'new']);
   }

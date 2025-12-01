@@ -495,19 +495,24 @@ export class TaskDetailComponent implements OnInit {
   }
 
   /**
-   * Generate a consistent color based on a given ID string.
-   * @param id - The ID string to generate the color from.
-   * @returns A HSL color string.
+   * A function to generate a consistent color based on a given id.
+   * @param id - The id of the person
+   * @returns the color in hsl format
    */
   colorFromId(id?: string): string {
-    if (!id) return '#9CA3AF';
+    if (!id) return '#9CA3AF'; // gray-400 fallback
 
+    // djb2 hash
     let hash = 5381;
     for (let i = 0; i < id.length; i++) {
       hash = (hash * 33) ^ id.charCodeAt(i);
     }
     const hue = Math.abs(hash) % 360;
-    return `hsl(${hue}, 62%, 48%)`;
+    const saturation = 62;
+    const lightness = 48;
+
+    // CSS formatting
+    return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
   }
 
   /**

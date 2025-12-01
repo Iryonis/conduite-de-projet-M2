@@ -241,9 +241,11 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                   </div>
                 </div>
 
-                <div *ngIf="error" class="p-3 bg-red-50 border border-red-200 rounded-lg">
-                  <p class="text-sm text-red-800">{{ error }}</p>
-                </div>
+                @if (error) {
+                  <div class="p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <p class="text-sm text-red-800">{{ error }}</p>
+                  </div>
+                }
 
                 <!-- Buttons -->
                 <div class="flex gap-4 pt-4">

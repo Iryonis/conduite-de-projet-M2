@@ -202,26 +202,24 @@ export class ReleaseCardComponent {
   }
 
   /**
-   * Generate a color from ID
-   * @param id - The user ID
-   * @returns Color hex string
+   * A function to generate a color from a given id.
+   * @param id - The id of the person
+   * @returns the color in hsl format
    */
-  colorFromId(id: string): string {
-    const colors = [
-      '#EF4444',
-      '#F59E0B',
-      '#10B981',
-      '#3B82F6',
-      '#6366F1',
-      '#8B5CF6',
-      '#EC4899',
-      '#14B8A6',
-    ];
-    let hash = 0;
+  colorFromId(id?: string): string {
+    if (!id) return '#9CA3AF'; // gray-400 fallback
+
+    // djb2 hash
+    let hash = 5381;
     for (let i = 0; i < id.length; i++) {
-      hash = id.charCodeAt(i) + ((hash << 5) - hash);
+      hash = (hash * 33) ^ id.charCodeAt(i);
     }
-    return colors[Math.abs(hash) % colors.length];
+    const hue = Math.abs(hash) % 360;
+    const saturation = 62;
+    const lightness = 48;
+
+    // CSS formatting
+    return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
   }
 
   /**

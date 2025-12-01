@@ -38,7 +38,6 @@ help:
 	@echo "  make shell-backend   Shell du backend"
 	@echo "  make shell-frontend  Shell du frontend"
 	@echo "  make shell-mongo     Shell MongoDB"
-	@echo "  make shell-redis     Shell Redis"
 	@echo ""
 	@echo "======================================"
 
@@ -126,9 +125,6 @@ shell-frontend:
 
 shell-mongo:
 	docker exec -it m2cdp-mongodb mongosh
-
-shell-redis:
-	docker exec -it m2cdp-redis redis-cli
 
 # ==========================================
 # NETTOYAGE
