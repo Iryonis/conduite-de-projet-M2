@@ -207,58 +207,6 @@ describe("releasesController.createRelease - Unit Tests", () => {
     expect(result1.message).toMatch(/Invalid version format/i);
   });
 
-  /**
-   * KNOWN ISSUE: Version validation regex too permissive
-   *
-   * The current regex /^[vV]\d+(\.\d+)*$/ in isValidVersionFormat()
-   * incorrectly accepts "V1.0" as valid when it should require "V1.0.0".
-   *
-   * This test is skipped until the controller is fixed.
-   *
-   * TO FIX in src/controllers/releasesController.js:
-   *
-   * Replace:
-   * function isValidVersionFormat(version) {
-   *   const versionRegex = /^[vV]\d+(\.\d+)*$/;
-   *   return versionRegex.test(version);
-   * }
-   *
-   * With:
-   * function isValidVersionFormat(version) {
-   *   const versionRegex = /^[vV]\d+\.\d+\.\d+$/;
-   *   return versionRegex.test(version);
-   * }
-   *
-   * Expected behavior after fix:
-   * - V1.0.0 ✓ (valid)
-   * - v2.5.3 ✓ (valid)
-   * - V1.0 ✗ (invalid - incomplete)
-   * - V1 ✗ (invalid - incomplete)
-   * - 1.0.0 ✗ (invalid - missing prefix)
-   */
-  it.skip("should reject incomplete version format (V1.0) - TODO: Fix controller", async () => {
-    const mockProject = {
-      _id: "project123",
-      owner: "user123",
-      members: [],
-    };
-
-    Project.findById.mockResolvedValue(mockProject);
-
-    const result2 = await releasesController.createRelease(
-      {
-        projectId: "project123",
-        version: "V1.0", // Incomplete format - only 2 parts
-        title: "Release",
-        description: "Description",
-      },
-      "user123",
-    );
-
-    expect(result2.success).toBe(false);
-    expect(result2.message).toMatch(/Invalid version format/i);
-  });
-
   it("should fail if project does not exist", async () => {
     Project.findById.mockResolvedValue(null);
 

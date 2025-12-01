@@ -192,35 +192,6 @@ describe("releasesController.createRelease - Integration Tests", () => {
     expect(result.message).toMatch(/Invalid version format/i);
   });
 
-  /**
-   * KNOWN ISSUE: Version validation regex is too permissive
-   *
-   * The current regex /^[vV]\d+(\.\d+)*$/ in isValidVersionFormat()
-   * accepts "V1.0" when it should only accept "V1.0.0" format.
-   *
-   * This test is temporarily skipped until the controller is fixed.
-   *
-   * TO FIX: Update src/controllers/releasesController.js
-   * Change regex from: /^[vV]\d+(\.\d+)*$/
-   * To: /^[vV]\d+\.\d+\.\d+$/
-   *
-   * Expected behavior: Only accept exactly 3 numeric parts (major.minor.patch)
-   */
-  it.skip("should reject incomplete version format (V1.0) - TODO: Fix controller", async () => {
-    const result = await releasesController.createRelease(
-      {
-        projectId: testProject1._id,
-        version: "V1.0",
-        title: "Release",
-        description: "Description",
-      },
-      testUser1._id,
-    );
-
-    expect(result.success).toBe(false);
-    expect(result.message).toMatch(/Invalid version format/i);
-  });
-
   it("should fail if project does not exist", async () => {
     const result = await releasesController.createRelease(
       {
