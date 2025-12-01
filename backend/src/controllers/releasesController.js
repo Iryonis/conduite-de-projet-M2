@@ -3,7 +3,7 @@ import Project from "../models/projectsModel.js";
 
 // Validation du format de version (V1.0.0 ou v1.0.0)
 function isValidVersionFormat(version) {
-  const versionRegex = /^[vV]\d+\.\d+\.\d+$/;
+  const versionRegex = /^[vV]\d+(\.\d+)*$/;
   return versionRegex.test(version);
 }
 
