@@ -1,258 +1,506 @@
-# Backend - API REST Node.js
+# Backend Developer Documentation
 
-## 📋 Description
+## 📋 Table of Contents
 
-API REST développée avec **Node.js**, **Express** et **MongoDB** pour la gestion de projets avec authentification JWT. Cette application fournit un système complet de gestion des utilisateurs et des projets avec une documentation interactive Swagger.
+- [Quick Start](#-quick-start)
+- [Architecture](#️-architecture)
+- [Project Structure](#-project-structure)
+- [Development Setup](#️-development-setup)
+- [Authentication](#-authentication)
+- [API Endpoints](#️-api-endpoints)
+- [Development Guidelines](#-development-guidelines)
+- [Database Schema](#-database-schema)
+- [Testing](#-testing)
+- [Debugging](#-debugging)
+- [Common Issues](#-common-issues)
 
-## 🚀 Technologies utilisées
+## 🚀 Quick Start
 
-- **Node.js** - Runtime JavaScript
-- **Express 5.x** - Framework web minimaliste
-- **MongoDB** - Base de données NoSQL
-- **Mongoose** - ODM (Object Data Modeling) pour MongoDB
-- **JWT** (jsonwebtoken) - Authentification par tokens
-- **bcrypt** - Hashage sécurisé des mots de passe
-- **Swagger** - Documentation API interactive
-- **Morgan** - Logger HTTP
-- **Nodemon** - Rechargement automatique en développement
+```bash
+# 1. Install dependencies
+cd backend
+npm install
 
-## 📁 Structure du projet
+# 2. Start MongoDB (in separate terminal)
+mongod  # or: docker run -d -p 27017:27017 mongo:6
+
+# 3. Start development server
+npm run dev  # Starts on http://localhost:5000
+```
+
+**Access**:
+- API: http://localhost:5000
+- Swagger Docs: http://localhost:5000/docs
+
+## 🏗️ Architecture
+
+### Technology Stack
+
+- **Runtime**: Node.js 22
+- **Framework**: Express 5.x
+- **Database**: MongoDB 6 with Mongoose ODM
+- **Authentication**: JWT (jsonwebtoken) with bcrypt
+- **Validation**: express-validator
+- **Logging**: Winston + Morgan
+- **Documentation**: Swagger/OpenAPI
+- **Testing**: Vitest + Supertest
+- **Development**: Nodemon (hot-reload)
+
+### Architecture Pattern
+
+**Layered MVC** with middleware pipeline:
+
+```
+┌─────────────┐
+│   Routes    │  → HTTP endpoints + Swagger docs
+└──────┬──────┘
+       │
+┌──────▼──────┐
+│  Middleware │  → Auth + Validation + Logging
+└──────┬──────┘
+       │
+┌──────▼──────┐
+│ Controllers │  → Business logic
+└──────┬──────┘
+       │
+┌──────▼──────┐
+│   Models    │  → Mongoose schemas
+└──────┬──────┘
+       │
+┌──────▼──────┐
+│  MongoDB    │  → Data persistence
+└─────────────┘
+```
+
+## 📁 Project Structure
 
 ```
 backend/
 ├── src/
-│   ├── config/
-│   │   └── db.js              # Configuration de la base de données
-│   ├── controllers/
-│   │   ├── authController.js   # Contrôleurs d'authentification
-│   │   └── projectsController.js # Contrôleurs de gestion des projets
-│   ├── middleware/
-│   │   └── requireAuth.js      # Middleware d'authentification JWT
-│   ├── models/
-│   │   ├── userModel.js        # Modèle utilisateur
-│   │   └── projectsModel.js    # Modèle projet
+│   ├── config/              # Configuration
+│   │   ├── db.js           # MongoDB connection
+│   │   ├── jwt.js          # JWT setup
+│   │   └── logger.js       # Winston logger
+│   │
+│   ├── controllers/         # Business logic
+│   │   ├── authController.js
+│   │   ├── projectsController.js
+│   │   ├── issuesController.js
+│   │   ├── tasksController.js
+│   │   └── releasesController.js
+│   │
+│   ├── middleware/          # Express middleware
+│   │   ├── requireAuth.js  # JWT verification
+│   │   ├── requestLogger.js # Request/error logging
+│   │   └── validators.js   # Input validation
+│   │
+│   ├── models/              # Mongoose schemas
+│   │   ├── userModel.js
+│   │   ├── projectsModel.js
+│   │   ├── issuesModel.js
+│   │   ├── tasksModel.js
+│   │   └── releaseModel.js
+│   │
 │   └── routes/
-│       └── index.js            # Définition des routes API
-├── client/
-│   ├── rest.http              # Exemples de requêtes pour projets
-│   └── user.http              # Exemples de requêtes pour utilisateurs
-├── server.js                   # Point d'entrée de l'application
+│       └── index.js        # API routes + OpenAPI docs
+│
+├── tests/                   # Vitest tests
+│   ├── unit/               # Unit tests
+│   ├── integration/        # Integration tests
+│   └── helpers/            # Test utilities
+│
+├── client/                  # HTTP test files
+│   ├── user.http
+│   ├── project.http
+│   ├── issue.http
+│   ├── tasks.http
+│   └── release.http
+│
+├── logs/                    # Generated logs
+│   ├── error.log
+│   └── combined.log
+│
+├── server.js                # Entry point
 ├── package.json
-└── .env                        # Variables d'environnement
+├── vitest.config.js
+└── Dockerfile
 ```
 
-## 🔧 Prérequis
+## ⚙️ Development Setup
 
-Avant de commencer, assurez-vous d'avoir installé :
+### Prerequisites
 
-- [Node.js](https://nodejs.org/) (version 16 ou supérieure)
-- [MongoDB](https://www.mongodb.com/try/download/community) (version 6 ou supérieure)
-- npm ou yarn (gestionnaire de paquets)
+- Node.js 22+ ([Download](https://nodejs.org/))
+- MongoDB 6+ ([Download](https://www.mongodb.com/try/download/community))
+- npm 11+ (included with Node.js)
+- Git
 
-## ⚙️ Installation
+### Environment Configuration
 
-### 1. Cloner le repository
-
-```bash
-git clone <votre-repo>
-cd backend
-```
-
-### 2. Installer les dépendances
-
-```bash
-npm install
-```
-
-### 3. Configuration de l'environnement
-
-Créez un fichier `.env` à la racine du dossier `backend` avec les variables suivantes :
+Create `.env` file in backend root:
 
 ```env
+# Server
 HOST=localhost
 PORT=5000
+NODE_ENV=development
 
-DB_NAME=M2CDP
-COLLECTION=projects
+# Database
 MONGO_URI=mongodb://localhost:27017
+DB_NAME=M2CDP
+
+# Authentication
+JWT_SECRET=your_super_secret_jwt_key_minimum_32_characters
+JWT_EXPIRES_IN=1h
+
+# Logging
+LOG_LEVEL=info
 ```
 
-**Variables d'environnement :**
-- `HOST` : Hôte du serveur (par défaut : localhost)
-- `PORT` : Port d'écoute du serveur (par défaut : 5000)
-- `DB_NAME` : Nom de la base de données MongoDB
-- `MONGO_URI` : URI de connexion à MongoDB
-- `COLLECTION` : Nom de la collection principale
+### Available Commands
 
-### 4. Démarrer MongoDB
-
-Assurez-vous que MongoDB est en cours d'exécution :
-
-**Windows (PowerShell) :**
-```powershell
-mongod
-```
-
-**Linux/Mac :**
 ```bash
-sudo systemctl start mongod
-# ou
-brew services start mongodb-community
+npm run dev    # Development with hot-reload (nodemon)
+npm start      # Production mode
+npm test       # Run all tests
+npm run test:unit        # Unit tests only
+npm run test:integration # Integration tests only
 ```
 
-### 5. Lancer l'application
+## 🔐 Authentication
 
-**Mode développement** (avec rechargement automatique) :
+### JWT Authentication Flow
+
+1. **Register**: `POST /api/users/register` → Create account
+2. **Login**: `POST /api/users/login` → Receive JWT token
+3. **Use**: Add `Authorization: <token>` header to protected requests
+
 ```bash
-npm run dev
-```
-
-**Mode production** :
-```bash
-npm start
-```
-
-L'application sera accessible à l'adresse : **http://localhost:5000**
-
-## 📚 Documentation API
-
-La documentation interactive Swagger est disponible à l'adresse : **http://localhost:5000/docs**
-
-Elle permet de :
-- Visualiser toutes les routes disponibles
-- Tester les endpoints directement depuis le navigateur
-- Voir les schémas de données requis
-
-## 🔐 Authentification
-
-L'API utilise **JWT (JSON Web Tokens)** pour l'authentification.
-
-### Workflow d'authentification :
-
-1. **Inscription** : `POST /api/users/register`
-2. **Connexion** : `POST /api/users/login` → Retourne un token JWT
-3. **Utilisation** : Ajouter le token dans le header `Authorization` pour les requêtes protégées
-
-**Exemple de header :**
-```
+# Example header
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
-## 🛣️ Routes disponibles
+### Security Features
 
-### Utilisateurs
+- ✅ Passwords hashed with bcrypt (10 salt rounds)
+- ✅ JWT tokens expire after 1 hour
+- ✅ All project/issue/task/release endpoints require authentication
+- ✅ Member-based access control (owner/member permissions)
+- ✅ Input validation on all endpoints
 
-| Méthode | Route                 | Description                     | Authentification |
-| ------- | --------------------- | ------------------------------- | ---------------- |
-| GET     | `/api/users`          | Récupérer tous les utilisateurs | ❌               |
-| POST    | `/api/users/register` | Créer un nouvel utilisateur     | ❌               |
-| POST    | `/api/users/login`    | Connexion utilisateur           | ❌               |
+### Permission Levels
 
-### Projets
+- **Owner**: Full control (CRUD + delete + member management)
+- **Member**: Create/read/update (no delete, no member management)
+- **Public**: Only registration and login
 
-| Méthode | Route               | Description                | Authentification |
-| ------- | ------------------- | -------------------------- | ---------------- |
-| GET     | `/api/projects`     | Récupérer tous les projets | ✅               |
-| GET     | `/api/projects/:id` | Récupérer un projet par ID | ✅               |
-| POST    | `/api/projects`     | Créer un nouveau projet    | ✅               |
-| PUT     | `/api/projects/:id` | Mettre à jour un projet    | ✅               |
-| DELETE  | `/api/projects/:id` | Supprimer un projet        | ✅               |
+## 🛣️ API Endpoints
 
-## 📝 Exemples d'utilisation
+**Base URL**: `http://localhost:5000/api`
 
-### Inscription d'un utilisateur
+### Users & Authentication
 
-```http
-POST http://localhost:5000/api/users/register
-Content-Type: application/json
+| Method | Endpoint              | Description       | Auth |
+|--------|-----------------------|-------------------|------|
+| POST   | `/users/register`     | Register account  | -    |
+| POST   | `/users/login`        | Login & get JWT   | -    |
+| GET    | `/users`              | List all users    | ✅   |
+| GET    | `/users/:id`          | Get user by ID    | ✅   |
 
-{
-    "name": "John Doe",
-    "email": "user@example.com",
-    "password": "password123"
-}
+### Projects
+
+| Method | Endpoint                      | Description              | Auth | Owner Only |
+|--------|-------------------------------|--------------------------|------|------------|
+| GET    | `/projects`                   | List user's projects     | ✅   | -          |
+| GET    | `/projects/:id`               | Get project details      | ✅   | -          |
+| POST   | `/projects`                   | Create project           | ✅   | -          |
+| PUT    | `/projects/:id`               | Update project           | ✅   | -          |
+| DELETE | `/projects/:id`               | Delete project           | ✅   | ✅         |
+| POST   | `/projects/:id/members`       | Add member               | ✅   | ✅         |
+| DELETE | `/projects/:id/members/:userId` | Remove member          | ✅   | ✅         |
+| PATCH  | `/projects/:id/test`          | Update test status       | ✅   | ✅         |
+| PATCH  | `/projects/:id/documentation` | Update documentation     | ✅   | -          |
+
+### Issues
+
+| Method | Endpoint                           | Description        | Auth |
+|--------|------------------------------------|-------------------|------|
+| GET    | `/projects/:projectId/issues`      | List project issues | ✅   |
+| GET    | `/issues/:id`                      | Get issue details   | ✅   |
+| POST   | `/projects/:projectId/issues`      | Create issue        | ✅   |
+| PUT    | `/issues/:id`                      | Update issue        | ✅   |
+| DELETE | `/issues/:id`                      | Delete issue        | ✅   |
+| PATCH  | `/issues/:id/close`                | Close issue         | ✅   |
+| PATCH  | `/issues/:id/reopen`               | Reopen issue        | ✅   |
+| PATCH  | `/issues/:id/assign`               | Assign user         | ✅   |
+| PATCH  | `/issues/:id/unassign`             | Unassign user       | ✅   |
+
+### Tasks
+
+| Method | Endpoint                      | Description        | Auth |
+|--------|-------------------------------|-------------------|------|
+| GET    | `/issues/:issueId/tasks`      | List issue tasks   | ✅   |
+| GET    | `/tasks/:id`                  | Get task details   | ✅   |
+| POST   | `/issues/:issueId/tasks`      | Create task        | ✅   |
+| PUT    | `/tasks/:id`                  | Update task        | ✅   |
+| DELETE | `/tasks/:id`                  | Delete task        | ✅   |
+| PATCH  | `/tasks/:id/close`            | Close task         | ✅   |
+| PATCH  | `/tasks/:id/reopen`           | Reopen task        | ✅   |
+| PATCH  | `/tasks/:id/unassign`         | Unassign user      | ✅   |
+
+### Releases
+
+| Method | Endpoint                            | Description         | Auth | Owner Only |
+|--------|-------------------------------------|---------------------|------|------------|
+| GET    | `/projects/:projectId/releases`     | List releases       | ✅   | -          |
+| GET    | `/releases/:id`                     | Get release details | ✅   | -          |
+| POST   | `/projects/:projectId/releases`     | Create release      | ✅   | -          |
+| PUT    | `/releases/:id`                     | Update release      | ✅   | -          |
+| DELETE | `/releases/:id`                     | Delete release      | ✅   | ✅         |
+
+**Full API documentation**: http://localhost:5000/docs (Swagger UI)
+
+## 🧪 Testing
+
+### HTTP Test Files
+
+Located in `client/` folder - use with **REST Client** VS Code extension:
+
+- `user.http` - Authentication & user management
+- `project.http` - Project CRUD + members + test status
+- `issue.http` - Issue lifecycle (create, assign, close)
+- `tasks.http` - Task management with assignments
+- `release.http` - Version releases
+
+### Running Tests
+
+```bash
+npm test                    # All tests
+npm run test:unit          # Unit tests only
+npm run test:integration   # Integration tests only
+
+# Run specific test file
+npx vitest run tests/unit/authController.unit.test.js
 ```
 
-### Connexion
+### Test Structure
 
-```http
-POST http://localhost:5000/api/users/login
-Content-Type: application/json
-
-{
-    "email": "user@example.com",
-    "password": "password123"
-}
+```
+tests/
+├── unit/                  # Unit tests for controllers
+│   ├── authController.unit.test.js
+│   ├── projectsController.unit.test.js
+│   └── validators.test.js
+│
+├── integration/           # Integration tests for routes
+│   ├── authController.integration.test.js
+│   ├── projectsController.integration.test.js
+│   └── routes.integration.test.js
+│
+└── helpers/
+    └── setupTestDB.js    # Test database utilities
 ```
 
-**Réponse :**
+## 🐛 Debugging
 
-```json
-{
-  "success": true,
-  "data": {
-    "user": {
-      "_id": "...",
-      "name": "John Doe",
-      "email": "user@example.com"
-    },
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+### Logging
+
+**Winston logs** written to:
+- `logs/error.log` - Errors only
+- `logs/combined.log` - All logs
+
+**In code**:
+```javascript
+import logger from './config/logger.js';
+
+logger.info('User registered', { userId: user._id });
+logger.error('Database error', { error: err.message });
+```
+
+**HTTP request logging** via Morgan (console output in dev mode)
+
+## 🔨 Development Guidelines
+
+### Code Organization
+
+**Controllers**:
+- Contain business logic only
+- All functions are async/await
+- Return standardized objects: `{success: boolean, data?: any, message?: string}`
+- Handle permissions and validation
+- Use try-catch for error handling
+
+**Example controller pattern**:
+```javascript
+export async function getResource(id, userId) {
+  try {
+    const resource = await Model.findById(id);
+    if (!resource) {
+      return { success: false, message: "Not found" };
+    }
+    // Check permissions
+    if (!hasAccess(resource, userId)) {
+      return { success: false, message: "Unauthorized" };
+    }
+    return { success: true, data: resource };
+  } catch (err) {
+    return { success: false, message: err.message };
   }
 }
 ```
 
-### Créer un projet (avec authentification)
+**Models**:
+- Define Mongoose schemas with validation
+- Include timestamps: `{ timestamps: true }`
+- Use enums for status fields
+- Create indexes on frequently queried fields
+- Use `ref` for relationships
 
-```http
-POST http://localhost:5000/api/projects
-Authorization: <votre_token_jwt>
-Content-Type: application/json
+**Middleware**:
+- `requireAuth.js`: Verifies JWT and adds `req.user`
+- `validators.js`: express-validator chains for input validation
+- `requestLogger.js`: Winston logging for all requests
 
-{
-    "name": "Projet Test",
-    "describe": "Description du projet"
-}
+**Routes**:
+- Define endpoints with proper HTTP methods
+- Apply middleware in order: auth → validation → handler
+- Document with OpenAPI/Swagger comments
+
+### Naming Conventions
+
+- **Functions**: `camelCase` with verb (get, create, update, delete)
+- **Models**: `PascalCase` singular (User, Project, Issue)
+- **Routes**: plural resources (`/projects`, `/issues`)
+- **Variables**: `camelCase` descriptive names
+
+### Error Handling
+
+| Status Code | Use Case |
+|-------------|----------|
+| 200 | Success |
+| 201 | Created |
+| 400 | Validation error |
+| 401 | Authentication required |
+| 403 | Forbidden (insufficient permissions) |
+| 404 | Resource not found |
+| 500 | Server error |
+
+### Adding New Endpoints
+
+1. **Create Model** in `src/models/` with Mongoose schema
+2. **Create Controller** in `src/controllers/` with business logic
+3. **Add Validation** in `src/middleware/validators.js`
+4. **Register Route** in `src/routes/index.js` with Swagger docs
+5. **Write Tests** in `tests/`
+6. **Create HTTP Examples** in `client/`
+
+### Best Practices
+
+**Security**:
+- ✅ Always validate input with express-validator
+- ✅ Hash passwords with bcrypt (never store plain text)
+- ✅ Verify JWT tokens on protected routes
+- ✅ Check user permissions before operations
+- ✅ Never log sensitive data (passwords, tokens)
+
+**Performance**:
+- ✅ Create database indexes on frequently queried fields
+- ✅ Use pagination for large datasets
+- ✅ Avoid N+1 queries (use `.populate()` wisely)
+
+**Code Quality**:
+- ✅ Add JSDoc comments to functions
+- ✅ Use meaningful variable names
+- ✅ Keep functions small and focused
+- ✅ Write unit tests for controllers
+- ✅ Write integration tests for endpoints
+
+## 📊 Database Schema
+
+### Collections
+
+- `users` - User accounts
+- `projects` - Projects with members
+- `issues` - Project issues
+- `tasks` - Issue tasks
+- `releases` - Project versions
+
+### Relationships
+
+```
+User
+ ├─ owns → Projects (one-to-many)
+ └─ member of → Projects (many-to-many)
+
+Project
+ ├─ has → Issues (one-to-many)
+ ├─ has → Tasks (one-to-many, denormalized)
+ ├─ has → Releases (one-to-many)
+ └─ has → Members (many-to-many with Users)
+
+Issue
+ ├─ belongs to → Project
+ ├─ has → Tasks (one-to-many)
+ ├─ created by → User
+ └─ assigned to → User (optional)
+
+Task
+ ├─ belongs to → Issue
+ ├─ belongs to → Project (denormalized for queries)
+ ├─ created by → User
+ └─ assigned to → User (optional)
+
+Release
+ ├─ belongs to → Project
+ └─ created by → User
 ```
 
-## 🧪 Tests
+### Key Fields
 
-Les fichiers `.http` dans le dossier `client/` contiennent des exemples de requêtes prêtes à l'emploi. Vous pouvez les utiliser avec l'extension **REST Client** de VS Code.
+**User**: `name`, `email`, `password` (hashed)
 
-## 🔍 Logs
+**Project**: `name`, `description`, `owner`, `members[]`, `status`, `tags[]`, `test`, `documentation`
 
-L'application utilise **Morgan** pour logger toutes les requêtes HTTP en mode `combined`.
+**Issue**: `project`, `issueNumber`, `title`, `description`, `status`, `priority`, `assignedTo`, `labels[]`
 
-Les logs incluent :
-- Adresse IP du client
-- Méthode HTTP
-- URL de la requête
-- Code de statut
-- Temps de réponse
+**Task**: `issue`, `project`, `title`, `description`, `status`, `priority`, `assignedTo`, `dueDate`
 
-## ⚠️ Sécurité
+**Release**: `project`, `version`, `title`, `description`, `url`, `createdBy`
 
-- Les mots de passe sont hashés avec **bcrypt** (10 rounds de salage)
-- Les tokens JWT ont une durée de validité de **1 heure**
-- Tous les endpoints de projets nécessitent une authentification
+## ⚠️ Common Issues
 
-## 🐛 Dépannage
+| Problem | Solution |
+|---------|----------|
+| MongoDB connection failed | Verify MongoDB is running: `mongod` or Docker container |
+| Port 5000 already in use | Change `PORT` in `.env` or kill process: `npx kill-port 5000` |
+| "No token provided" error | Add `Authorization` header with valid JWT token |
+| "Token expired" error | Re-login to get new token (1h validity) |
+| Validation errors (400) | Check request body format in Swagger docs |
+| "Unauthorized" (401) | Ensure token is valid and not expired |
+| "Forbidden" (403) | Check user has required permissions (owner/member) |
 
-### MongoDB ne se connecte pas
-- Vérifiez que MongoDB est démarré : `mongod`
-- Vérifiez l'URI dans le fichier `.env`
-- Vérifiez les logs de connexion dans la console
+### Troubleshooting Steps
 
-### Erreur "No token provided"
-- Assurez-vous d'inclure le header `Authorization` avec un token valide
-- Vérifiez que le token n'a pas expiré (durée : 1h)
+1. **Check MongoDB**: `mongod` or `docker ps` (if using Docker)
+2. **Check .env**: Verify all required variables are set
+3. **Check logs**: Review `logs/error.log` for detailed errors
+4. **Check Swagger**: http://localhost:5000/docs for correct request format
+5. **Check token**: Ensure JWT is included in Authorization header
 
-### Port déjà utilisé
-- Changez la valeur de `PORT` dans le fichier `.env`
-- Ou arrêtez le processus utilisant le port 5000
+## 📚 Resources
 
-## 📦 Scripts disponibles
+### Internal Documentation
+- **TRANSLATION_SUMMARY.md**: Complete codebase overview
+- **TEST.md**: Testing strategy and guidelines
+- Swagger UI: http://localhost:5000/docs
 
-```bash
-npm start      # Démarrer le serveur en mode production
-npm run dev    # Démarrer le serveur en mode développement (nodemon)
-```
+### External References
+- [Express.js Documentation](https://expressjs.com/)
+- [Mongoose Documentation](https://mongoosejs.com/)
+- [MongoDB Manual](https://docs.mongodb.com/)
+- [JWT.io](https://jwt.io/)
+- [Swagger/OpenAPI Spec](https://swagger.io/specification/)
+
+---
+
+**Happy coding! 🚀**

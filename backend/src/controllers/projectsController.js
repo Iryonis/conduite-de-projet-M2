@@ -1,20 +1,32 @@
+/**
+ * @fileoverview Project controller module
+ * Handles all project-related operations including CRUD operations,
+ * member management, test status updates, and documentation updates.
+ * Implements ownership and membership-based access control.
+ */
+
 import Project from "../models/projectsModel.js";
 import Issue from "../models/issuesModel.js";
 import Task from "../models/tasksModel.js";
 
-// Get all projects (with filters and populate)
+/**
+ * Retrieves all projects with optional filtering and population of user data
+ * @param {string|null} userId - User ID to filter by ownership or membership
+ * @param {Object} filters - Additional filters (status, tags)
+ * @returns {Promise<Object>} Result object with success flag, data array, and total count
+ */
 export async function getAllProjects(userId = null, filters = {}) {
   try {
     let query = {};
 
-    // Filtrer par propriétaire ou membre
+    // Filter by owner or member
     if (userId) {
       query = {
         $or: [{ owner: userId }, { "members.user": userId }],
       };
     }
 
-    // Filtres additionnels (status, tags)
+    // Additional filters (status, tags)
     if (filters.status) query.status = filters.status;
     if (filters.tags) query.tags = { $in: filters.tags };
 
@@ -33,7 +45,11 @@ export async function getAllProjects(userId = null, filters = {}) {
   }
 }
 
-// Get project by Id
+/**
+ * Retrieves a single project by its ID with populated user data
+ * @param {string} id - Project ID (MongoDB ObjectId)
+ * @returns {Promise<Object>} Result object with success flag and project data
+ */
 export async function getProjectById(id) {
   try {
     const project = await Project.findById(id)
@@ -53,14 +69,19 @@ export async function getProjectById(id) {
   }
 }
 
-// Add a new project, returns the added project
+/**
+ * Creates a new project with the specified owner
+ * @param {Object} body - Project data (name, description, status, tags)
+ * @param {string} ownerId - Owner's user ID
+ * @returns {Promise<Object>} Result object with success flag and created project data
+ */
 export async function addProject(body, ownerId) {
   try {
-    // Créer le projet avec le owner (sans l'ajouter aux members)
+    // Create project with owner (without adding them to members)
     const projectData = {
       ...body,
       owner: ownerId,
-      members: [], // Le owner n'est pas membre, juste propriétaire
+      members: [], // Owner is not a member, only the proprietor
     };
 
     const project = await Project.create(projectData);
@@ -74,7 +95,14 @@ export async function addProject(body, ownerId) {
   }
 }
 
-// Update an existing project
+/**
+ * Updates an existing project (owner only)
+ * Automatically resets test status to false when project is modified
+ * @param {string} id - Project ID
+ * @param {Object} updateData - Fields to update (name, description, status, tags)
+ * @param {string} userId - ID of user making the request (must be owner)
+ * @returns {Promise<Object>} Result object with success flag and updated project data
+ */
 export async function updateProject(id, updateData, userId) {
   try {
     const project = await Project.findById(id);
@@ -83,7 +111,7 @@ export async function updateProject(id, updateData, userId) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur est le owner
+    // Verify that the user is the owner
     if (project.owner.toString() !== userId.toString()) {
       return {
         success: false,
@@ -91,7 +119,7 @@ export async function updateProject(id, updateData, userId) {
       };
     }
 
-    // Filtrer les champs non modifiables
+    // Filter non-updatable fields
     const allowedFields = ["name", "description", "status", "tags"];
     const filteredData = {};
 
@@ -100,6 +128,9 @@ export async function updateProject(id, updateData, userId) {
         filteredData[field] = updateData[field];
       }
     });
+
+    // Reset test status to false because the project has been modified
+    filteredData.test = false;
 
     const updatedProject = await Project.findByIdAndUpdate(id, filteredData, {
       new: true,
@@ -117,7 +148,12 @@ export async function updateProject(id, updateData, userId) {
   }
 }
 
-// Remove an existing project
+/**
+ * Deletes a project and all associated issues and tasks (owner only)
+ * @param {string} id - Project ID
+ * @param {string} userId - ID of user making the request (must be owner)
+ * @returns {Promise<Object>} Result object with success flag and deleted project data
+ */
 export async function removeProject(id, userId) {
   try {
     const project = await Project.findById(id);
@@ -126,7 +162,7 @@ export async function removeProject(id, userId) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur est le owner
+    // Verify that the user is the owner
     if (project.owner.toString() !== userId.toString()) {
       return {
         success: false,
@@ -134,7 +170,7 @@ export async function removeProject(id, userId) {
       };
     }
 
-    // Supprimer les tâches et issues associées
+    // Delete associated tasks and issues
     await Task.deleteMany({ project: id });
     await Issue.deleteMany({ project: id });
 
@@ -153,7 +189,13 @@ export async function removeProject(id, userId) {
   }
 }
 
-// Add a member to a project
+/**
+ * Adds a member to a project (owner only)
+ * @param {string} projectId - Project ID
+ * @param {string} userId - User ID to add as member
+ * @param {string} requesterId - ID of user making the request (must be owner)
+ * @returns {Promise<Object>} Result object with success flag and updated project data
+ */
 export async function addMember(projectId, userId, requesterId) {
   try {
     const project = await Project.findById(projectId);
@@ -162,7 +204,7 @@ export async function addMember(projectId, userId, requesterId) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur qui fait la requête est le owner
+    // Verify that the requesting user is the owner
     if (project.owner.toString() !== requesterId.toString()) {
       return {
         success: false,
@@ -170,7 +212,7 @@ export async function addMember(projectId, userId, requesterId) {
       };
     }
 
-    // Vérifier si le membre existe déjà
+    // Check if the member already exists
     const existingMember = project.members.find(
       (m) => m.user.toString() === userId.toString(),
     );
@@ -179,7 +221,7 @@ export async function addMember(projectId, userId, requesterId) {
       return { success: false, message: "User is already a member" };
     }
 
-    // Ajouter le membre
+    // Add the member
     project.members.push({
       user: userId,
       joinedAt: new Date(),
@@ -197,7 +239,13 @@ export async function addMember(projectId, userId, requesterId) {
   }
 }
 
-// Remove a member from a project
+/**
+ * Removes a member from a project (owner only, or member removing themselves)
+ * @param {string} projectId - Project ID
+ * @param {string} userId - User ID to remove from members
+ * @param {string} requesterId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated project data
+ */
 export async function removeMember(projectId, userId, requesterId) {
   try {
     const project = await Project.findById(projectId);
@@ -206,7 +254,7 @@ export async function removeMember(projectId, userId, requesterId) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur qui fait la requête est le owner ou si c'est lui même qui se retire
+    // Verify that the requesting user is the owner or removing themselves
     if (
       project.owner.toString() !== requesterId.toString() &&
       userId.toString() !== requesterId.toString()
@@ -217,12 +265,12 @@ export async function removeMember(projectId, userId, requesterId) {
       };
     }
 
-    // Empêcher la suppression du owner
+    // Prevent removing the owner
     if (project.owner.toString() === userId.toString()) {
       return { success: false, message: "Cannot remove the project owner" };
     }
 
-    // Retirer le membre
+    // Remove the member
     project.members = project.members.filter(
       (m) => m.user.toString() !== userId.toString(),
     );
@@ -236,5 +284,104 @@ export async function removeMember(projectId, userId, requesterId) {
     return { success: true, data: updatedProject };
   } catch (err) {
     return { success: false, message: "Error removing member: " + err.message };
+  }
+}
+
+/**
+ * Updates the test status of a project (owner only)
+ * @param {string} projectId - Project ID
+ * @param {boolean} testStatus - New test status value
+ * @param {string} userId - ID of user making the request (must be owner)
+ * @returns {Promise<Object>} Result object with success flag and updated project data
+ */
+export async function updateTestStatus(projectId, testStatus, userId) {
+  try {
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Verify that the user is ONLY the owner
+    const isOwner = project.owner.toString() === userId.toString();
+
+    if (!isOwner) {
+      return {
+        success: false,
+        message: "Only the project owner can update test status",
+      };
+    }
+
+    project.test = testStatus;
+    await project.save();
+
+    const updatedProject = await Project.findById(projectId)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: updatedProject };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error updating test status: " + err.message,
+    };
+  }
+}
+
+/**
+ * Updates project documentation fields (owner and members)
+ * Automatically resets test status to false when documentation is modified
+ * @param {string} projectId - Project ID
+ * @param {Object} documentation - Documentation object with optional user, admin, and dev fields
+ * @param {string} userId - ID of user making the request (must be owner or member)
+ * @returns {Promise<Object>} Result object with success flag and updated project data
+ */
+export async function updateDocumentation(projectId, documentation, userId) {
+  try {
+    const project = await Project.findById(projectId);
+
+    if (!project) {
+      return { success: false, message: "Project not found" };
+    }
+
+    // Verify that the user is owner or member
+    const isMember = project.members.some(
+      (m) => m.user.toString() === userId.toString(),
+    );
+    const isOwner = project.owner.toString() === userId.toString();
+
+    if (!isOwner && !isMember) {
+      return {
+        success: false,
+        message: "Only the project owner or members can update documentation",
+      };
+    }
+
+    // Update documentation
+    if (documentation.user !== undefined) {
+      project.documentation.user = documentation.user;
+    }
+    if (documentation.admin !== undefined) {
+      project.documentation.admin = documentation.admin;
+    }
+    if (documentation.dev !== undefined) {
+      project.documentation.dev = documentation.dev;
+    }
+
+    // Reset test status to false because documentation has been modified
+    project.test = false;
+
+    await project.save();
+
+    const updatedProject = await Project.findById(projectId)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
+    return { success: true, data: updatedProject };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error updating documentation: " + err.message,
+    };
   }
 }

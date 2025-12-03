@@ -1,15 +1,14 @@
-# 🐳 Guide Docker - M2CDP Application
+# 🐳 Guide Docker - M2CDP Issue Tracker
 
 Ce guide explique comment utiliser Docker pour déployer l'application complète avec tous ses services.
 
 ## 📋 Architecture
 
-L'application est composée de 4 services Docker :
+L'application est composée de 3 services Docker :
 
 1. **MongoDB** - Base de données NoSQL (port 27017)
-2. **Redis** - Cache en mémoire (port 6379)
-3. **Backend** - API REST Node.js/Express (port 5000)
-4. **Frontend** - Application Angular/AnalogJS (port 4200)
+2. **Backend** - API REST Node.js/Express (port 5000)
+3. **Frontend** - Application Angular/AnalogJS (port 4200)
 
 ## 🚀 Prérequis
 
@@ -18,7 +17,7 @@ L'application est composée de 4 services Docker :
 
 Vérifiez votre installation :
 
-```powershell
+```sh
 docker --version
 docker compose --version
 ```
@@ -29,7 +28,7 @@ docker compose --version
 
 1. Copiez le fichier d'exemple :
 
-```powershell
+```sh
 Copy-Item .env.example .env
 ```
 
@@ -74,7 +73,6 @@ make stats       # Statistiques CPU/RAM en temps réel
 make shell-backend   # Ouvrir un shell dans le conteneur backend
 make shell-frontend  # Ouvrir un shell dans le conteneur frontend
 make shell-mongo     # Ouvrir MongoDB shell
-make shell-redis     # Ouvrir Redis CLI
 
 # Maintenance
 make clean       # Arrêter et supprimer les volumes
@@ -83,7 +81,6 @@ make prune       # Nettoyer tout Docker
 
 # Backup
 make backup-mongo    # Sauvegarder MongoDB
-make backup-redis    # Sauvegarder Redis
 ```
 
 ### Exemples d'utilisation
@@ -176,7 +173,7 @@ En mode développement :
 - Le backend redémarre automatiquement à chaque modification
 - Le frontend se recharge automatiquement
 - Les sources sont montées en volumes pour le live reload
-- MongoDB et Redis utilisent des volumes séparés
+- MongoDB utilise des volumes séparés
 
 Arrêter le mode développement :
 
@@ -196,13 +193,12 @@ Une fois démarrés, les services sont accessibles à :
 | Backend API | http://localhost:5000      | API REST              |
 | API Docs    | http://localhost:5000/docs | Documentation Swagger |
 | MongoDB     | localhost:27017            | Base de données       |
-| Redis       | localhost:6379             | Cache                 |
 
 ## 🔍 Commandes utiles
 
 ### Gestion des conteneurs
 
-```powershell
+```sh
 # Lister les conteneurs en cours d'exécution
 docker compose ps
 
@@ -221,20 +217,17 @@ docker stats
 
 ### Accès aux conteneurs
 
-```powershell
+```sh
 # Se connecter au backend
 docker exec -it m2cdp-backend sh
 
 # Se connecter à MongoDB
 docker exec -it m2cdp-mongodb mongosh
-
-# Se connecter à Redis
-docker exec -it m2cdp-redis redis-cli
 ```
 
 ### Nettoyage
 
-```powershell
+```sh
 # Supprimer les conteneurs arrêtés
 docker compose down
 
@@ -251,32 +244,19 @@ Les données persistantes sont stockées dans des volumes Docker :
 
 - `mongodb_data` - Données MongoDB
 - `mongodb_config` - Configuration MongoDB
-- `redis_data` - Données Redis
 
 Pour sauvegarder les volumes :
 
-```powershell
+```sh
 # Sauvegarder MongoDB
 docker run --rm -v m2cdp_mongodb_data:/data -v ${PWD}:/backup alpine tar czf /backup/mongodb-backup.tar.gz -C /data .
-
-# Sauvegarder Redis
-docker run --rm -v m2cdp_redis_data:/data -v ${PWD}:/backup alpine tar czf /backup/redis-backup.tar.gz -C /data .
-```
-
-## 🔧 Configuration Redis dans le Backend
-
-Pour utiliser Redis dans votre backend, ajoutez le client Redis :
-
-```bash
-cd backend
-npm install redis
 ```
 
 ## 🐛 Dépannage
 
 ### Le backend ne se connecte pas à MongoDB
 
-```powershell
+```sh
 # Vérifier les logs MongoDB
 docker compose logs mongodb
 
@@ -284,19 +264,9 @@ docker compose logs mongodb
 docker exec -it m2cdp-mongodb mongosh --eval "db.adminCommand('ping')"
 ```
 
-### Redis ne démarre pas
-
-```powershell
-# Vérifier les logs Redis
-docker compose logs redis
-
-# Tester la connexion Redis
-docker exec -it m2cdp-redis redis-cli ping
-```
-
 ### Le frontend ne charge pas
 
-```powershell
+```sh
 # Reconstruire le frontend
 docker compose build frontend
 docker compose up -d frontend
@@ -313,7 +283,7 @@ sudo chown -R $USER:$USER .
 
 ### Les modifications ne sont pas prises en compte
 
-```powershell
+```sh
 # Forcer la reconstruction
 docker compose down
 docker compose build --no-cache
@@ -335,7 +305,7 @@ services:
 
 ### Vérifier la santé des services
 
-```powershell
+```sh
 # Status de tous les services
 docker compose ps
 
@@ -345,7 +315,7 @@ docker inspect m2cdp-backend | Select-String -Pattern "Health"
 
 ### Voir les métriques
 
-```powershell
+```sh
 # Utilisation CPU/RAM
 docker stats
 
@@ -356,18 +326,17 @@ docker system df -v
 ## 📝 Notes importantes
 
 1. **Sécurité** : Ne commitez jamais le fichier `.env` dans Git
-2. **Performances** : Redis améliore considérablement les performances en cachant les requêtes fréquentes
-3. **Développement** : Utilisez `docker-compose.dev.yml` pour le hot reload
-4. **Production** : Utilisez un reverse proxy (Traefik, Nginx) pour HTTPS
+2. **Développement** : Utilisez `docker-compose.dev.yml` pour le hot reload
+3. **Production** : Utilisez un reverse proxy (Traefik, Nginx) pour HTTPS
 
 ## 🔗 Ressources
 
 - [Docker Documentation](https://docs.docker.com/)
 - [Docker Compose Documentation](https://docs.docker.com/compose/)
 - [MongoDB Docker Hub](https://hub.docker.com/_/mongo)
-- [Redis Docker Hub](https://hub.docker.com/_/redis)
 - [Node.js Best Practices](https://github.com/goldbergyoni/nodebestpractices)
 
 ## 📞 Support
 
-Pour toute question, consultez les logs avec `docker compose logs`.
+En cas de problème, consultez les logs avec `docker compose logs`.
+Si le problème persiste, ouvrez une issue sur le dépôt GitLab avec les détails.

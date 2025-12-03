@@ -1,3 +1,9 @@
+// src/tests/auth.guard.spec.ts
+/**
+ * Documentation: Unit tests for the authGuard function.
+ * Verifies access control based on authentication state.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { authGuard } from '../app/guards/auth.guard';

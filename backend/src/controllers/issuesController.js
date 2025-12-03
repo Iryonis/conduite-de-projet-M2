@@ -1,19 +1,32 @@
+/**
+ * @fileoverview Issue controller module
+ * Handles all issue-related operations including CRUD operations, assignment,
+ * status management (open/close/reopen), and filtering.
+ * Implements project membership-based access control and maintains project statistics.
+ */
+
 import Issue from "../models/issuesModel.js";
 import Project from "../models/projectsModel.js";
 
-// Créer une nouvelle issue
+/**
+ * Creates a new issue in a project (members and owner only)
+ * Automatically assigns sequential issue numbers per project
+ * @param {Object} body - Issue data (projectId, title, description, priority, labels, assignedTo)
+ * @param {string} userId - ID of user creating the issue
+ * @returns {Promise<Object>} Result object with success flag and created issue data
+ */
 export async function createIssue(body, userId) {
   try {
     const { projectId, title, description, priority, labels, assignedTo } =
       body;
 
-    // Vérifier que le projet existe
+    // Verify that the project exists
     const project = await Project.findById(projectId);
     if (!project) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
       project.owner.toString() === userId.toString();
@@ -25,14 +38,14 @@ export async function createIssue(body, userId) {
       };
     }
 
-    // Calculer le prochain numéro d'issue pour ce projet
+    // Calculate the next issue number for this project
     const lastIssue = await Issue.findOne({ project: projectId })
       .sort({ issueNumber: -1 })
       .limit(1);
 
     const issueNumber = lastIssue ? lastIssue.issueNumber + 1 : 1;
 
-    // Créer l'issue
+    // Create the issue
     const issueData = {
       title,
       description,
@@ -48,10 +61,12 @@ export async function createIssue(body, userId) {
 
     const issue = await Issue.create(issueData);
 
-    // Mettre à jour les statistiques du projet (compteur total d'issues)
+    // Update project statistics (increment total issue count)
     project.stats.issuesCount = (project.stats.issuesCount || 0) + 1;
     if (!project.issues) project.issues = [];
     project.issues.push(issue._id);
+    // Reset test status to false because an issue was created
+    project.test = false;
     await project.save();
 
     const populatedIssue = await Issue.findById(issue._id)
@@ -65,7 +80,14 @@ export async function createIssue(body, userId) {
   }
 }
 
-// Modifier une issue
+/**
+ * Updates an existing issue (members and owner only)
+ * Automatically resets project test status when issue is modified
+ * @param {string} issueId - Issue ID
+ * @param {Object} updateData - Fields to update (title, description, status, priority, assignedTo, labels)
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated issue data
+ */
 export async function updateIssue(issueId, updateData, userId) {
   try {
     const issue = await Issue.findById(issueId).populate("project");
@@ -74,7 +96,7 @@ export async function updateIssue(issueId, updateData, userId) {
       return { success: false, message: "Issue not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = issue.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -87,13 +109,14 @@ export async function updateIssue(issueId, updateData, userId) {
       };
     }
 
-    // Filtrer les champs modifiables
+    // Filter updatable fields
     const allowedFields = [
       "title",
       "description",
-      "priority",
-      "labels",
       "status",
+      "priority",
+      "assignedTo",
+      "labels",
     ];
     const filteredData = {};
 
@@ -111,7 +134,7 @@ export async function updateIssue(issueId, updateData, userId) {
       .populate("assignedTo", "name email")
       .populate("createdBy", "name email");
 
-    // Si le statut a changé, mettre à jour le compteur d'issues fermées si nécessaire
+    // If status changed, update closed issues counter if necessary
     if (
       filteredData.status !== undefined &&
       filteredData.status !== issue.status
@@ -131,13 +154,21 @@ export async function updateIssue(issueId, updateData, userId) {
       }
     }
 
+    // Reset test status to false because the issue was modified
+    await Project.findByIdAndUpdate(issue.project._id, { test: false });
+
     return { success: true, data: updatedIssue };
   } catch (err) {
     return { success: false, message: "Error updating issue: " + err.message };
   }
 }
 
-// Supprimer une issue
+/**
+ * Deletes an issue and updates project statistics (members and owner only)
+ * @param {string} issueId - Issue ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and confirmation message
+ */
 export async function deleteIssue(issueId, userId) {
   try {
     const issue = await Issue.findById(issueId).populate("project");
@@ -146,7 +177,7 @@ export async function deleteIssue(issueId, userId) {
       return { success: false, message: "Issue not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = issue.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -161,7 +192,7 @@ export async function deleteIssue(issueId, userId) {
 
     await Issue.findByIdAndDelete(issueId);
 
-    // Mettre à jour les statistiques du projet et retirer la référence
+    // Update project statistics and remove reference
     try {
       const inc = { "stats.issuesCount": -1 };
       if (issue.status === "done") inc["stats.closedIssuesCount"] = -1;
@@ -169,6 +200,7 @@ export async function deleteIssue(issueId, userId) {
       await Project.findByIdAndUpdate(project._id, {
         $inc: inc,
         $pull: { issues: issue._id },
+        test: false, // Reset test status to false because an issue was deleted
       });
     } catch (e) {
       console.error("Failed updating project stats after issue deletion:", e);
@@ -180,7 +212,12 @@ export async function deleteIssue(issueId, userId) {
   }
 }
 
-// Fermer une issue
+/**
+ * Closes an issue and updates project statistics (members and owner only)
+ * @param {string} issueId - Issue ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated issue data
+ */
 export async function closeIssue(issueId, userId) {
   try {
     const issue = await Issue.findById(issueId).populate("project");
@@ -189,7 +226,7 @@ export async function closeIssue(issueId, userId) {
       return { success: false, message: "Issue not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = issue.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -202,19 +239,20 @@ export async function closeIssue(issueId, userId) {
       };
     }
 
-    // Vérifier si l'issue n'est pas déjà fermée
+    // Check if the issue is not already closed
     if (issue.status === "done") {
       return { success: false, message: "Issue is already done" };
     }
 
-    // Mettre à jour l'issue
+    // Update the issue
     issue.status = "done";
     issue.closedAt = new Date();
     await issue.save();
 
-    // Mettre à jour les statistiques du projet (incrémenter le nombre d'issues fermées)
+    // Update project statistics (increment closed issues count)
     await Project.findByIdAndUpdate(issue.project._id, {
       $inc: { "stats.closedIssuesCount": 1 },
+      test: false, // Reset test status to false because an issue was closed
     });
 
     const updatedIssue = await Issue.findById(issueId)
@@ -228,7 +266,14 @@ export async function closeIssue(issueId, userId) {
   }
 }
 
-// Assigner une issue à un utilisateur
+/**
+ * Assigns an issue to a user (members and owner only)
+ * Assigned user must also be a member of the project
+ * @param {string} issueId - Issue ID
+ * @param {string} assignedUserId - User ID to assign the issue to
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated issue data
+ */
 export async function assignIssue(issueId, assignedUserId, userId) {
   try {
     const issue = await Issue.findById(issueId).populate("project");
@@ -237,7 +282,7 @@ export async function assignIssue(issueId, assignedUserId, userId) {
       return { success: false, message: "Issue not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = issue.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -250,7 +295,7 @@ export async function assignIssue(issueId, assignedUserId, userId) {
       };
     }
 
-    // Vérifier que l'utilisateur assigné est membre du projet
+    // Verify that the assigned user is a member of the project
     const isAssignedUserMember =
       project.members.some(
         (m) => m.user.toString() === assignedUserId.toString(),
@@ -263,7 +308,7 @@ export async function assignIssue(issueId, assignedUserId, userId) {
       };
     }
 
-    // Assigner l'issue
+    // Assign the issue
     issue.assignedTo = assignedUserId;
     await issue.save();
 
@@ -278,16 +323,72 @@ export async function assignIssue(issueId, assignedUserId, userId) {
   }
 }
 
-// Récupérer les issues d'un projet avec filtres
+/**
+ * Unassigns an issue from its current assignee (members and owner only)
+ * @param {string} issueId - Issue ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated issue data
+ */
+export async function unassignIssue(issueId, userId) {
+  try {
+    const issue = await Issue.findById(issueId).populate("project");
+
+    if (!issue) {
+      return { success: false, message: "Issue not found" };
+    }
+
+    // Verify that the user is a member of the project
+    const project = issue.project;
+    const isMember =
+      project.members.some((m) => m.user.toString() === userId.toString()) ||
+      project.owner.toString() === userId.toString();
+
+    if (!isMember) {
+      return {
+        success: false,
+        message: "You must be a member of the project to unassign this issue",
+      };
+    }
+
+    // Check if the issue is assigned
+    if (!issue.assignedTo) {
+      return { success: false, message: "Issue is not assigned to anyone" };
+    }
+
+    // Unassign the issue
+    issue.assignedTo = null;
+    await issue.save();
+
+    const updatedIssue = await Issue.findById(issueId)
+      .populate("project", "name")
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name email");
+
+    return { success: true, data: updatedIssue };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Error unassigning issue: " + err.message,
+    };
+  }
+}
+
+/**
+ * Retrieves all issues for a project with optional filtering and sorting (members and owner only)
+ * @param {string} projectId - Project ID
+ * @param {string} userId - ID of user making the request
+ * @param {Object} filters - Optional filters (status, assignedTo, priority, createdBy, labels, sortBy, order)
+ * @returns {Promise<Object>} Result object with success flag, data array, and total count
+ */
 export async function getProjectIssues(projectId, userId, filters = {}) {
   try {
-    // Vérifier que le projet existe
+    // Verify that the project exists
     const project = await Project.findById(projectId);
     if (!project) {
       return { success: false, message: "Project not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
       project.owner.toString() === userId.toString();
@@ -299,35 +400,35 @@ export async function getProjectIssues(projectId, userId, filters = {}) {
       };
     }
 
-    // Construire la requête avec filtres
+    // Build query with filters
     let query = { project: projectId };
 
-    // Filtre par statut
+    // Filter by status
     if (filters.status) {
       query.status = filters.status;
     }
 
-    // Filtre par assigné
+    // Filter by assignee
     if (filters.assignedTo) {
       query.assignedTo = filters.assignedTo;
     }
 
-    // Filtre par priorité
+    // Filter by priority
     if (filters.priority) {
       query.priority = filters.priority;
     }
 
-    // Filtre par créateur
+    // Filter by creator
     if (filters.createdBy) {
       query.createdBy = filters.createdBy;
     }
 
-    // Filtre par labels
+    // Filter by labels
     if (filters.labels && filters.labels.length > 0) {
       query.labels = { $in: filters.labels };
     }
 
-    // Construire le tri
+    // Build sort options
     let sortOptions = {};
     if (filters.sortBy) {
       switch (filters.sortBy) {
@@ -371,7 +472,12 @@ export async function getProjectIssues(projectId, userId, filters = {}) {
   }
 }
 
-// Récupérer une issue par son ID
+/**
+ * Retrieves a single issue by ID (members and owner only)
+ * @param {string} issueId - Issue ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and issue data
+ */
 export async function getIssueById(issueId, userId) {
   try {
     const issue = await Issue.findById(issueId)
@@ -383,7 +489,7 @@ export async function getIssueById(issueId, userId) {
       return { success: false, message: "Issue not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = await Project.findById(issue.project._id);
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -405,7 +511,12 @@ export async function getIssueById(issueId, userId) {
   }
 }
 
-// Rouvrir une issue fermée
+/**
+ * Reopens a closed issue and updates project statistics (members and owner only)
+ * @param {string} issueId - Issue ID
+ * @param {string} userId - ID of user making the request
+ * @returns {Promise<Object>} Result object with success flag and updated issue data
+ */
 export async function reopenIssue(issueId, userId) {
   try {
     const issue = await Issue.findById(issueId).populate("project");
@@ -414,7 +525,7 @@ export async function reopenIssue(issueId, userId) {
       return { success: false, message: "Issue not found" };
     }
 
-    // Vérifier que l'utilisateur est membre du projet
+    // Verify that the user is a member of the project
     const project = issue.project;
     const isMember =
       project.members.some((m) => m.user.toString() === userId.toString()) ||
@@ -427,21 +538,22 @@ export async function reopenIssue(issueId, userId) {
       };
     }
 
-    // Vérifier si l'issue n'est pas déjà ouverte
+    // Check if the issue is not already open
     if (issue.status === "todo") {
       return { success: false, message: "Issue is already open" };
     }
 
-    // Mettre à jour l'issue
+    // Update the issue
     const wasClosedBefore = issue.status === "done";
     issue.status = "todo";
     issue.closedAt = null;
     await issue.save();
 
-    // Mettre à jour les statistiques du projet si l'issue était fermée
+    // Update project statistics if the issue was closed
     if (wasClosedBefore) {
       await Project.findByIdAndUpdate(issue.project._id, {
         $inc: { "stats.closedIssuesCount": -1 },
+        test: false, // Reset test status to false because an issue was reopened
       });
     }
 

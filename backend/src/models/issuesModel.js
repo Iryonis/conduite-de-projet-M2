@@ -1,27 +1,43 @@
+/**
+ * Issue Model
+ *
+ * Mongoose schema for project issues/bugs tracking.
+ *
+ * Features:
+ * - Auto-incrementing issue number per project
+ * - Status workflow (todo → in_progress → done)
+ * - Priority levels (low, medium, high, critical)
+ * - Assignment to team members
+ * - Labels/tags support
+ * - Closing date tracking
+ * - Composite unique index on project + issueNumber
+ * - Indexes on frequently queried fields
+ */
+
 import { Schema, model } from "mongoose";
 
-// Setup schema
+// Issue schema definition
 const issueSchema = new Schema(
   {
     title: { type: String, required: true, trim: true },
     description: { type: String, required: false, trim: true },
 
-    // Numéro d'issue (unique dans le contexte d'un projet)
+    // Issue number (unique within project context)
     issueNumber: { type: Number, required: true },
 
-    // Statut
+    // Status
     status: {
       type: String,
       enum: ["todo", "in_progress", "done"],
       default: "todo",
     },
 
-    // Relations
+    // Relationships
     project: { type: Schema.Types.ObjectId, ref: "Project", required: true },
     assignedTo: { type: Schema.Types.ObjectId, ref: "User", required: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
 
-    // Métadonnées optionnelles
+    // Optional metadata
     priority: {
       type: String,
       enum: ["low", "medium", "high", "critical"],
@@ -29,18 +45,18 @@ const issueSchema = new Schema(
     },
     labels: [{ type: String, trim: true }],
 
-    // Date de fermeture
+    // Closing date
     closedAt: { type: Date, required: false },
   },
   {
-    timestamps: true, // Ajoute createdAt et updatedAt automatiquement
+    timestamps: true, // Automatically adds createdAt and updatedAt
   },
 );
 
-// Index composé pour garantir l'unicité du numéro d'issue par projet
+// Composite index to ensure issue number uniqueness per project
 issueSchema.index({ project: 1, issueNumber: 1 }, { unique: true });
 
-// Index pour faciliter les recherches
+// Indexes to optimize query performance
 issueSchema.index({ project: 1, status: 1 });
 issueSchema.index({ assignedTo: 1 });
 issueSchema.index({ createdBy: 1 });

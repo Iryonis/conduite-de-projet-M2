@@ -1,0 +1,65 @@
+### Default URL
+GET http://localhost:5000/
+
+### Default API URL
+GET http://localhost:5000/api/
+
+### ========================================
+### RELEASE MANAGEMENT
+### ========================================
+
+
+### getProjectReleases - Get all releases for a project
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/releases # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getProjectReleases - Filter by version
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/releases?version=1.0.0 # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getProjectReleases - Sort by version ascending
+GET http://localhost:5000/api/projects/690371cec53969810c4394a1/releases?sortBy=version&order=asc # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### getReleaseById - Get a release by its ID
+GET http://localhost:5000/api/releases/690371cec53969810c4394a1 # releaseId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### createRelease - Create a new release
+POST http://localhost:5000/api/projects/690371cec53969810c4394a1/releases # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "version": "1.0.0",
+    "title": "Initial Release",
+    "description": "First stable version of the application",
+    "url": "https://github.com/myrepo/releases/v1.0.0"
+}
+
+### createRelease - Create a release without URL
+POST http://localhost:5000/api/projects/690371cec53969810c4394a1/releases # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "version": "1.1.0",
+    "title": "Bug fixes",
+    "description": "Minor corrections and performance improvements"
+}
+
+### updateRelease - Update a release
+PUT http://localhost:5000/api/releases/690371cec53969810c4394a1 # releaseId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "version": "1.0.1",
+    "title": "Initial Release - Update",
+    "description": "Corrected version with security hotfix",
+    "url": "https://github.com/myrepo/releases/v1.0.1"
+}
+
+### deleteRelease - Delete a release
+DELETE http://localhost:5000/api/releases/690371cec53969810c4394a1 # releaseId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8

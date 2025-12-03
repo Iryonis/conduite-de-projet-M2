@@ -1,7 +1,51 @@
-// tests/unit/projectsController.unit.test.js
+/**
+ * File Path: tests/unit/projectsController.unit.test.js
+ *
+ * Unit Tests for Projects Controller
+ *
+ * These tests verify the business logic of project management in isolation
+ * by mocking the underlying Mongoose models. They do not connect to a real
+ * database and focus only on controller behavior.
+ *
+ * Test Coverage:
+ * - getAllProjects:
+ *   - Returns all projects for a given owner
+ *   - Filters projects by status
+ *   - Filters projects by tags
+ *   - Handles database errors gracefully
+ *
+ * - getProjectById:
+ *   - Returns a project by its ID with populated fields
+ *   - Returns an error when the project does not exist
+ *   - Handles database errors
+ *
+ * - addProject:
+ *   - Creates a new project for a given owner
+ *   - Initializes owner and members correctly
+ *   - Handles creation errors gracefully
+ *
+ * - updateProject:
+ *   - Updates project fields when the project exists and owner is valid
+ *   - Filters out non-updatable fields (e.g., owner, members)
+ *   - Returns an error when the project does not exist
+ *
+ * - removeProject:
+ *   - Deletes a project by ID for a given owner
+ *   - Cascades delete related tasks and issues
+ *   - Returns an error when the project does not exist
+ *
+ * - addMember:
+ *   - Adds a member to a project if not already present
+ *   - Prevents adding the same member twice
+ *
+ * - removeMember:
+ *   - Removes a member from a project
+ *   - Prevents removing the project owner
+ */
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock du modèle Project
+// Mock Project model
 vi.mock("../../src/models/projectsModel.js", () => {
   return {
     default: {
@@ -14,7 +58,7 @@ vi.mock("../../src/models/projectsModel.js", () => {
   };
 });
 
-// Mock des modèles Task et Issue
+// Mock Task and Issue models
 vi.mock("../../src/models/tasksModel.js", () => {
   return {
     default: {
@@ -40,8 +84,8 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("projectsController.getAllProjects - Tests unitaires", () => {
-  it("devrait retourner tous les projets d'un utilisateur", async () => {
+describe("projectsController.getAllProjects - Unit Tests", () => {
+  it("should return all projects for a user", async () => {
     const mockProjects = [
       { _id: "1", name: "Project 1", owner: "user123" },
       { _id: "2", name: "Project 2", owner: "user123" },
@@ -59,7 +103,7 @@ describe("projectsController.getAllProjects - Tests unitaires", () => {
     expect(result.total).toBe(2);
   });
 
-  it("devrait filtrer par statut", async () => {
+  it("should filter projects by status", async () => {
     const mockProjects = [
       { _id: "1", name: "Active Project", status: "active" },
     ];
@@ -79,7 +123,7 @@ describe("projectsController.getAllProjects - Tests unitaires", () => {
     );
   });
 
-  it("devrait filtrer par tags", async () => {
+  it("should filter projects by tags", async () => {
     Project.find.mockReturnValue({
       populate: vi.fn().mockReturnThis(),
       sort: vi.fn().mockResolvedValue([]),
@@ -94,7 +138,7 @@ describe("projectsController.getAllProjects - Tests unitaires", () => {
     );
   });
 
-  it("devrait gérer les erreurs", async () => {
+  it("should handle errors", async () => {
     Project.find.mockReturnValue({
       populate: vi.fn().mockReturnThis(),
       sort: vi.fn().mockRejectedValue(new Error("Database error")),
@@ -107,8 +151,8 @@ describe("projectsController.getAllProjects - Tests unitaires", () => {
   });
 });
 
-describe("projectsController.getProjectById - Tests unitaires", () => {
-  it("devrait retourner un projet par ID", async () => {
+describe("projectsController.getProjectById - Unit Tests", () => {
+  it("should return a project by ID", async () => {
     const mockProject = { _id: "project123", name: "Test Project" };
 
     const populateChain = {
@@ -126,7 +170,7 @@ describe("projectsController.getProjectById - Tests unitaires", () => {
     expect(Project.findById).toHaveBeenCalledWith("project123");
   });
 
-  it("devrait retourner une erreur si le projet n'existe pas", async () => {
+  it("should return an error if the project does not exist", async () => {
     const populateChain = {
       populate: vi.fn().mockResolvedValue(null),
     };
@@ -141,7 +185,7 @@ describe("projectsController.getProjectById - Tests unitaires", () => {
     expect(result.message).toBe("Project not found");
   });
 
-  it("devrait gérer les erreurs", async () => {
+  it("should handle errors", async () => {
     Project.findById.mockReturnValue({
       populate: vi.fn().mockRejectedValue(new Error("Database error")),
     });
@@ -153,8 +197,8 @@ describe("projectsController.getProjectById - Tests unitaires", () => {
   });
 });
 
-describe("projectsController.addProject - Tests unitaires", () => {
-  it("devrait créer un nouveau projet", async () => {
+describe("projectsController.addProject - Unit Tests", () => {
+  it("should create a new project", async () => {
     const projectData = {
       name: "New Project",
       description: "Description",
@@ -184,7 +228,7 @@ describe("projectsController.addProject - Tests unitaires", () => {
     );
   });
 
-  it("devrait gérer les erreurs de création", async () => {
+  it("should handle creation errors", async () => {
     Project.create.mockRejectedValue(new Error("Creation failed"));
 
     const result = await projectsController.addProject({}, "owner123");
@@ -194,8 +238,8 @@ describe("projectsController.addProject - Tests unitaires", () => {
   });
 });
 
-describe("projectsController.updateProject - Tests unitaires", () => {
-  it("devrait mettre à jour un projet", async () => {
+describe("projectsController.updateProject - Unit Tests", () => {
+  it("should update a project", async () => {
     const mockProject = { _id: "project123", owner: "owner123" };
     const updateData = { name: "Updated Name", status: "completed" };
     const mockUpdatedProject = { _id: "project123", ...updateData };
@@ -220,12 +264,12 @@ describe("projectsController.updateProject - Tests unitaires", () => {
     expect(result.data).toEqual(mockUpdatedProject);
   });
 
-  it("devrait filtrer les champs non modifiables", async () => {
+  it("should filter out non-updatable fields", async () => {
     const mockProject = { _id: "project123", owner: "owner123" };
     const updateData = {
       name: "New Name",
-      owner: "newowner", // Ne devrait pas être modifié
-      members: [], // Ne devrait pas être modifié
+      owner: "newowner", // Should not be updated
+      members: [], // Should not be updated
     };
 
     Project.findById.mockResolvedValue(mockProject);
@@ -251,7 +295,7 @@ describe("projectsController.updateProject - Tests unitaires", () => {
     );
   });
 
-  it("devrait retourner une erreur si le projet n'existe pas", async () => {
+  it("should return an error if the project does not exist", async () => {
     Project.findById.mockResolvedValue(null);
 
     const result = await projectsController.updateProject(
@@ -265,8 +309,8 @@ describe("projectsController.updateProject - Tests unitaires", () => {
   });
 });
 
-describe("projectsController.removeProject - Tests unitaires", () => {
-  it("devrait supprimer un projet", async () => {
+describe("projectsController.removeProject - Unit Tests", () => {
+  it("should delete a project", async () => {
     const mockProject = {
       _id: "project123",
       name: "To Delete",
@@ -288,7 +332,7 @@ describe("projectsController.removeProject - Tests unitaires", () => {
     expect(result.data).toEqual(mockProject);
   });
 
-  it("devrait retourner une erreur si le projet n'existe pas", async () => {
+  it("should return an error if the project does not exist", async () => {
     Project.findById.mockResolvedValue(null);
 
     const result = await projectsController.removeProject(
@@ -301,8 +345,8 @@ describe("projectsController.removeProject - Tests unitaires", () => {
   });
 });
 
-describe("projectsController.addMember - Tests unitaires", () => {
-  it("devrait ajouter un membre à un projet", async () => {
+describe("projectsController.addMember - Unit Tests", () => {
+  it("should add a member to a project", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -330,7 +374,7 @@ describe("projectsController.addMember - Tests unitaires", () => {
     expect(mockProject.save).toHaveBeenCalled();
   });
 
-  it("devrait empêcher d'ajouter un membre existant", async () => {
+  it("should prevent adding an existing member", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -350,8 +394,8 @@ describe("projectsController.addMember - Tests unitaires", () => {
   });
 });
 
-describe("projectsController.removeMember - Tests unitaires", () => {
-  it("devrait retirer un membre d'un projet", async () => {
+describe("projectsController.removeMember - Unit Tests", () => {
+  it("should remove a member from a project", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -377,7 +421,7 @@ describe("projectsController.removeMember - Tests unitaires", () => {
     expect(mockProject.save).toHaveBeenCalled();
   });
 
-  it("devrait empêcher de retirer le propriétaire", async () => {
+  it("should prevent removing the project owner", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",

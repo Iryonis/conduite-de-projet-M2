@@ -1,19 +1,27 @@
-// tests/helpers/setupTestDB.js
+/**
+ * File Path: tests/helpers/setupTestDB.js
+ * This file provides utility functions to manage an in-memory MongoDB
+ * instance for automated tests using mongodb-memory-server and Mongoose.
+ * It allows connecting, cleaning, and closing the test database safely.
+ */
+
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 
 let mongod;
 
 /**
- * Connexion à la base de données de test en mémoire
+ * Connects to an in-memory MongoDB test database.
+ * This function starts the MongoMemoryServer and establishes
+ * a Mongoose connection to the generated URI.
  */
 export async function connectTestDB() {
   try {
-    // Créer un serveur MongoDB en mémoire
+    // Create an in-memory MongoDB server
     mongod = await MongoMemoryServer.create();
     const uri = mongod.getUri();
     
-    // Se connecter avec Mongoose
+    // Connect Mongoose to the in-memory database
     await mongoose.connect(uri);
     
     console.log("Test database connected");
@@ -24,14 +32,15 @@ export async function connectTestDB() {
 }
 
 /**
- * Fermeture de la connexion et arrêt du serveur
+ * Closes the Mongoose connection and stops the in-memory MongoDB server.
+ * This should be called after all tests are completed.
  */
 export async function closeTestDB() {
   try {
-    // Déconnecter Mongoose
+    // Disconnect Mongoose
     await mongoose.disconnect();
     
-    // Arrêter le serveur MongoDB en mémoire
+    // Stop the in-memory MongoDB server
     if (mongod) {
       await mongod.stop();
     }
@@ -44,7 +53,8 @@ export async function closeTestDB() {
 }
 
 /**
- * Nettoyer toutes les collections (utile entre les tests)
+ * Clears all collections in the test database.
+ * This is useful to ensure test isolation between test cases.
  */
 export async function clearTestDB() {
   try {

@@ -1,4 +1,16 @@
-// tests/integration/routes.integration.test.js
+/**
+ * File Path: tests/integration/routes.integration.test.js
+ *
+ * This file contains end-to-end integration tests for the Express routes.
+ * It covers:
+ *  - Authentication routes (/api/users/register, /api/users/login, /api/users)
+ *  - Project routes (CRUD operations and member management under /api/projects)
+ *  - Root route (/api/)
+ *
+ * The tests use:
+ *  - supertest to simulate HTTP requests against an Express app
+ *  - an in-memory MongoDB instance to avoid touching any real database
+ */
 
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import supertest from "supertest";
@@ -10,6 +22,12 @@ import routes from "../../src/routes/index.js";
 
 let app, request, testUser1Token, testUser1Id, testUser2Token, testUser2Id;
 
+/**
+ * Global setup:
+ *  - Connect to the in-memory test database
+ *  - Sync indexes for User and Project models
+ *  - Initialize an Express app with JSON parsing and /api routes
+ */
 beforeAll(async () => {
   await connectTestDB();
   await User.syncIndexes();
@@ -21,15 +39,25 @@ beforeAll(async () => {
   request = supertest(app);
 });
 
+/**
+ * Global teardown:
+ *  - Close the in-memory test database
+ */
 afterAll(async () => {
   await closeTestDB();
 });
 
+/**
+ * Before each test:
+ *  - Clear User and Project collections
+ *  - Register and log in two test users through the HTTP API
+ *    to obtain their JWT tokens and IDs
+ */
 beforeEach(async () => {
   await User.deleteMany({});
   await Project.deleteMany({});
 
-  // Créer et connecter deux utilisateurs tests
+  // Create and log in two test users
   const user1Res = await request.post("/api/users/register").send({
     name: "Test User 1",
     email: "user1@test.com",
@@ -47,9 +75,14 @@ beforeEach(async () => {
   testUser2Id = user2Res.body.data.user._id;
 });
 
-describe("Routes d'authentification - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * Authentication Routes - Integration Tests
+ * ======================================================================
+ */
+describe("Authentication Routes - Integration Tests", () => {
   describe("POST /api/users/register", () => {
-    it("devrait créer un nouvel utilisateur", async () => {
+    it("should create a new user", async () => {
       const res = await request.post("/api/users/register").send({
         name: "New User",
         email: "new@test.com",
@@ -64,11 +97,11 @@ describe("Routes d'authentification - Tests d'intégration", () => {
       expect(res.body.data.token).toBeTruthy();
     });
 
-    it("devrait échouer avec des données invalides", async () => {
+    it("should fail with invalid payload data", async () => {
       const res = await request.post("/api/users/register").send({
-        name: "X", // Trop court
+        name: "X", // Too short
         email: "invalid-email",
-        password: "123", // Trop court, pas de lettre
+        password: "123", // Too short, no letters
       });
 
       expect(res.status).toBe(400);
@@ -76,7 +109,7 @@ describe("Routes d'authentification - Tests d'intégration", () => {
       expect(res.body.errors).toBeDefined();
     });
 
-    it("devrait empêcher les emails en double", async () => {
+    it("should prevent duplicate emails", async () => {
       await request.post("/api/users/register").send({
         name: "User One",
         email: "duplicate@test.com",
@@ -95,7 +128,7 @@ describe("Routes d'authentification - Tests d'intégration", () => {
   });
 
   describe("POST /api/users/login", () => {
-    it("devrait connecter un utilisateur avec des identifiants valides", async () => {
+    it("should log in a user with valid credentials", async () => {
       const res = await request.post("/api/users/login").send({
         email: "user1@test.com",
         password: "Pass123a",
@@ -107,7 +140,7 @@ describe("Routes d'authentification - Tests d'intégration", () => {
       expect(res.body.data.token).toBeTruthy();
     });
 
-    it("devrait échouer avec un email inexistant", async () => {
+    it("should fail with a non-existing email", async () => {
       const res = await request.post("/api/users/login").send({
         email: "notexist@test.com",
         password: "Pass123a",
@@ -117,7 +150,7 @@ describe("Routes d'authentification - Tests d'intégration", () => {
       expect(res.body.success).toBe(false);
     });
 
-    it("devrait échouer avec un mot de passe incorrect", async () => {
+    it("should fail with an incorrect password", async () => {
       const res = await request.post("/api/users/login").send({
         email: "user1@test.com",
         password: "WrongPassword",
@@ -127,7 +160,7 @@ describe("Routes d'authentification - Tests d'intégration", () => {
       expect(res.body.success).toBe(false);
     });
 
-    it("devrait échouer avec des champs manquants", async () => {
+    it("should fail with missing required fields", async () => {
       const res = await request.post("/api/users/login").send({
         email: "user1@test.com",
       });
@@ -138,7 +171,7 @@ describe("Routes d'authentification - Tests d'intégration", () => {
   });
 
   describe("GET /api/users", () => {
-    it("devrait retourner tous les utilisateurs", async () => {
+    it("should return all users", async () => {
       const res = await request.get("/api/users");
 
       expect(res.status).toBe(200);
@@ -148,9 +181,14 @@ describe("Routes d'authentification - Tests d'intégration", () => {
   });
 });
 
-describe("Routes des projets - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * Project Routes - Integration Tests
+ * ======================================================================
+ */
+describe("Project Routes - Integration Tests", () => {
   describe("POST /api/projects", () => {
-    it("devrait créer un projet avec authentification", async () => {
+    it("should create a project when authenticated", async () => {
       const res = await request
         .post("/api/projects")
         .set("Authorization", testUser1Token)
@@ -167,7 +205,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.data.members).toHaveLength(0);
     });
 
-    it("devrait échouer sans token", async () => {
+    it("should fail without token", async () => {
       const res = await request.post("/api/projects").send({
         name: "My Project",
         description: "A great project",
@@ -178,12 +216,12 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.message).toMatch(/No token provided/i);
     });
 
-    it("devrait échouer avec des données invalides", async () => {
+    it("should fail with invalid data", async () => {
       const res = await request
         .post("/api/projects")
         .set("Authorization", testUser1Token)
         .send({
-          name: "X", // Trop court
+          name: "X", // Too short
         });
 
       expect(res.status).toBe(400);
@@ -193,7 +231,7 @@ describe("Routes des projets - Tests d'intégration", () => {
 
   describe("GET /api/projects", () => {
     beforeEach(async () => {
-      // Créer plusieurs projets
+      // Create multiple projects
       await request
         .post("/api/projects")
         .set("Authorization", testUser1Token)
@@ -222,7 +260,7 @@ describe("Routes des projets - Tests d'intégration", () => {
         });
     });
 
-    it("devrait retourner les projets de l'utilisateur", async () => {
+    it("should return projects belonging to the authenticated user", async () => {
       const res = await request
         .get("/api/projects")
         .set("Authorization", testUser1Token);
@@ -232,7 +270,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.data.length).toBe(2);
     });
 
-    it("devrait filtrer par statut", async () => {
+    it("should filter projects by status", async () => {
       const res = await request
         .get("/api/projects?status=active")
         .set("Authorization", testUser1Token);
@@ -242,7 +280,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.data[0].status).toBe("active");
     });
 
-    it("devrait filtrer par tags", async () => {
+    it("should filter projects by tags", async () => {
       const res = await request
         .get("/api/projects?tags=tag1")
         .set("Authorization", testUser1Token);
@@ -252,7 +290,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.data[0].tags).toContain("tag1");
     });
 
-    it("devrait échouer sans token", async () => {
+    it("should fail without token", async () => {
       const res = await request.get("/api/projects");
 
       expect(res.status).toBe(401);
@@ -274,7 +312,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       projectId = res.body.data._id;
     });
 
-    it("devrait retourner un projet par ID", async () => {
+    it("should return a project by ID", async () => {
       const res = await request
         .get(`/api/projects/${projectId}`)
         .set("Authorization", testUser1Token);
@@ -285,7 +323,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.data.name).toBe("Test Project");
     });
 
-    it("devrait échouer avec un ID invalide", async () => {
+    it("should fail with an invalid ID format", async () => {
       const res = await request
         .get("/api/projects/invalid-id")
         .set("Authorization", testUser1Token);
@@ -294,7 +332,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.success).toBe(false);
     });
 
-    it("devrait échouer sans token", async () => {
+    it("should fail without token", async () => {
       const res = await request.get(`/api/projects/${projectId}`);
 
       expect(res.status).toBe(401);
@@ -316,7 +354,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       projectId = res.body.data._id;
     });
 
-    it("devrait mettre à jour un projet", async () => {
+    it("should update a project", async () => {
       const res = await request
         .put(`/api/projects/${projectId}`)
         .set("Authorization", testUser1Token)
@@ -331,7 +369,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.data.status).toBe("completed");
     });
 
-    it("devrait échouer sans token", async () => {
+    it("should fail without token", async () => {
       const res = await request.put(`/api/projects/${projectId}`).send({
         name: "Updated Name",
       });
@@ -339,7 +377,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.status).toBe(401);
     });
 
-    it("devrait échouer avec des données invalides", async () => {
+    it("should fail with invalid data (invalid status)", async () => {
       const res = await request
         .put(`/api/projects/${projectId}`)
         .set("Authorization", testUser1Token)
@@ -365,7 +403,7 @@ describe("Routes des projets - Tests d'intégration", () => {
       projectId = res.body.data._id;
     });
 
-    it("devrait supprimer un projet", async () => {
+    it("should delete a project", async () => {
       const res = await request
         .delete(`/api/projects/${projectId}`)
         .set("Authorization", testUser1Token);
@@ -374,21 +412,21 @@ describe("Routes des projets - Tests d'intégration", () => {
       expect(res.body.success).toBe(true);
       expect(res.body.message).toMatch(/deleted successfully/i);
 
-      // Vérifier que le projet n'existe plus
+      // Verify that the project no longer exists
       const checkRes = await request
         .get(`/api/projects/${projectId}`)
         .set("Authorization", testUser1Token);
       expect(checkRes.status).toBe(404);
     });
 
-    it("devrait échouer sans token", async () => {
+    it("should fail without token", async () => {
       const res = await request.delete(`/api/projects/${projectId}`);
 
       expect(res.status).toBe(401);
     });
   });
 
-  describe("Gestion des membres", () => {
+  describe("Members management", () => {
     let projectId;
 
     beforeEach(async () => {
@@ -403,7 +441,7 @@ describe("Routes des projets - Tests d'intégration", () => {
     });
 
     describe("POST /api/projects/:id/members", () => {
-      it("devrait ajouter un membre", async () => {
+      it("should add a member to the project", async () => {
         const res = await request
           .post(`/api/projects/${projectId}/members`)
           .set("Authorization", testUser1Token)
@@ -416,7 +454,7 @@ describe("Routes des projets - Tests d'intégration", () => {
         expect(res.body.data.members).toHaveLength(1);
       });
 
-      it("devrait échouer sans userId", async () => {
+      it("should fail when userId is missing", async () => {
         const res = await request
           .post(`/api/projects/${projectId}/members`)
           .set("Authorization", testUser1Token)
@@ -437,7 +475,7 @@ describe("Routes des projets - Tests d'intégration", () => {
           });
       });
 
-      it("devrait retirer un membre", async () => {
+      it("should remove a member from the project", async () => {
         const res = await request
           .delete(`/api/projects/${projectId}/members/${testUser2Id}`)
           .set("Authorization", testUser1Token);
@@ -447,7 +485,7 @@ describe("Routes des projets - Tests d'intégration", () => {
         expect(res.body.data.members).toHaveLength(0);
       });
 
-      it("devrait empêcher de retirer le propriétaire", async () => {
+      it("should prevent removing the project owner", async () => {
         const res = await request
           .delete(`/api/projects/${projectId}/members/${testUser1Id}`)
           .set("Authorization", testUser1Token);
@@ -459,8 +497,13 @@ describe("Routes des projets - Tests d'intégration", () => {
   });
 });
 
-describe("Route racine", () => {
-  it("GET /api/ devrait retourner un message de bienvenue", async () => {
+/**
+ * ======================================================================
+ * Root Route - Integration Test
+ * ======================================================================
+ */
+describe("Root route", () => {
+  it("GET /api/ should return a welcome message", async () => {
     const res = await request.get("/api/");
 
     expect(res.status).toBe(200);

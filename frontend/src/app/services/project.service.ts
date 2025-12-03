@@ -14,6 +14,8 @@ export interface Project {
   members?: Member[];
   createdAt?: string;
   updatedAt?: string;
+  test?: boolean;
+  documentation?: Documentation;
   stats?: {
     tasksCount: number;
     closedTasksCount: number;
@@ -32,6 +34,12 @@ interface Member {
   _id?: string;
   user?: User;
   joinedAt?: string;
+}
+
+export interface Documentation {
+  user: string;
+  admin: string;
+  dev: string;
 }
 
 export interface ProjectsResponse {
@@ -254,6 +262,28 @@ export class ProjectService {
       await lastValueFrom(this.http.delete(`${this.api}/projects/${projectId}/members/${userId}`));
     } catch (err: any) {
       throw new Error(this.extractError(err, 'Erreur lors de la suppression du membre.'));
+    }
+  }
+
+  /**
+   * Update the documentation links for a project.
+   * @param projectId - The ID of the project
+   * @param data - The documentation data to update
+   * @returns void
+   */
+  async updateDocumentation(projectId: string, data: Documentation): Promise<void> {
+    try {
+      const res = await lastValueFrom(
+        this.http.patch<ProjectResponse>(`${this.api}/projects/${projectId}/documentation`, {
+          documentation: data,
+        }),
+      );
+
+      if (!res?.success) {
+        throw new Error(res?.message ?? 'Erreur lors de la mise à jour de la documentation.');
+      }
+    } catch (err: any) {
+      throw new Error(this.extractError(err, 'Erreur lors de la mise à jour de la documentation.'));
     }
   }
 

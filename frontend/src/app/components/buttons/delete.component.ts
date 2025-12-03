@@ -7,16 +7,20 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   template: `
     <div>
-      <button (click)="onDeleteClick()" class="btn btn-danger w-full">
+      <button
+        (click)="onDeleteClick()"
+        [id]="'delete_button' + this.id"
+        class="btn btn-danger w-full"
+      >
         {{ buttonText() }}
       </button>
 
-      <div id="delete_bar_container" class="hidden w-full mt-2 overflow-hidden">
-        <label id="delete_bar_label" class="text-sm text-gray-600 block mb-1">
+      <div [id]="'delete_bar_container' + this.id" class="hidden w-full mt-2 overflow-hidden">
+        <label [id]="'delete_bar_label' + this.id" class="text-sm text-gray-600 block mb-1">
           Êtes-vous sûr ? L'action est définitive.
         </label>
         <div
-          id="delete_bar_fill"
+          [id]="'delete_bar_fill' + this.id"
           class="h-2 bg-red-500 rounded-full"
           style="width: 0%; transition: width 3s linear;"
         ></div>
@@ -26,6 +30,7 @@ import { CommonModule } from '@angular/common';
 })
 export class ConfirmDeleteComponent {
   buttonText = input<string>('Supprimer');
+  id = input<string>('');
   onConfirmed = output<void>();
 
   private animationInProgress = false;
@@ -51,10 +56,16 @@ export class ConfirmDeleteComponent {
   private startConfirmationAnimation() {
     if (this.animationInProgress) return;
 
-    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
-    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
-    const bar_label = document.getElementById('delete_bar_label') as HTMLLabelElement | null;
-    const delete_button = document.querySelector('.btn-danger') as HTMLButtonElement | null;
+    const container = document.getElementById(
+      'delete_bar_container' + this.id,
+    ) as HTMLDivElement | null;
+    const fill = document.getElementById('delete_bar_fill' + this.id) as HTMLDivElement | null;
+    const bar_label = document.getElementById(
+      'delete_bar_label' + this.id,
+    ) as HTMLLabelElement | null;
+    const delete_button = document.getElementById(
+      'delete_button' + this.id,
+    ) as HTMLButtonElement | null;
 
     if (!container || !fill || !bar_label) return;
 
@@ -93,8 +104,10 @@ export class ConfirmDeleteComponent {
    * @returns void
    */
   private resetAnimation() {
-    const container = document.getElementById('delete_bar_container') as HTMLDivElement | null;
-    const fill = document.getElementById('delete_bar_fill') as HTMLDivElement | null;
+    const container = document.getElementById(
+      'delete_bar_container' + this.id,
+    ) as HTMLDivElement | null;
+    const fill = document.getElementById('delete_bar_fill' + this.id) as HTMLDivElement | null;
 
     if (this.deleteTimer) {
       clearTimeout(this.deleteTimer);

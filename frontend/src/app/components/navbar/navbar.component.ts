@@ -196,6 +196,9 @@ export class NavbarComponent {
   router = inject(Router);
   isMenuOpen = false;
 
+  /**
+   * Logs out the user and navigates to the login page
+   */
   logout() {
     this.auth.logout();
     this.isMenuOpen = false;
