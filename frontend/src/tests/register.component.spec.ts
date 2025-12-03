@@ -1,3 +1,9 @@
+// src/tests/register.component.spec.ts
+/**
+ * Test suite for RegisterComponent.
+ * Verifies form validation, registration flow, and navigation behavior.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';

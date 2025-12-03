@@ -1,3 +1,9 @@
+// src/tests/auth.service.spec.ts
+/**
+ * Documentation: Unit tests for the AuthService.
+ * Covers login success/error handling and logout behavior.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import {
   HttpClientTestingModule,
@@ -48,7 +54,7 @@ describe('AuthService', () => {
 
     const user = await loginPromise;
 
-    // valeur retournée
+    // returned value
     expect(user).toEqual(mockUser);
 
     // getters
@@ -80,7 +86,7 @@ describe('AuthService', () => {
   it('logout should clear session and localStorage', () => {
     const mockUser: User = { id: '1', name: 'John Doe', email: 'john@example.com' };
 
-    // on utilise la méthode privée via any pour préparer une session
+    // we use the private method via "any" to prepare a session
     (service as any).setSession(mockUser, 'TOKEN_123');
 
     expect(service.currentUser).toEqual(mockUser);

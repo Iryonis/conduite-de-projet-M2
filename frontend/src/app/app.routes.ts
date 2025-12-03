@@ -3,7 +3,7 @@ import { HomeComponent } from './pages/home/home.component';
 import { LoginComponent } from './pages/login/login.component';
 import { RegisterComponent } from './pages/register/register.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
-import { ProjectParameterComponent } from './pages/project-parameter/project_parameter.component';
+import { ProjectFormComponent } from './pages/project-form/project-form.component';
 import { NotFoundComponent } from './pages/not-found/not-found.component';
 import { ProjectDashboardComponent } from './pages/project_dashboard/project_dashboard.component';
 import { IssuesTasksListComponent } from './pages/issues-tasks-list/issues-tasks-list.component';
@@ -11,28 +11,30 @@ import { IssueFormComponent } from './pages/issue-form/issue-form.component';
 import { IssueDetailComponent } from './pages/issue-detail/issue-detail.component';
 import { TaskFormComponent } from './pages/task-form/task-form.component';
 import { TaskDetailComponent } from './pages/task-detail/task-detail.component';
+import { ReleaseListComponent } from './pages/release-list/release-list.component';
+import { ReleaseFormComponent } from './pages/release-form/release-form.component';
 import { authGuard } from './guards/auth.guard';
-import { guestGuard } from './guards/guest.guard'; // facultatif mais utile
+import { guestGuard } from './guards/guest.guard';
 import { HomeRedirectGuard } from './guards/home_redirect.guard';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent, canActivate: [HomeRedirectGuard] },
 
-  //  Pages publiques
+  //  Public pages
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'register', component: RegisterComponent, canActivate: [guestGuard] },
 
-  //  Page protégée
+  //  Protected pages
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   {
     path: 'project-parameter/:id/edit',
-    component: ProjectParameterComponent,
+    component: ProjectFormComponent,
     canActivate: [authGuard],
   },
-  { path: 'project-parameter/new', component: ProjectParameterComponent, canActivate: [authGuard] },
+  { path: 'project-parameter/new', component: ProjectFormComponent, canActivate: [authGuard] },
   { path: 'project/:id', component: ProjectDashboardComponent, canActivate: [authGuard] },
 
-  // Routes pour les issues et tâches
+  /// Routes for issues and tasks
   {
     path: 'project/:projectId/issues',
     component: IssuesTasksListComponent,
@@ -71,6 +73,23 @@ export const routes: Routes = [
   {
     path: 'project/:projectId/issues/:issueId/tasks/:taskId/edit',
     component: TaskFormComponent,
+    canActivate: [authGuard],
+  },
+
+  /// Routes for releases
+  {
+    path: 'project/:projectId/releases',
+    component: ReleaseListComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'project/:projectId/releases/new',
+    component: ReleaseFormComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'project/:projectId/releases/:releaseId/edit',
+    component: ReleaseFormComponent,
     canActivate: [authGuard],
   },
 

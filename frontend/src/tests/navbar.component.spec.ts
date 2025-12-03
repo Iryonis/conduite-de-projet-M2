@@ -1,3 +1,9 @@
+// src/tests/navbar.component.spec.ts
+/**
+ * Test suite for NavbarComponent.
+ * Verifies rendering of guest links and logout behavior.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';

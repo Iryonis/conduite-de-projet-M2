@@ -1,3 +1,9 @@
+// src/tests/auth.interceptor.spec.ts
+/**
+ * Documentation: Unit tests for the authInterceptor.
+ * Ensures correct header handling and authentication error behavior.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';

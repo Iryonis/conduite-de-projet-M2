@@ -1,3 +1,9 @@
+// src/tests/not-found.component.spec.ts
+/**
+ * Test suite for NotFoundComponent.
+ * Verifies rendering of 404 message and presence of home navigation link.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 

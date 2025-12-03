@@ -1,3 +1,9 @@
+// src/tests/project.service.spec.ts
+/**
+ * Test suite for ProjectService.
+ * Verifies fetching, retrieval, deletion, and clearing of projects with BehaviorSubject updates.
+ */
+
 import { TestBed } from '@angular/core/testing';
 import {
   HttpClientTestingModule,
@@ -92,7 +98,7 @@ describe('ProjectService', () => {
       { id: '2', name: 'Project B' },
     ];
 
-    // on remplit le BehaviorSubject interne
+    // fill the internal BehaviorSubject
     (service as any).projects$.next(initial);
 
     const promise = service.deleteProject('1');
@@ -111,10 +117,10 @@ describe('ProjectService', () => {
   });
 
   it('clearProjects should reset projects$ to []', (done) => {
-    // on met une valeur initiale dans le BehaviorSubject
+    // set an initial value in the BehaviorSubject
     (service as any).projects$.next([{ id: '1', name: 'Project A' } as Project]);
 
-    // on écoute UNIQUEMENT l’émission suivante, après clearProjects()
+    // listen ONLY to the next emission, after clearProjects()
     service
       .getProjects()
       .pipe(skip(1), take(1))

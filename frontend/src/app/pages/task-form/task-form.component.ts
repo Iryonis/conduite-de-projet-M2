@@ -4,7 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../services/task.service';
 import { IssueService, Issue } from '../../services/issue.service';
-import { UserService } from '../../services/user.service';
+import { ProjectService } from '../../services/project.service';
 import { GoBackComponent } from '../../components/buttons/go_back.component';
 
 @Component({
@@ -46,7 +46,9 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
           <!-- Issue Selection (only in creation mode) -->
           @if (!isEditMode()) {
             <div>
-              <label for="issue" class="label">Issue* (Sélectionnez l'issue parente)</label>
+              <label for="issue" class="label"
+                >Issue<span class="text-red-500">*</span> (Sélectionnez l'issue parente)</label
+              >
               <select
                 id="issue"
                 [(ngModel)]="selectedIssueId"
@@ -73,7 +75,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
 
           <!-- Title -->
           <div>
-            <label for="title" class="label">Titre*</label>
+            <label for="title" class="label">Titre<span class="text-red-500">*</span></label>
             <input
               id="title"
               type="text"
@@ -161,9 +163,9 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
               [disabled]="loading() || !selectedIssueId() || title().trim().length < 2"
               [ngClass]="{
                 'btn-disabled': loading() || !selectedIssueId() || title().trim().length < 2,
-                'btn-primary': !loading() && selectedIssueId() && title().trim().length >= 2,
+                'btn-green': !loading() && selectedIssueId() && title().trim().length >= 2,
               }"
-              class="btn btn-primary flex-1"
+              class="btn flex-1"
             >
               @if (loading()) {
                 <div class="flex items-center justify-center gap-2">
@@ -187,7 +189,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
 export class TaskFormComponent implements OnInit {
   private taskService = inject(TaskService);
   private issueService = inject(IssueService);
-  private userService = inject(UserService);
+  private projectService = inject(ProjectService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -318,13 +320,17 @@ export class TaskFormComponent implements OnInit {
   }
 
   /**
-   * Load all users for assignment options.
+   * Load all users of the project for assignment options.
    * @return void
    */
   async loadUsers() {
     try {
-      const users = await this.userService.getAllUsers();
-      this.allUsers.set(users);
+      const project = await this.projectService.getProjectById(this.projectId());
+      const members = [project.owner];
+      for (const member of project.members || []) {
+        members.push(member.user);
+      }
+      this.allUsers.set(members);
     } catch (err: any) {
       console.error('Erreur lors du chargement des utilisateurs:', err);
     }

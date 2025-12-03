@@ -34,24 +34,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # Redis Cache
-  redis:
-    image: redis:7-alpine
-    container_name: m2cdp-redis
-    restart: unless-stopped
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-    volumes:
-      - redis_data:/data
-    networks:
-      - app-network
-    command: redis-server --appendonly yes
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-
   # Backend API
   backend:
     build:
@@ -67,14 +49,10 @@ services:
       DB_NAME: ${DB_NAME:-M2CDP}
       COLLECTION: ${COLLECTION:-projects}
       MONGO_URI: ${MONGO_URI:-mongodb://mongodb:27017}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
       JWT_SECRET: ${JWT_SECRET:-your_secure_jwt_secret_change_me_in_production}
     # Port non exposé - accessible uniquement via le reverse proxy
     depends_on:
       mongodb:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     networks:
       - app-network
@@ -104,6 +82,4 @@ volumes:
   mongodb_data:
     driver: local
   mongodb_config:
-    driver: local
-  redis_data:
     driver: local

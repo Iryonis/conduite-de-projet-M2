@@ -1,3 +1,9 @@
+// src/tests/project-card.component.spec.ts
+/**
+ * Test suite for ProjectCardComponent.
+ * Verifies rendering, navigation behavior, and handling of missing IDs.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';

@@ -49,7 +49,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
         <form (ngSubmit)="onSubmit()" class="card p-8 space-y-6">
           <!-- Title -->
           <div>
-            <label for="title" class="label">Titre*</label>
+            <label for="title" class="label">Titre<span class="text-red-500">*</span></label>
             <input
               id="title"
               type="text"
@@ -153,7 +153,7 @@ import { GoBackComponent } from '../../components/buttons/go_back.component';
                 </div>
               } @else {
                 @if (isEditMode()) {
-                  Mettre à jour
+                  Mettre à jour l'issue
                 } @else {
                   Créer l'issue
                 }
@@ -241,12 +241,17 @@ export class IssueFormComponent implements OnInit {
   }
 
   /**
-   * Loads all users for assignment options.
+   * Load all users of the project for assignment options.
+   * @return void
    */
   async loadUsers() {
     try {
-      const users = await this.userService.getAllUsers();
-      this.allUsers.set(users);
+      const project = await this.projectService.getProjectById(this.projectId());
+      const members = [project.owner];
+      for (const member of project.members || []) {
+        members.push(member.user);
+      }
+      this.allUsers.set(members);
     } catch (err: any) {
       console.error('Erreur lors du chargement des utilisateurs:', err);
     }
@@ -293,6 +298,7 @@ export class IssueFormComponent implements OnInit {
     this.loading.set(true);
 
     try {
+      console.log(this.assignedTo());
       const data = {
         projectId: this.projectId(),
         title: this.title().trim(),

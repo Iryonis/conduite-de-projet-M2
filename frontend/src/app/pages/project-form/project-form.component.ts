@@ -1,35 +1,24 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, User } from '../../services/auth.service';
 import { ProjectService, Project } from '../../services/project.service';
 import { UserService } from '../../services/user.service';
+import { GoBackComponent } from '../../components/buttons/go_back.component';
 
 @Component({
   standalone: true,
-  selector: 'app-project-parameter',
-  imports: [CommonModule, FormsModule],
+  selector: 'app-project-form',
+  imports: [CommonModule, FormsModule, GoBackComponent],
   template: `
     <div class="min-h-max bg-gray-50">
       <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div class="mb-6 sm:mb-8">
           <div class="flex items-center gap-3 mb-4">
-            <button
-              (click)="cancel()"
-              class="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
-            >
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
+            <app-go-back [route]="backRoute()"></app-go-back>
             <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">
-              {{ isEditMode ? 'Modifier le projet' : 'Créer un projet' }}
+              {{ isEditMode() ? 'Modifier le projet' : 'Créer un projet' }}
             </h1>
           </div>
 
@@ -41,7 +30,9 @@ import { UserService } from '../../services/user.service';
             <div class="card w-full">
               <form (ngSubmit)="submit()" class="space-y-6">
                 <div>
-                  <label class="label" for="name">Nom du projet*</label>
+                  <label class="label" for="name"
+                    >Nom du projet<span class="text-red-500">*</span></label
+                  >
                   <input
                     id="name"
                     name="name"
@@ -72,7 +63,7 @@ import { UserService } from '../../services/user.service';
                   ></textarea>
                 </div>
 
-                @if (isEditMode) {
+                @if (isEditMode()) {
                   <div>
                     <label class="label" for="status">Statut du projet</label>
                     <select
@@ -91,6 +82,108 @@ import { UserService } from '../../services/user.service';
                     </select>
                   </div>
                 }
+
+                <!-- Documentation links inputs --->
+                <div class="space-y-2">
+                  <span class="label" for="documentation"
+                    >Documentation
+                    <span class="ml-5 text-xs font-semibold text-red-600"
+                      >AVERTISSEMENT : Issue tracker n'est pas responsable de la sécurité des liens
+                      fournis.</span
+                    ></span
+                  >
+                  <div class="flex flex-row items-center justify-between gap-3">
+                    <label
+                      class="translate-x-18 text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                        class="size-4 text-black"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                        />
+                      </svg>
+
+                      Utilisateur</label
+                    ><input
+                      type="url"
+                      class="input w-8/10"
+                      [(ngModel)]="userDocumentation"
+                      id="userDocumentation"
+                      name="userDocumentation"
+                      placeholder="URL de la documentation utilisateur"
+                      [disabled]="loading"
+                    />
+                  </div>
+                  <div class="flex flex-row items-center justify-between gap-3">
+                    <label
+                      class="translate-x-18 text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                        class="size-4 text-black"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                        />
+                      </svg>
+                      Administrateur</label
+                    ><input
+                      type="url"
+                      class="input w-8/10"
+                      [(ngModel)]="adminDocumentation"
+                      id="adminDocumentation"
+                      name="adminDocumentation"
+                      placeholder="URL de la documentation administrateur"
+                      [disabled]="loading"
+                    />
+                  </div>
+                  <div class="flex flex-row items-center justify-between gap-3">
+                    <label
+                      class="translate-x-18 text-sm font-semibold text-slate-700 inline-flex items-center gap-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                        class="size-4 text-black"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                        />
+                      </svg>
+                      Développeur</label
+                    ><input
+                      type="url"
+                      class="input w-8/10"
+                      [(ngModel)]="devDocumentation"
+                      id="developerDocumentation"
+                      name="developerDocumentation"
+                      placeholder="URL de la documentation développeur"
+                      [disabled]="loading"
+                    />
+                  </div>
+                </div>
 
                 <div>
                   <label class="label" for="user-search">Ajouter des utilisateurs</label>
@@ -142,37 +235,45 @@ import { UserService } from '../../services/user.service';
                         ×
                       </button>
                     </span>
-                    <div *ngIf="!selectedUsers.length" class="text-xs text-slate-500">
-                      Aucun utilisateur ajouté
-                    </div>
+                    @if (!selectedUsers.length) {
+                      <div class="text-xs text-slate-500">Aucun utilisateur ajouté</div>
+                    }
                   </div>
                 </div>
 
-                <div *ngIf="error" class="p-3 bg-red-50 border border-red-200 rounded-lg">
-                  <p class="text-sm text-red-800">{{ error }}</p>
-                </div>
+                @if (error) {
+                  <div class="p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <p class="text-sm text-red-800">{{ error }}</p>
+                  </div>
+                }
 
-                <div class="flex items-center gap-3">
+                <!-- Buttons -->
+                <div class="flex gap-4 pt-4">
+                  <app-go-back [route]="backRoute()" [isInForm]="true"></app-go-back>
                   <button
-                    class="btn"
                     type="submit"
                     [disabled]="loading || name.trim().length < 2"
                     [ngClass]="{
                       'btn-disabled': loading || name.trim().length < 2,
                       'btn-primary': !loading && name.trim().length >= 2,
                     }"
+                    class="btn btn-primary flex-1"
                   >
-                    {{
-                      loading
-                        ? isEditMode
-                          ? 'Modification...'
-                          : 'Création...'
-                        : isEditMode
-                          ? 'Modifier le projet'
-                          : 'Créer le projet'
-                    }}
+                    @if (loading) {
+                      <div class="flex items-center justify-center gap-2">
+                        <div
+                          class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
+                        ></div>
+                        <span>Chargement...</span>
+                      </div>
+                    } @else {
+                      @if (isEditMode()) {
+                        Modifier le projet
+                      } @else {
+                        Créer le projet
+                      }
+                    }
                   </button>
-                  <button type="button" class="btn btn-ghost" (click)="cancel()">Annuler</button>
                 </div>
               </form>
             </div>
@@ -182,7 +283,7 @@ import { UserService } from '../../services/user.service';
     </div>
   `,
 })
-export class ProjectParameterComponent implements OnInit {
+export class ProjectFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private auth = inject(AuthService);
@@ -192,6 +293,9 @@ export class ProjectParameterComponent implements OnInit {
   // Form states
   name = '';
   description = '';
+  userDocumentation = '';
+  adminDocumentation = '';
+  devDocumentation = '';
   status: 'active' | 'on_hold' | 'archived' = 'active';
   searchQuery = '';
   usersResults: User[] = [];
@@ -201,12 +305,13 @@ export class ProjectParameterComponent implements OnInit {
   error = '';
 
   // Mode
-  isEditMode = false;
+  isEditMode = signal<boolean>(false);
   projectId?: string;
   currentProject?: Project;
 
   private searchTimer?: any;
   private allUsers: User[] = [];
+  backRoute = signal<string>('');
 
   /**
    * Determine mode (creation or edition) and loads necessary data
@@ -214,16 +319,17 @@ export class ProjectParameterComponent implements OnInit {
   async ngOnInit() {
     try {
       this.projectId = this.route.snapshot.paramMap.get('id') || undefined;
-      this.isEditMode = !!this.projectId;
+      this.isEditMode.set(!!this.projectId);
 
       this.allUsers = await this.userService.getAllUsers();
 
-      if (this.isEditMode && this.projectId) {
+      if (this.isEditMode() && this.projectId) {
         await this.loadProject();
       }
     } catch (err: any) {
       this.error = err.message || 'Erreur lors du chargement';
     } finally {
+      this.setBackRoute();
       this.pageLoading = false;
     }
   }
@@ -241,6 +347,9 @@ export class ProjectParameterComponent implements OnInit {
       // Fill the form with project data
       this.name = this.currentProject.name;
       this.description = this.currentProject.description || '';
+      this.userDocumentation = this.currentProject.documentation?.user || '';
+      this.adminDocumentation = this.currentProject.documentation?.admin || '';
+      this.devDocumentation = this.currentProject.documentation?.dev || '';
       this.status = (this.currentProject.status as 'active' | 'on_hold' | 'archived') || 'active';
 
       const members = this.currentProject.members || [];
@@ -324,7 +433,7 @@ export class ProjectParameterComponent implements OnInit {
 
     this.loading = true;
     try {
-      if (this.isEditMode && this.projectId) {
+      if (this.isEditMode() && this.projectId) {
         // Edit mode
         await this.projectService.updateProject(this.projectId, {
           name: this.name.trim(),
@@ -335,21 +444,38 @@ export class ProjectParameterComponent implements OnInit {
         // Handle member changes
         await this.updateProjectMembers();
 
+        // Update documentation links
+        await this.projectService.updateDocumentation(this.projectId, {
+          user: this.userDocumentation,
+          admin: this.adminDocumentation,
+          dev: this.devDocumentation,
+        });
+
         await this.router.navigate(['/project', this.projectId]);
       } else {
         // Create mode
-        await this.projectService.createProject(
+        const res = await this.projectService.createProject(
           this.name.trim(),
           this.description.trim(),
           this.selectedUsers.map((u) => u.email),
         );
-        await this.router.navigateByUrl('/dashboard');
+
+        const projectId = res._id || res.id || '';
+
+        // Set documentation links
+        await this.projectService.updateDocumentation(projectId, {
+          user: this.userDocumentation,
+          admin: this.adminDocumentation,
+          dev: this.devDocumentation,
+        });
+
+        await this.router.navigate(['/project', projectId]);
       }
     } catch (err: any) {
       console.error('Project operation error', err);
       this.error =
         err?.message ||
-        `Erreur lors de la ${this.isEditMode ? 'modification' : 'création'} du projet.`;
+        `Erreur lors de la ${this.isEditMode() ? 'modification' : 'création'} du projet.`;
     } finally {
       this.loading = false;
     }
@@ -399,13 +525,14 @@ export class ProjectParameterComponent implements OnInit {
   }
 
   /**
-   * Cancel and navigate back
+   * Set the back navigation route based on the current mode (edit or create).
+   * @return void
    */
-  cancel() {
-    if (this.isEditMode && this.projectId) {
-      this.router.navigate(['/project', this.projectId]);
+  setBackRoute() {
+    if (this.isEditMode() && this.projectId) {
+      this.backRoute.set('/project/' + this.projectId);
     } else {
-      this.router.navigateByUrl('/dashboard');
+      this.backRoute.set('/dashboard');
     }
   }
 }

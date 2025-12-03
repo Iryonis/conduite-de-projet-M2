@@ -1,4 +1,41 @@
-// tests/unit/tasksController.unit.test.js
+/**
+ * File Path: tests/unit/tasksController.unit.test.js
+ *
+ * Unit Tests for Tasks Controller
+ *
+ * These tests verify the business logic for task management in isolation
+ * by mocking the underlying Mongoose models. They do not connect to a real
+ * database and focus only on controller behavior.
+ *
+ * Test Coverage:
+ * - createTask:
+ *   - Creates a task successfully for a valid issue and member
+ *   - Rejects when the issue does not exist
+ *   - Rejects when the user is not a project member
+ *   - Handles creation with all optional fields (priority, assignedTo, dueDate)
+ *
+ * - updateTask:
+ *   - Updates editable task fields
+ *   - Filters out non-updatable fields (issue, project, createdBy)
+ *   - Returns an error when the task does not exist
+ *
+ * - deleteTask:
+ *   - Deletes a task by ID
+ *   - Returns an error when the task does not exist
+ *   - Enforces membership/ownership for deletion
+ *
+ * - getIssueTasks:
+ *   - Returns all tasks for an issue
+ *   - Applies status filters
+ *   - Applies sorting (e.g. by priority)
+ *   - Returns an error when the issue does not exist
+ *
+ * - getTaskById:
+ *   - Returns a single task by ID
+ *   - Returns an error when the task does not exist
+ *   - Enforces membership/ownership access control
+ */
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/models/tasksModel.js", () => {
@@ -26,6 +63,7 @@ vi.mock("../../src/models/projectsModel.js", () => {
   return {
     default: {
       findById: vi.fn(),
+      findByIdAndUpdate: vi.fn(),
     },
   };
 });
@@ -39,12 +77,16 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("tasksController.createTask - Tests unitaires", () => {
-  it("devrait créer une tâche avec succès", async () => {
+describe("tasksController.createTask - Unit Tests", () => {
+  it("should create a task successfully", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
       members: [{ user: "user123" }],
+      stats: { tasksCount: 0 },
+      tasks: [],
+      test: true,
+      save: vi.fn().mockResolvedValue(true),
     };
 
     const mockIssue = {
@@ -68,7 +110,7 @@ describe("tasksController.createTask - Tests unitaires", () => {
 
     Task.create.mockResolvedValue(mockTask);
 
-    // 4 niveaux de populate pour matcher le controller
+    // 4 levels of populate to match the controller behavior
     Task.findById.mockReturnValue({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -101,7 +143,7 @@ describe("tasksController.createTask - Tests unitaires", () => {
     );
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     Issue.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(null),
     });
@@ -120,7 +162,7 @@ describe("tasksController.createTask - Tests unitaires", () => {
     expect(Task.create).not.toHaveBeenCalled();
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre", async () => {
+  it("should fail if the user is not a project member", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -149,11 +191,15 @@ describe("tasksController.createTask - Tests unitaires", () => {
     expect(result.message).toMatch(/must be a member of the project/i);
   });
 
-  it("devrait créer une tâche avec tous les champs optionnels", async () => {
+  it("should create a task with all optional fields", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
       members: [],
+      stats: { tasksCount: 0 },
+      tasks: [],
+      test: true,
+      save: vi.fn().mockResolvedValue(true),
     };
 
     const mockIssue = {
@@ -167,7 +213,7 @@ describe("tasksController.createTask - Tests unitaires", () => {
 
     Task.create.mockResolvedValue({ _id: "task123" });
 
-    // 4 niveaux de populate ici aussi
+    // 4 levels of populate here as well to match the controller
     Task.findById.mockReturnValue({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -200,8 +246,8 @@ describe("tasksController.createTask - Tests unitaires", () => {
   });
 });
 
-describe("tasksController.updateTask - Tests unitaires", () => {
-  it("devrait mettre à jour une tâche", async () => {
+describe("tasksController.updateTask - Unit Tests", () => {
+  it("should update a task", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -211,19 +257,24 @@ describe("tasksController.updateTask - Tests unitaires", () => {
     const mockTask = {
       _id: "task123",
       title: "Original Title",
+      status: "todo",
       project: mockProject,
     };
 
     const mockUpdatedTask = {
       _id: "task123",
       title: "Updated Title",
+      status: "todo",
     };
 
     Task.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(mockTask),
     });
 
-    // 4 niveaux de populate pour findByIdAndUpdate
+    // Mock for Project.findByIdAndUpdate (called to update test: false)
+    Project.findByIdAndUpdate.mockResolvedValue(mockProject);
+
+    // 4 levels of populate for findByIdAndUpdate to match the controller
     Task.findByIdAndUpdate.mockReturnValue({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -244,7 +295,7 @@ describe("tasksController.updateTask - Tests unitaires", () => {
     expect(result.data).toEqual(mockUpdatedTask);
   });
 
-  it("devrait filtrer les champs modifiables", async () => {
+  it("should filter updatable fields", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -253,12 +304,16 @@ describe("tasksController.updateTask - Tests unitaires", () => {
 
     const mockTask = {
       _id: "task123",
+      status: "todo",
       project: mockProject,
     };
 
     Task.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(mockTask),
     });
+
+    // Mock for Project.findByIdAndUpdate
+    Project.findByIdAndUpdate.mockResolvedValue(mockProject);
 
     Task.findByIdAndUpdate.mockReturnValue({
       populate: vi.fn().mockReturnValue({
@@ -294,7 +349,7 @@ describe("tasksController.updateTask - Tests unitaires", () => {
     );
   });
 
-  it("devrait échouer si la tâche n'existe pas", async () => {
+  it("should fail if the task does not exist", async () => {
     Task.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(null),
     });
@@ -310,8 +365,8 @@ describe("tasksController.updateTask - Tests unitaires", () => {
   });
 });
 
-describe("tasksController.deleteTask - Tests unitaires", () => {
-  it("devrait supprimer une tâche", async () => {
+describe("tasksController.deleteTask - Unit Tests", () => {
+  it("should delete a task", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -321,6 +376,7 @@ describe("tasksController.deleteTask - Tests unitaires", () => {
     const mockTask = {
       _id: "task123",
       title: "To Delete",
+      status: "todo",
       project: mockProject,
     };
 
@@ -330,6 +386,9 @@ describe("tasksController.deleteTask - Tests unitaires", () => {
 
     Task.findByIdAndDelete.mockResolvedValue(mockTask);
 
+    // Mock for Project.findByIdAndUpdate
+    Project.findByIdAndUpdate.mockResolvedValue(mockProject);
+
     const result = await tasksController.deleteTask("task123", "user123");
 
     expect(result.success).toBe(true);
@@ -337,7 +396,7 @@ describe("tasksController.deleteTask - Tests unitaires", () => {
     expect(Task.findByIdAndDelete).toHaveBeenCalledWith("task123");
   });
 
-  it("devrait échouer si la tâche n'existe pas", async () => {
+  it("should fail if the task does not exist", async () => {
     Task.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(null),
     });
@@ -349,7 +408,7 @@ describe("tasksController.deleteTask - Tests unitaires", () => {
     expect(Task.findByIdAndDelete).not.toHaveBeenCalled();
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre", async () => {
+  it("should fail if the user is not a project member", async () => {
     const mockProject = {
       _id: "project123",
       owner: "owner123",
@@ -372,8 +431,8 @@ describe("tasksController.deleteTask - Tests unitaires", () => {
   });
 });
 
-describe("tasksController.getIssueTasks - Tests unitaires", () => {
-  it("devrait retourner les tâches d'une issue", async () => {
+describe("tasksController.getIssueTasks - Unit Tests", () => {
+  it("should return tasks for an issue", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -409,7 +468,7 @@ describe("tasksController.getIssueTasks - Tests unitaires", () => {
     expect(result.total).toBe(2);
   });
 
-  it("devrait appliquer les filtres de statut", async () => {
+  it("should apply status filters", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -442,7 +501,7 @@ describe("tasksController.getIssueTasks - Tests unitaires", () => {
     );
   });
 
-  it("devrait appliquer le tri", async () => {
+  it("should apply sorting", async () => {
     const mockProject = {
       _id: "project123",
       owner: "user123",
@@ -475,7 +534,7 @@ describe("tasksController.getIssueTasks - Tests unitaires", () => {
     expect(sortMock).toHaveBeenCalledWith({ priority: 1 });
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     Issue.findById.mockReturnValue({
       populate: vi.fn().mockResolvedValue(null),
     });
@@ -487,8 +546,8 @@ describe("tasksController.getIssueTasks - Tests unitaires", () => {
   });
 });
 
-describe("tasksController.getTaskById - Tests unitaires", () => {
-  it("devrait retourner une tâche par ID", async () => {
+describe("tasksController.getTaskById - Unit Tests", () => {
+  it("should return a task by ID", async () => {
     const mockTask = {
       _id: "task123",
       title: "Test Task",
@@ -501,7 +560,7 @@ describe("tasksController.getTaskById - Tests unitaires", () => {
       members: [],
     };
 
-    // 4 niveaux de populate pour matcher le controller
+    // 4 levels of populate to match the controller behavior
     Task.findById.mockReturnValue({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -519,7 +578,7 @@ describe("tasksController.getTaskById - Tests unitaires", () => {
     expect(result.data).toEqual(mockTask);
   });
 
-  it("devrait échouer si la tâche n'existe pas", async () => {
+  it("should fail if the task does not exist", async () => {
     Task.findById.mockReturnValue({
       populate: vi.fn().mockReturnValue({
         populate: vi.fn().mockReturnValue({
@@ -536,7 +595,7 @@ describe("tasksController.getTaskById - Tests unitaires", () => {
     expect(result.message).toBe("Task not found");
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre", async () => {
+  it("should fail if the user is not a project member", async () => {
     const mockTask = {
       _id: "task123",
       project: { _id: "project123" },

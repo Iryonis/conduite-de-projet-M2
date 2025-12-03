@@ -7,7 +7,16 @@ import {
   removeProject,
   addMember,
   removeMember,
+  updateTestStatus,
+  updateDocumentation,
 } from "../controllers/projectsController.js";
+import {
+  getProjectReleases,
+  getReleaseById,
+  createRelease,
+  updateRelease,
+  deleteRelease,
+} from "../controllers/releasesController.js";
 import {
   getAllUsers,
   getUserById,
@@ -19,6 +28,7 @@ import {
   updateIssue,
   closeIssue,
   assignIssue,
+  unassignIssue,
   getProjectIssues,
   getIssueById,
   reopenIssue,
@@ -32,6 +42,7 @@ import {
   getTaskById,
   closeTask,
   reopenTask,
+  unassignTask,
 } from "../controllers/tasksController.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import {
@@ -49,10 +60,36 @@ import {
   validateUpdateTask,
   validateTaskId,
   validateIssueIdParam,
+  validateReleaseId,
+  validateCreateRelease,
+  validateUpdateRelease,
 } from "../middleware/validators.js";
 
 const router = Router();
 
+/**
+ * @openapi
+ * /:
+ *   get:
+ *     tags:
+ *       - Health
+ *     summary: API Health Check
+ *     description: Check if the API is running
+ *     responses:
+ *       200:
+ *         description: API is working
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: API is Working
+ *                 message:
+ *                   type: string
+ *                   example: Welcome!
+ */
 router.get("/", function (req, res) {
   res.status(200).json({
     status: "API is Working",
@@ -60,14 +97,50 @@ router.get("/", function (req, res) {
   });
 });
 
+// ========================================
+// PROJECT ROUTES
+// ========================================
+
 /**
  * @openapi
  * /projects:
  *   get:
- *     description: All projects
+ *     tags:
+ *       - Projects
+ *     summary: Get all projects
+ *     description: Retrieve all projects accessible by the authenticated user
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [active, archived, completed]
+ *         description: Filter by project status
+ *       - in: query
+ *         name: tags
+ *         schema:
+ *           type: string
+ *         description: Filter by tags (comma-separated)
  *     responses:
- *       '200':
- *         description: Returns all the projects
+ *       200:
+ *         description: List of projects
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Project'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 
 // Get all projects
@@ -97,17 +170,35 @@ router.route("/projects").get(async (req, res) => {
  * @openapi
  * /projects/{id}:
  *   get:
- *     description: Get project by ID
+ *     tags:
+ *       - Projects
+ *     summary: Get project by ID
+ *     description: Retrieve a specific project by its ID
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the project to retrieve
  *         schema:
  *           type: string
+ *         description: Project ID
  *     responses:
- *       '200':
- *         description: Returns the project with the specified ID
+ *       200:
+ *         description: Project details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Project'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 
 // get project by ID
@@ -133,10 +224,53 @@ router.route("/projects/:id").get(validateProjectId, async (req, res) => {
  * @openapi
  * /projects:
  *   post:
- *     description: Add a new project
+ *     tags:
+ *       - Projects
+ *     summary: Create a new project
+ *     description: Add a new project to the system
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - description
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: My New Project
+ *               description:
+ *                 type: string
+ *                 example: Project description
+ *               status:
+ *                 type: string
+ *                 enum: [active, archived, completed]
+ *                 default: active
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["web", "mobile"]
  *     responses:
- *       '201':
+ *       201:
  *         description: Project created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Project'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 
 // add project
@@ -163,17 +297,55 @@ router.route("/projects").post(validateAddProject, async (req, res) => {
  * @openapi
  * /projects/{id}:
  *   put:
- *     description: Update an existing project
+ *     tags:
+ *       - Projects
+ *     summary: Update a project
+ *     description: Update an existing project's details
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the project to update
  *         schema:
  *           type: string
+ *         description: Project ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               status:
+ *                 type: string
+ *                 enum: [active, archived, completed]
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Project updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Project'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 
 // update project
@@ -201,17 +373,37 @@ router.route("/projects/:id").put(validateUpdateProject, async (req, res) => {
  * @openapi
  * /projects/{id}:
  *   delete:
- *     description: Delete an existing project
+ *     tags:
+ *       - Projects
+ *     summary: Delete a project
+ *     description: Delete an existing project (owner only)
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the project to delete
  *         schema:
  *           type: string
+ *         description: Project ID
  *     responses:
- *       '200':
+ *       200:
  *         description: Project deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   $ref: '#/components/schemas/Project'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 
 // delete project
@@ -235,10 +427,50 @@ router.route("/projects/:id").delete(validateProjectId, async (req, res) => {
 });
 
 // ========================================
-// ROUTES POUR LA GESTION DES MEMBRES
+// MEMBER MANAGEMENT ROUTES
 // ========================================
 
-// Add member to project
+/**
+ * @openapi
+ * /projects/{id}/members:
+ *   post:
+ *     tags:
+ *       - Members
+ *     summary: Add member to project
+ *     description: Add a new member to a project (owner only)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Project ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - userId
+ *             properties:
+ *               userId:
+ *                 type: string
+ *                 description: ID of the user to add
+ *               role:
+ *                 type: string
+ *                 enum: [developer, designer, manager]
+ *                 default: developer
+ *     responses:
+ *       200:
+ *         description: Member added successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ */
 router.route("/projects/:id/members").post(async (req, res) => {
   let token = req.headers["authorization"];
   if (!token) {
@@ -266,7 +498,37 @@ router.route("/projects/:id/members").post(async (req, res) => {
   });
 });
 
-// Remove member from project
+/**
+ * @openapi
+ * /projects/{id}/members/{userId}:
+ *   delete:
+ *     tags:
+ *       - Members
+ *     summary: Remove member from project
+ *     description: Remove a member from a project (owner only)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Project ID
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User ID to remove
+ *     responses:
+ *       200:
+ *         description: Member removed successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ */
 router.route("/projects/:id/members/:userId").delete(async (req, res) => {
   let token = req.headers["authorization"];
   if (!token) {
@@ -289,49 +551,549 @@ router.route("/projects/:id/members/:userId").delete(async (req, res) => {
 });
 
 // ========================================
-// ROUTES POUR LA GESTION DES ISSUES
+// TEST AND DOCUMENTATION MANAGEMENT ROUTES
+// ========================================
+
+/**
+ * @openapi
+ * /projects/{id}/test:
+ *   patch:
+ *     tags:
+ *       - Projects
+ *     summary: Update test status
+ *     description: Update the test status for a project
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Project ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - test
+ *             properties:
+ *               test:
+ *                 type: boolean
+ *                 description: Test status
+ *                 example: true
+ *     responses:
+ *       200:
+ *         description: Test status updated successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ */
+router.route("/projects/:id/test").patch(async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const projectId = req.params.id;
+    const userId = req.user.id;
+    const { test } = req.body;
+
+    if (test === undefined) {
+      return res
+        .status(400)
+        .json({ success: false, message: "test field is required" });
+    }
+
+    let responses = await updateTestStatus(projectId, test, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /projects/{id}/documentation:
+ *   patch:
+ *     tags:
+ *       - Projects
+ *     summary: Update documentation
+ *     description: Update the documentation for a project
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Project ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - documentation
+ *             properties:
+ *               documentation:
+ *                 type: string
+ *                 description: Documentation content (URL or text)
+ *                 example: https://docs.example.com/my-project
+ *     responses:
+ *       200:
+ *         description: Documentation updated successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ */
+router.route("/projects/:id/documentation").patch(async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const projectId = req.params.id;
+    const userId = req.user.id;
+    const { documentation } = req.body;
+
+    if (!documentation) {
+      return res
+        .status(400)
+        .json({ success: false, message: "documentation field is required" });
+    }
+
+    let responses = await updateDocumentation(projectId, documentation, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
+
+// ========================================
+// RELEASE MANAGEMENT ROUTES
+// ========================================
+
+/**
+ * @openapi
+ * /projects/{projectId}/releases:
+ *   get:
+ *     tags:
+ *       - Releases
+ *     summary: Get all releases for a project
+ *     description: Retrieve all releases for a specific project with optional filters and sorting
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Project ID
+ *       - in: query
+ *         name: version
+ *         schema:
+ *           type: string
+ *         description: Filter by version (e.g., V1.0.0)
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [date, version, title]
+ *           default: date
+ *         description: Field to sort by
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Sort order
+ *     responses:
+ *       200:
+ *         description: List of releases
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Release'
+ *                 total:
+ *                   type: number
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router
+  .route("/projects/:projectId/releases")
+  .get(validateProjectIdParam, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const projectId = req.params.projectId;
+      const userId = req.user.id;
+      const filters = {
+        version: req.query.version,
+        sortBy: req.query.sortBy || "date",
+        order: req.query.order || "desc",
+      };
+
+      let responses = await getProjectReleases(projectId, userId, filters);
+      if (responses.success) {
+        res.status(200).json(responses);
+      } else {
+        res.status(404).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /projects/{projectId}/releases:
+ *   post:
+ *     tags:
+ *       - Releases
+ *     summary: Create a new release
+ *     description: Create a new release for a project (owner or member only)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Project ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - version
+ *               - title
+ *             properties:
+ *               version:
+ *                 type: string
+ *                 pattern: '^[vV]\d+\.\d+\.\d+$'
+ *                 description: Version format (V1.0.0 or v1.0.0)
+ *                 example: V1.0.0
+ *               title:
+ *                 type: string
+ *                 example: Initial Release
+ *               description:
+ *                 type: string
+ *                 example: First stable release with core features
+ *               url:
+ *                 type: string
+ *                 example: https://github.com/user/repo/releases/tag/v1.0.0
+ *     responses:
+ *       201:
+ *         description: Release created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Release'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ */
+router
+  .route("/projects/:projectId/releases")
+  .post(validateCreateRelease, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const userId = req.user.id;
+      let body = { ...req.body, projectId: req.params.projectId };
+      let responses = await createRelease(body, userId);
+      if (responses.success) {
+        res.status(201).json(responses);
+      } else {
+        res.status(400).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
+ * /releases/{id}:
+ *   get:
+ *     tags:
+ *       - Releases
+ *     summary: Get release by ID
+ *     description: Retrieve a specific release by its ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Release ID
+ *     responses:
+ *       200:
+ *         description: Release details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Release'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router.route("/releases/:id").get(validateReleaseId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const releaseId = req.params.id;
+    const userId = req.user.id;
+    let responses = await getReleaseById(releaseId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /releases/{id}:
+ *   put:
+ *     tags:
+ *       - Releases
+ *     summary: Update a release
+ *     description: Update an existing release (owner or member only)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Release ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               version:
+ *                 type: string
+ *                 pattern: '^[vV]\d+\.\d+\.\d+$'
+ *                 example: V1.0.1
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               url:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Release updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Release'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router.route("/releases/:id").put(validateUpdateRelease, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const releaseId = req.params.id;
+    const userId = req.user.id;
+    let updateData = req.body;
+    let responses = await updateRelease(releaseId, updateData, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+/**
+ * @openapi
+ * /releases/{id}:
+ *   delete:
+ *     tags:
+ *       - Releases
+ *     summary: Delete a release
+ *     description: Delete an existing release (owner only)
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Release ID
+ *     responses:
+ *       200:
+ *         description: Release deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   $ref: '#/components/schemas/Release'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router.route("/releases/:id").delete(validateReleaseId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const releaseId = req.params.id;
+    const userId = req.user.id;
+    let responses = await deleteRelease(releaseId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(404).json(responses);
+    }
+  });
+});
+
+// ========================================
+// ISSUE MANAGEMENT ROUTES
 // ========================================
 
 /**
  * @openapi
  * /projects/{projectId}/issues:
  *   get:
- *     description: Get all issues for a project with optional filters
+ *     tags:
+ *       - Issues
+ *     summary: Get all issues for a project
+ *     description: Retrieve all issues for a specific project with filters and sorting
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: projectId
- *         in: path
+ *       - in: path
+ *         name: projectId
  *         required: true
- *         description: ID of the project
  *         schema:
  *           type: string
- *       - name: status
- *         in: query
- *         description: Filter by status
+ *       - in: query
+ *         name: status
  *         schema:
  *           type: string
- *       - name: assignedTo
- *         in: query
- *         description: Filter by assigned user ID
+ *           enum: [open, in_progress, closed, resolved]
+ *       - in: query
+ *         name: assignedTo
  *         schema:
  *           type: string
- *       - name: priority
- *         in: query
- *         description: Filter by priority
+ *       - in: query
+ *         name: priority
  *         schema:
  *           type: string
- *       - name: sortBy
- *         in: query
- *         description: Sort field (date, title, status, issueNumber, priority)
+ *           enum: [low, medium, high, critical]
+ *       - in: query
+ *         name: sortBy
  *         schema:
  *           type: string
- *       - name: order
- *         in: query
- *         description: Sort order (asc or desc)
+ *           enum: [date, title, status, issueNumber, priority]
+ *           default: date
+ *       - in: query
+ *         name: order
  *         schema:
  *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
  *     responses:
- *       '200':
- *         description: Returns all issues for the project
+ *       200:
+ *         description: List of issues
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Issue'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router
   .route("/projects/:projectId/issues")
@@ -368,17 +1130,49 @@ router
  * @openapi
  * /projects/{projectId}/issues:
  *   post:
+ *     tags:
+ *       - Issues
+ *     summary: Create a new issue
  *     description: Create a new issue for a project
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: projectId
- *         in: path
+ *       - in: path
+ *         name: projectId
  *         required: true
- *         description: ID of the project
  *         schema:
  *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 example: Bug in login page
+ *               description:
+ *                 type: string
+ *                 example: Users cannot log in with correct credentials
+ *               priority:
+ *                 type: string
+ *                 enum: [low, medium, high, critical]
+ *                 default: medium
+ *               labels:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["bug", "authentication"]
  *     responses:
- *       '201':
+ *       201:
  *         description: Issue created successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router
   .route("/projects/:projectId/issues")
@@ -405,17 +1199,33 @@ router
  * @openapi
  * /issues/{id}:
  *   get:
- *     description: Get issue by ID
+ *     tags:
+ *       - Issues
+ *     summary: Get issue by ID
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the issue to retrieve
  *         schema:
  *           type: string
  *     responses:
- *       '200':
- *         description: Returns the issue with the specified ID
+ *       200:
+ *         description: Issue details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Issue'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/issues/:id").get(validateIssueId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -440,17 +1250,41 @@ router.route("/issues/:id").get(validateIssueId, async (req, res) => {
  * @openapi
  * /issues/{id}:
  *   put:
- *     description: Update an existing issue
+ *     tags:
+ *       - Issues
+ *     summary: Update an issue
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the issue to update
  *         schema:
  *           type: string
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               priority:
+ *                 type: string
+ *                 enum: [low, medium, high, critical]
+ *               labels:
+ *                 type: array
+ *                 items:
+ *                   type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Issue updated successfully
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/issues/:id").put(validateUpdateIssue, async (req, res) => {
   let token = req.headers["authorization"];
@@ -476,17 +1310,24 @@ router.route("/issues/:id").put(validateUpdateIssue, async (req, res) => {
  * @openapi
  * /issues/{id}/close:
  *   patch:
- *     description: Close an issue
+ *     tags:
+ *       - Issues
+ *     summary: Close an issue
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the issue to close
  *         schema:
  *           type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Issue closed successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router.route("/issues/:id/close").patch(validateIssueId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -511,17 +1352,24 @@ router.route("/issues/:id/close").patch(validateIssueId, async (req, res) => {
  * @openapi
  * /issues/{id}/reopen:
  *   patch:
- *     description: Reopen a closed issue
+ *     tags:
+ *       - Issues
+ *     summary: Reopen an issue
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the issue to reopen
  *         schema:
  *           type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Issue reopened successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router.route("/issues/:id/reopen").patch(validateIssueId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -546,17 +1394,36 @@ router.route("/issues/:id/reopen").patch(validateIssueId, async (req, res) => {
  * @openapi
  * /issues/{id}/assign:
  *   patch:
- *     description: Assign an issue to a user
+ *     tags:
+ *       - Issues
+ *     summary: Assign an issue
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the issue to assign
  *         schema:
  *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - assignedTo
+ *             properties:
+ *               assignedTo:
+ *                 type: string
+ *                 description: User ID to assign
  *     responses:
- *       '200':
+ *       200:
  *         description: Issue assigned successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router
   .route("/issues/:id/assign")
@@ -582,19 +1449,83 @@ router
 
 /**
  * @openapi
+ * /issues/{id}/unassign:
+ *   patch:
+ *     tags:
+ *       - Issues
+ *     summary: Unassign an issue
+ *     description: Remove the assigned user from an issue
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Issue ID
+ *     responses:
+ *       200:
+ *         description: Issue unassigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Issue'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router
+  .route("/issues/:id/unassign")
+  .patch(validateIssueId, async (req, res) => {
+    let token = req.headers["authorization"];
+    if (!token) {
+      return res
+        .status(401)
+        .json({ success: false, message: "No token provided" });
+    }
+    await requireAuth(req, res, async () => {
+      const issueId = req.params.id;
+      const userId = req.user.id;
+      let responses = await unassignIssue(issueId, userId);
+      if (responses.success) {
+        res.status(200).json(responses);
+      } else {
+        res.status(400).json(responses);
+      }
+    });
+  });
+
+/**
+ * @openapi
  * /issues/{id}:
  *   delete:
- *     description: Delete an existing issue
+ *     tags:
+ *       - Issues
+ *     summary: Delete an issue
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the issue to delete
  *         schema:
  *           type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Issue deleted successfully
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/issues/:id").delete(validateIssueId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -616,54 +1547,71 @@ router.route("/issues/:id").delete(validateIssueId, async (req, res) => {
 });
 
 // ========================================
-// ROUTES POUR LA GESTION DES TÂCHES
+// TASK MANAGEMENT ROUTES
 // ========================================
 
 /**
  * @openapi
  * /issues/{issueId}/tasks:
  *   get:
- *     description: Get all tasks for an issue with optional filters
+ *     tags:
+ *       - Tasks
+ *     summary: Get all tasks for an issue
+ *     description: Retrieve all tasks for a specific issue with filters and sorting
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: issueId
- *         in: path
+ *       - in: path
+ *         name: issueId
  *         required: true
- *         description: ID of the issue
  *         schema:
  *           type: string
- *       - name: status
- *         in: query
- *         description: Filter by status (todo, in_progress, done)
+ *       - in: query
+ *         name: status
  *         schema:
  *           type: string
- *       - name: assignedTo
- *         in: query
- *         description: Filter by assigned user ID
+ *           enum: [todo, in_progress, done]
+ *       - in: query
+ *         name: assignedTo
  *         schema:
  *           type: string
- *       - name: priority
- *         in: query
- *         description: Filter by priority (low, medium, high, critical)
+ *       - in: query
+ *         name: priority
  *         schema:
  *           type: string
- *       - name: createdBy
- *         in: query
- *         description: Filter by creator user ID
+ *           enum: [low, medium, high, critical]
+ *       - in: query
+ *         name: createdBy
  *         schema:
  *           type: string
- *       - name: sortBy
- *         in: query
- *         description: Sort field (date, title, status, priority, dueDate)
+ *       - in: query
+ *         name: sortBy
  *         schema:
  *           type: string
- *       - name: order
- *         in: query
- *         description: Sort order (asc or desc)
+ *           enum: [date, title, status, priority, dueDate]
+ *           default: date
+ *       - in: query
+ *         name: order
  *         schema:
  *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
  *     responses:
- *       '200':
- *         description: Returns all tasks for the issue
+ *       200:
+ *         description: List of tasks
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Task'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router
   .route("/issues/:issueId/tasks")
@@ -699,17 +1647,51 @@ router
  * @openapi
  * /issues/{issueId}/tasks:
  *   post:
+ *     tags:
+ *       - Tasks
+ *     summary: Create a new task
  *     description: Create a new task for an issue
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: issueId
- *         in: path
+ *       - in: path
+ *         name: issueId
  *         required: true
- *         description: ID of the issue
  *         schema:
  *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 example: Fix database connection
+ *               description:
+ *                 type: string
+ *                 example: Update connection string and test
+ *               priority:
+ *                 type: string
+ *                 enum: [low, medium, high, critical]
+ *                 default: medium
+ *               assignedTo:
+ *                 type: string
+ *                 description: User ID to assign
+ *               dueDate:
+ *                 type: string
+ *                 format: date-time
+ *                 example: 2025-12-31T23:59:59.999Z
  *     responses:
- *       '201':
+ *       201:
  *         description: Task created successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router
   .route("/issues/:issueId/tasks")
@@ -736,17 +1718,33 @@ router
  * @openapi
  * /tasks/{id}:
  *   get:
- *     description: Get task by ID
+ *     tags:
+ *       - Tasks
+ *     summary: Get task by ID
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the task to retrieve
  *         schema:
  *           type: string
  *     responses:
- *       '200':
- *         description: Returns the task with the specified ID
+ *       200:
+ *         description: Task details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Task'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/tasks/:id").get(validateTaskId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -771,17 +1769,45 @@ router.route("/tasks/:id").get(validateTaskId, async (req, res) => {
  * @openapi
  * /tasks/{id}:
  *   put:
- *     description: Update an existing task
+ *     tags:
+ *       - Tasks
+ *     summary: Update a task
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the task to update
  *         schema:
  *           type: string
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               status:
+ *                 type: string
+ *                 enum: [todo, in_progress, done]
+ *               priority:
+ *                 type: string
+ *                 enum: [low, medium, high, critical]
+ *               assignedTo:
+ *                 type: string
+ *               dueDate:
+ *                 type: string
+ *                 format: date-time
  *     responses:
- *       '200':
+ *       200:
  *         description: Task updated successfully
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/tasks/:id").put(validateUpdateTask, async (req, res) => {
   let token = req.headers["authorization"];
@@ -807,17 +1833,24 @@ router.route("/tasks/:id").put(validateUpdateTask, async (req, res) => {
  * @openapi
  * /tasks/{id}:
  *   delete:
- *     description: Delete an existing task
+ *     tags:
+ *       - Tasks
+ *     summary: Delete a task
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the task to delete
  *         schema:
  *           type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Task deleted successfully
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/tasks/:id").delete(validateTaskId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -842,17 +1875,25 @@ router.route("/tasks/:id").delete(validateTaskId, async (req, res) => {
  * @openapi
  * /tasks/{id}/close:
  *   patch:
- *     description: Close a task (set status to done)
+ *     tags:
+ *       - Tasks
+ *     summary: Close a task
+ *     description: Set task status to done
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the task to close
  *         schema:
  *           type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Task closed successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router.route("/tasks/:id/close").patch(validateTaskId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -877,17 +1918,25 @@ router.route("/tasks/:id/close").patch(validateTaskId, async (req, res) => {
  * @openapi
  * /tasks/{id}/reopen:
  *   patch:
- *     description: Reopen a closed task (set status back to todo)
+ *     tags:
+ *       - Tasks
+ *     summary: Reopen a task
+ *     description: Set task status back to todo
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the task to reopen
  *         schema:
  *           type: string
  *     responses:
- *       '200':
+ *       200:
  *         description: Task reopened successfully
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router.route("/tasks/:id/reopen").patch(validateTaskId, async (req, res) => {
   let token = req.headers["authorization"];
@@ -908,16 +1957,85 @@ router.route("/tasks/:id/reopen").patch(validateTaskId, async (req, res) => {
   });
 });
 
-///////////////////////////////////////////////////////////////////////////////////
+/**
+ * @openapi
+ * /tasks/{id}/unassign:
+ *   patch:
+ *     tags:
+ *       - Tasks
+ *     summary: Unassign a task
+ *     description: Remove the assigned user from a task
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Task ID
+ *     responses:
+ *       200:
+ *         description: Task unassigned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/Task'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
+ */
+router.route("/tasks/:id/unassign").patch(validateTaskId, async (req, res) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    return res
+      .status(401)
+      .json({ success: false, message: "No token provided" });
+  }
+  await requireAuth(req, res, async () => {
+    const taskId = req.params.id;
+    const userId = req.user.id;
+    let responses = await unassignTask(taskId, userId);
+    if (responses.success) {
+      res.status(200).json(responses);
+    } else {
+      res.status(400).json(responses);
+    }
+  });
+});
 
 /**
  * @openapi
  * /users:
  *   get:
- *     description: Get all users
+ *     tags:
+ *       - Authentication
+ *     summary: Get all users
+ *     description: Retrieve a list of all registered users
  *     responses:
- *       '200':
- *         description: Returns all users
+ *       200:
+ *         description: List of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/users").get(async function (req, res) {
   let responses = await getAllUsers();
@@ -932,17 +2050,31 @@ router.route("/users").get(async function (req, res) {
  * @openapi
  * /users/{id}:
  *   get:
- *     description: Get user by ID
+ *     tags:
+ *       - Authentication
+ *     summary: Get user by ID
+ *     description: Retrieve a specific user by their ID
  *     parameters:
- *       - name: id
- *         in: path
+ *       - in: path
+ *         name: id
  *         required: true
- *         description: ID of the user to retrieve
  *         schema:
  *           type: string
+ *         description: User ID
  *     responses:
- *       '200':
- *         description: Returns the user with the specified ID
+ *       200:
+ *         description: User details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       404:
+ *         $ref: '#/components/responses/NotFoundError'
  */
 router.route("/users/:id").get(async function (req, res) {
   let id = req.params.id;
@@ -958,10 +2090,46 @@ router.route("/users/:id").get(async function (req, res) {
  * @openapi
  * /users/register:
  *   post:
- *     description: Register a new user
+ *     tags:
+ *       - Authentication
+ *     summary: Register a new user
+ *     description: Create a new user account
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - email
+ *               - password
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: John Doe
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: john@example.com
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: Password123!
  *     responses:
- *       '201':
+ *       201:
  *         description: User registered successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         $ref: '#/components/responses/BadRequestError'
  */
 router
   .route("/users/register")
@@ -979,10 +2147,44 @@ router
  * @openapi
  * /users/login:
  *   post:
- *     description: Login a user
+ *     tags:
+ *       - Authentication
+ *     summary: Login user
+ *     description: Authenticate user and get JWT token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: john@example.com
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: Password123!
  *     responses:
- *       '200':
- *         description: User logged in successfully
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 token:
+ *                   type: string
+ *                 data:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 router.route("/users/login").post(validateLogin, async function (req, res) {
   let { email, password } = req.body;

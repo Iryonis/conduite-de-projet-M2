@@ -4,59 +4,60 @@ GET http://localhost:5000/
 ### Default API URL
 GET http://localhost:5000/api/
 
-### getAllProjects - Tous les projets (filtrés par userId automatiquement)
+### getAllProjects - All projects (filtered by userId automatically)
 GET http://localhost:5000/api/projects
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
-### getAllProjects - Filtrer par status
+### getAllProjects - Filter by status
 GET http://localhost:5000/api/projects?status=active
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
-### getAllProjects - Filtrer par tags (un ou plusieurs)
+### getAllProjects - Filter by tags (one or more)
 GET http://localhost:5000/api/projects?tags=backend,urgent
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
-### getAllProjects - Combiner plusieurs filtres
+### getAllProjects - Combine multiple filters
 GET http://localhost:5000/api/projects?status=in_progress&tags=backend
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
-### getProjectById
+### getProjectById - Get a project by its ID
 GET http://localhost:5000/api/projects/690371cec53969810c4394a1 # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
-### addProject
+### addProject - Create a new project
 POST http://localhost:5000/api/projects
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
-    "name": "Projet Test",
-    "description": "Une description détaillée du projet",
+    "name": "Test Project",
+    "description": "A detailed project description",
     "status": "active",
     "tags": ["backend", "urgent"]
 }
 
-### updateProject
+### updateProject - Update project details
 PUT http://localhost:5000/api/projects/690371cec53969810c4394a1 # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
 
 {
-    "name": "Projet Test Modifié",
-    "description": "description modifiée",
+    "name": "Modified Test Project",
+    "description": "modified description",
     "status": "in_progress",
     "tags": ["backend", "high-priority"]
 }
 
-### removeProject
+### removeProject - Delete a project
 DELETE http://localhost:5000/api/projects/690371d3c53969810c4394a5 # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 
 ### ========================================
-### GESTION DES MEMBRES
+### MEMBER MANAGEMENT
 ### ========================================
 
-### addMember - Ajouter un membre au projet
+
+### addMember - Add a member to the project
 POST http://localhost:5000/api/projects/690371cec53969810c4394a1/members # projectId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
 Content-Type: application/json
@@ -65,6 +66,80 @@ Content-Type: application/json
     "userId": "690909f71348ef59e8d7c198b" # userId
 }
 
-### removeMember - Retirer un membre du projet
+### removeMember - Remove a member from the project
 DELETE http://localhost:5000/api/projects/690371cec53969810c4394a1/members/690909f71348ef59e8d7c198b # projectId, userId
 Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+
+### ========================================
+### TEST MANAGEMENT
+### ========================================
+
+
+### updateTestStatus - Enable tests for the project (OWNER only)
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/test # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "test": true
+}
+
+### updateTestStatus - Disable tests for the project (OWNER only)
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/test # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "test": false
+}
+
+### ========================================
+### DOCUMENTATION MANAGEMENT
+### ========================================
+
+
+### updateDocumentation - Update complete documentation
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/documentation # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "documentation": {
+        "user": [
+            "https://docs.example.com/user/getting-started",
+            "https://docs.example.com/user/tutorial"
+        ],
+        "admin": [
+            "https://docs.example.com/admin/setup",
+            "https://docs.example.com/admin/configuration"
+        ],
+        "dev": [
+            "https://docs.example.com/dev/api-reference",
+            "https://docs.example.com/dev/contributing"
+        ]
+    }
+}
+
+### updateDocumentation - Update only user documentation
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/documentation # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "documentation": {
+        "user": [
+            "https://docs.example.com/user/new-guide"
+        ]
+    }
+}
+
+### updateDocumentation - Clear developer documentation
+PATCH http://localhost:5000/api/projects/690371cec53969810c4394a1/documentation # projectId
+Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MDkwZjcxMzQ4ZWY1OWU4ZDdjMTk4YSIsImlhdCI6MTc2MjIwMTkwNCwiZXhwIjoxNzYyMjA1NTA0fQ.gOZUIhFKFYebFQRShiuNtZNHlUijEYhlIrtUlub23t8
+Content-Type: application/json
+
+{
+    "documentation": {
+        "dev": []
+    }
+}

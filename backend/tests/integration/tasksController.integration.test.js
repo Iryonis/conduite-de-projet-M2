@@ -1,4 +1,18 @@
-// tests/integration/tasksController.integration.test.js
+/**
+ * File Path: tests/integration/tasksController.integration.test.js
+ *
+ * This file contains integration tests for the tasks controller.
+ * It covers:
+ *  - Creating tasks (createTask)
+ *  - Updating tasks (updateTask)
+ *  - Deleting tasks (deleteTask)
+ *  - Retrieving tasks for a given issue (getIssueTasks)
+ *  - Retrieving a single task by id (getTaskById)
+ *  - Complex workflows: status changes and assignment/reassignment
+ *
+ * The tests run against an in-memory MongoDB instance to simulate
+ * real database behavior without impacting a real database.
+ */
 
 import { describe, it, expect, beforeEach, beforeAll, afterAll } from "vitest";
 import User from "../../src/models/userModel.js";
@@ -13,6 +27,11 @@ import * as issuesController from "../../src/controllers/issuesController.js";
 
 let testUser1, testUser2, testProject, testIssue;
 
+/**
+ * Global setup:
+ *  - Connect to the in-memory test database
+ *  - Sync indexes for User, Project, Issue and Task models
+ */
 beforeAll(async () => {
   await connectTestDB();
   await User.syncIndexes();
@@ -21,17 +40,29 @@ beforeAll(async () => {
   await Task.syncIndexes?.();
 });
 
+/**
+ * Global teardown:
+ *  - Close the in-memory test database
+ */
 afterAll(async () => {
   await closeTestDB();
 });
 
+/**
+ * Before each test:
+ *  - Clear User, Project, Issue and Task collections
+ *  - Create:
+ *    - Two test users
+ *    - One test project
+ *    - One test issue in that project
+ */
 beforeEach(async () => {
   await User.deleteMany({});
   await Project.deleteMany({});
   await Issue.deleteMany({});
   await Task.deleteMany({});
 
-  // Créer les utilisateurs tests
+  // Create test users
   const user1Result = await authController.registerUser({
     name: "Test User 1",
     email: "user1@example.com",
@@ -46,7 +77,7 @@ beforeEach(async () => {
   });
   testUser2 = user2Result.data.user;
 
-  // Créer un projet test
+  // Create a test project
   const projectResult = await projectsController.addProject(
     {
       name: "Test Project",
@@ -56,7 +87,7 @@ beforeEach(async () => {
   );
   testProject = projectResult.data;
 
-  // Créer une issue test
+  // Create a test issue
   const issueResult = await issuesController.createIssue(
     {
       projectId: testProject._id,
@@ -68,8 +99,13 @@ beforeEach(async () => {
   testIssue = issueResult.data;
 });
 
-describe("tasksController.createTask - Tests d'intégration", () => {
-  it("devrait créer une tâche avec tous les champs", async () => {
+/**
+ * ======================================================================
+ * tasksController.createTask - Integration Tests
+ * ======================================================================
+ */
+describe("tasksController.createTask - Integration Tests", () => {
+  it("should create a task with all fields", async () => {
     const taskData = {
       issueId: testIssue._id,
       title: "Implement feature",
@@ -97,13 +133,13 @@ describe("tasksController.createTask - Tests d'intégration", () => {
       testUser1._id.toString(),
     );
 
-    // Vérifier dans la BD
+    // Verify in the database
     const taskInDb = await Task.findById(result.data._id);
     expect(taskInDb).toBeTruthy();
     expect(taskInDb.title).toBe("Implement feature");
   });
 
-  it("devrait créer une tâche avec les champs minimaux", async () => {
+  it("should create a task with minimal fields", async () => {
     const result = await tasksController.createTask(
       {
         issueId: testIssue._id,
@@ -119,7 +155,7 @@ describe("tasksController.createTask - Tests d'intégration", () => {
     expect(result.data.priority).toBe("medium");
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     const result = await tasksController.createTask(
       {
         issueId: "507f1f77bcf86cd799439011",
@@ -133,7 +169,7 @@ describe("tasksController.createTask - Tests d'intégration", () => {
     expect(result.message).toBe("Issue not found");
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre du projet", async () => {
+  it("should fail if the user is not a member of the project", async () => {
     const result = await tasksController.createTask(
       {
         issueId: testIssue._id,
@@ -148,7 +184,12 @@ describe("tasksController.createTask - Tests d'intégration", () => {
   });
 });
 
-describe("tasksController.updateTask - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * tasksController.updateTask - Integration Tests
+ * ======================================================================
+ */
+describe("tasksController.updateTask - Integration Tests", () => {
   let taskId;
 
   beforeEach(async () => {
@@ -165,7 +206,7 @@ describe("tasksController.updateTask - Tests d'intégration", () => {
     taskId = result.data._id;
   });
 
-  it("devrait mettre à jour le titre de la tâche", async () => {
+  it("should update the task title", async () => {
     const result = await tasksController.updateTask(
       taskId,
       {
@@ -179,7 +220,7 @@ describe("tasksController.updateTask - Tests d'intégration", () => {
     expect(result.data.description).toBe("Original description");
   });
 
-  it("devrait mettre à jour plusieurs champs", async () => {
+  it("should update multiple fields of a task", async () => {
     const result = await tasksController.updateTask(
       taskId,
       {
@@ -198,7 +239,7 @@ describe("tasksController.updateTask - Tests d'intégration", () => {
     expect(result.data.status).toBe("in_progress");
   });
 
-  it("devrait mettre à jour la date d'échéance", async () => {
+  it("should update the due date", async () => {
     const newDueDate = new Date("2025-12-31");
     const result = await tasksController.updateTask(
       taskId,
@@ -214,7 +255,7 @@ describe("tasksController.updateTask - Tests d'intégration", () => {
     );
   });
 
-  it("devrait échouer si la tâche n'existe pas", async () => {
+  it("should fail if the task does not exist", async () => {
     const result = await tasksController.updateTask(
       "507f1f77bcf86cd799439011",
       { title: "Updated" },
@@ -225,7 +266,7 @@ describe("tasksController.updateTask - Tests d'intégration", () => {
     expect(result.message).toBe("Task not found");
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre du projet", async () => {
+  it("should fail if the user is not a member of the project", async () => {
     const result = await tasksController.updateTask(
       taskId,
       { title: "Unauthorized update" },
@@ -237,7 +278,12 @@ describe("tasksController.updateTask - Tests d'intégration", () => {
   });
 });
 
-describe("tasksController.deleteTask - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * tasksController.deleteTask - Integration Tests
+ * ======================================================================
+ */
+describe("tasksController.deleteTask - Integration Tests", () => {
   let taskId;
 
   beforeEach(async () => {
@@ -252,18 +298,18 @@ describe("tasksController.deleteTask - Tests d'intégration", () => {
     taskId = result.data._id;
   });
 
-  it("devrait supprimer une tâche", async () => {
+  it("should delete a task", async () => {
     const result = await tasksController.deleteTask(taskId, testUser1._id);
 
     expect(result.success).toBe(true);
     expect(result.message).toBe("Task deleted successfully");
 
-    // Vérifier que la tâche n'existe plus
+    // Verify that the task no longer exists
     const taskInDb = await Task.findById(taskId);
     expect(taskInDb).toBeNull();
   });
 
-  it("devrait échouer si la tâche n'existe pas", async () => {
+  it("should fail if the task does not exist", async () => {
     const result = await tasksController.deleteTask(
       "507f1f77bcf86cd799439011",
       testUser1._id,
@@ -273,7 +319,7 @@ describe("tasksController.deleteTask - Tests d'intégration", () => {
     expect(result.message).toBe("Task not found");
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre du projet", async () => {
+  it("should fail if the user is not a member of the project", async () => {
     const result = await tasksController.deleteTask(taskId, testUser2._id);
 
     expect(result.success).toBe(false);
@@ -281,9 +327,14 @@ describe("tasksController.deleteTask - Tests d'intégration", () => {
   });
 });
 
-describe("tasksController.getIssueTasks - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * tasksController.getIssueTasks - Integration Tests
+ * ======================================================================
+ */
+describe("tasksController.getIssueTasks - Integration Tests", () => {
   beforeEach(async () => {
-    // Créer plusieurs tâches (toutes commencent avec le statut par défaut "todo")
+    // Create several tasks (all start with default status "todo")
     const task1Result = await tasksController.createTask(
       {
         issueId: testIssue._id,
@@ -314,7 +365,7 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
       testUser1._id,
     );
 
-    // Mettre à jour les statuts via updateTask (car createTask force "todo")
+    // Update statuses via updateTask (because createTask enforces "todo")
     await tasksController.updateTask(
       task2Result.data._id,
       { status: "in_progress" },
@@ -328,7 +379,7 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
     );
   });
 
-  it("devrait retourner toutes les tâches d'une issue", async () => {
+  it("should return all tasks for an issue", async () => {
     const result = await tasksController.getIssueTasks(
       testIssue._id,
       testUser1._id,
@@ -339,7 +390,7 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
     expect(result.total).toBe(3);
   });
 
-  it("devrait filtrer par statut", async () => {
+  it("should filter tasks by status", async () => {
     const result = await tasksController.getIssueTasks(
       testIssue._id,
       testUser1._id,
@@ -351,7 +402,7 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
     expect(result.data[0].title).toBe("Task 1");
   });
 
-  it("devrait filtrer par priorité", async () => {
+  it("should filter tasks by priority", async () => {
     const result = await tasksController.getIssueTasks(
       testIssue._id,
       testUser1._id,
@@ -363,7 +414,7 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
     expect(result.data[0].priority).toBe("high");
   });
 
-  it("devrait trier par titre", async () => {
+  it("should sort tasks by title", async () => {
     const result = await tasksController.getIssueTasks(
       testIssue._id,
       testUser1._id,
@@ -376,7 +427,7 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
     expect(result.data[2].title).toBe("Task 3");
   });
 
-  it("devrait trier par priorité", async () => {
+  it("should sort tasks by priority", async () => {
     const result = await tasksController.getIssueTasks(
       testIssue._id,
       testUser1._id,
@@ -384,10 +435,11 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
     );
 
     expect(result.success).toBe(true);
+    // With your current priority ordering, "medium" ends up first here
     expect(result.data[0].priority).toBe("medium");
   });
 
-  it("devrait échouer si l'issue n'existe pas", async () => {
+  it("should fail if the issue does not exist", async () => {
     const result = await tasksController.getIssueTasks(
       "507f1f77bcf86cd799439011",
       testUser1._id,
@@ -397,7 +449,7 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
     expect(result.message).toBe("Issue not found");
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre du projet", async () => {
+  it("should fail if the user is not a member of the project", async () => {
     const result = await tasksController.getIssueTasks(
       testIssue._id,
       testUser2._id,
@@ -408,7 +460,12 @@ describe("tasksController.getIssueTasks - Tests d'intégration", () => {
   });
 });
 
-describe("tasksController.getTaskById - Tests d'intégration", () => {
+/**
+ * ======================================================================
+ * tasksController.getTaskById - Integration Tests
+ * ======================================================================
+ */
+describe("tasksController.getTaskById - Integration Tests", () => {
   let taskId;
 
   beforeEach(async () => {
@@ -424,7 +481,7 @@ describe("tasksController.getTaskById - Tests d'intégration", () => {
     taskId = result.data._id;
   });
 
-  it("devrait retourner une tâche avec tous les détails", async () => {
+  it("should return a task with full details", async () => {
     const result = await tasksController.getTaskById(taskId, testUser1._id);
 
     expect(result.success).toBe(true);
@@ -434,7 +491,7 @@ describe("tasksController.getTaskById - Tests d'intégration", () => {
     expect(result.data.createdBy.email).toBe("user1@example.com");
   });
 
-  it("devrait échouer si la tâche n'existe pas", async () => {
+  it("should fail if the task does not exist", async () => {
     const result = await tasksController.getTaskById(
       "507f1f77bcf86cd799439011",
       testUser1._id,
@@ -444,7 +501,7 @@ describe("tasksController.getTaskById - Tests d'intégration", () => {
     expect(result.message).toBe("Task not found");
   });
 
-  it("devrait échouer si l'utilisateur n'est pas membre du projet", async () => {
+  it("should fail if the user is not a member of the project", async () => {
     const result = await tasksController.getTaskById(taskId, testUser2._id);
 
     expect(result.success).toBe(false);
@@ -452,8 +509,13 @@ describe("tasksController.getTaskById - Tests d'intégration", () => {
   });
 });
 
-describe("Scénarios complexes avec tasks", () => {
-  it("devrait permettre de créer plusieurs tâches pour une issue", async () => {
+/**
+ * ======================================================================
+ * Complex scenarios with tasks
+ * ======================================================================
+ */
+describe("Complex scenarios with tasks", () => {
+  it("should allow creating multiple tasks for an issue", async () => {
     const tasks = [];
     for (let i = 1; i <= 5; i++) {
       const result = await tasksController.createTask(
@@ -476,8 +538,8 @@ describe("Scénarios complexes avec tasks", () => {
     expect(result.data).toHaveLength(5);
   });
 
-  it("devrait permettre le workflow complet d'une tâche", async () => {
-    // Créer la tâche
+  it("should support the full workflow of a task (todo → in_progress → done)", async () => {
+    // Create the task
     const createResult = await tasksController.createTask(
       {
         issueId: testIssue._id,
@@ -490,7 +552,7 @@ describe("Scénarios complexes avec tasks", () => {
 
     expect(createResult.data.status).toBe("todo");
 
-    // Passer en in_progress
+    // Move to in_progress
     const progressResult = await tasksController.updateTask(
       taskId,
       { status: "in_progress" },
@@ -498,7 +560,7 @@ describe("Scénarios complexes avec tasks", () => {
     );
     expect(progressResult.data.status).toBe("in_progress");
 
-    // Terminer la tâche
+    // Mark as done
     const doneResult = await tasksController.updateTask(
       taskId,
       { status: "done" },
@@ -507,15 +569,15 @@ describe("Scénarios complexes avec tasks", () => {
     expect(doneResult.data.status).toBe("done");
   });
 
-  it("devrait permettre d'assigner et réassigner une tâche", async () => {
-    // Ajouter user2 au projet
+  it("should allow assigning and reassigning a task", async () => {
+    // Add user2 to the project
     await projectsController.addMember(
       testProject._id,
       testUser2._id,
       testUser1._id,
     );
 
-    // Créer une tâche non assignée
+    // Create an unassigned task
     const createResult = await tasksController.createTask(
       {
         issueId: testIssue._id,
@@ -526,7 +588,7 @@ describe("Scénarios complexes avec tasks", () => {
     );
     const taskId = createResult.data._id;
 
-    // Assigner à user1
+    // Assign to user1
     const assign1Result = await tasksController.updateTask(
       taskId,
       { assignedTo: testUser1._id },
@@ -536,7 +598,7 @@ describe("Scénarios complexes avec tasks", () => {
       testUser1._id.toString(),
     );
 
-    // Réassigner à user2
+    // Reassign to user2
     const assign2Result = await tasksController.updateTask(
       taskId,
       { assignedTo: testUser2._id },

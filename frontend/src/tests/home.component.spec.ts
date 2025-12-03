@@ -1,3 +1,9 @@
+// src/tests/home.component.spec.ts
+/**
+ * Test suite for HomeComponent.
+ * Verifies component creation and rendering of homepage text and links.
+ */
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 

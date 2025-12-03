@@ -1,9 +1,33 @@
+/**
+ * Authentication Controller
+ *
+ * Handles all user authentication and user management operations:
+ * - User registration with automatic password hashing
+ * - User login with JWT token generation
+ * - User retrieval by ID
+ * - List all users (for debugging/admin purposes)
+ *
+ * All authentication uses JWT tokens with configurable expiration.
+ * Passwords are hashed using bcrypt with 10 salt rounds.
+ */
+
 import User from "../models/userModel.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/jwt.js";
 
-// Get all users (for debug)
+/**
+ * Get all users
+ *
+ * Retrieves a list of all registered users.
+ * Primarily used for debugging and admin panels.
+ *
+ * @async
+ * @returns {Object} Success response with users array or error message
+ * @returns {boolean} returns.success - Operation success status
+ * @returns {Array} returns.data - Array of user objects
+ * @returns {string} returns.total - Total number of users
+ */
 export async function getAllUsers() {
   try {
     let total = await User.countDocuments({});
@@ -20,7 +44,18 @@ export async function getAllUsers() {
   }
 }
 
-// Get user by ID
+/**
+ * Get user by ID
+ *
+ * Retrieves a specific user's information by their MongoDB ObjectId.
+ * Password field is excluded from the response for security.
+ *
+ * @async
+ * @param {string} id - User's MongoDB ObjectId
+ * @returns {Object} Success response with user data or error message
+ * @returns {boolean} returns.success - Operation success status
+ * @returns {Object} returns.data - User object (without password)
+ */
 export async function getUserById(id) {
   try {
     const user = await User.findById(id).select("-password");
@@ -41,39 +76,55 @@ export async function getUserById(id) {
   }
 }
 
-// Register - Inscription avec génération de token
+/**
+ * Register a new user
+ *
+ * Creates a new user account with the provided credentials.
+ * Password is automatically hashed by the User model's pre-save hook.
+ * Generates and returns a JWT token immediately after successful registration.
+ *
+ * @async
+ * @param {Object} body - Request body with user data
+ * @param {string} body.name - User's display name
+ * @param {string} body.email - User's email (must be unique)
+ * @param {string} body.password - User's password (will be hashed automatically)
+ * @returns {Object} Success response with user data and JWT token, or error message
+ * @returns {boolean} returns.success - Operation success status
+ * @returns {Object} returns.data - Contains user object and JWT token
+ * @returns {Object} returns.data.user - User data without password
+ * @returns {string} returns.data.token - JWT authentication token
+ */
 export async function registerUser(body) {
   try {
     const { name, email, password } = body;
 
-    // Vérifier que tous les champs sont présents
+    // Validate that all required fields are present
     if (!name || !email || !password) {
       return {
         success: false,
-        message:
-          "Veuillez fournir tous les champs requis (name, email, password).",
+        message: "Please provide all required fields (name, email, password).",
       };
     }
 
-    // Vérifier si l'utilisateur existe déjà
+    // Check if user already exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return {
         success: false,
-        message: "Un compte avec cet email existe déjà.",
+        message: "An account with this email already exists.",
       };
     }
 
-    // Créer l'utilisateur (le password sera hashé automatiquement)
+    // Create user (password will be automatically hashed by the model)
     const user = await User.create({ name, email, password });
 
-    // Générer le token JWT
+    // Generate JWT token
     const token = jwt.sign({ id: user._id, iat: Date.now() }, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN,
       algorithm: "HS256",
     });
 
-    // Retourner l'utilisateur SANS le password + le token
+    // Return user WITHOUT password + token
     return {
       success: true,
       data: {
@@ -88,49 +139,64 @@ export async function registerUser(body) {
   } catch (err) {
     return {
       success: false,
-      message: "Erreur lors de l'inscription: " + err.message,
+      message: "Registration error: " + err.message,
     };
   }
 }
 
-// Login - Connexion avec token
+/**
+ * Login user
+ *
+ * Authenticates a user with email and password.
+ * Compares provided password with hashed password stored in database.
+ * Generates and returns a JWT token upon successful authentication.
+ *
+ * @async
+ * @param {string} email - User's email address
+ * @param {string} password - User's password (plain text)
+ * @returns {Object} Success response with user data and JWT token, or error message
+ * @returns {boolean} returns.success - Operation success status
+ * @returns {Object} returns.data - Contains user object and JWT token
+ * @returns {Object} returns.data.user - User data without password
+ * @returns {string} returns.data.token - JWT authentication token
+ */
 export async function loginUser(email, password) {
   try {
-    // Vérifier que email et password sont fournis
+    // Validate that email and password are provided
     if (!email || !password) {
       return {
         success: false,
-        message: "Email et mot de passe requis.",
+        message: "Email and password required.",
       };
     }
 
-    // Trouver l'utilisateur avec le password (select explicite si défini à false dans le modèle)
+    // Find user with password (explicit select if hidden by default in model)
     const user = await User.findOne({ email }).select("+password");
 
     if (!user) {
       return {
         success: false,
-        message: "Email ou mot de passe incorrect.",
+        message: "Invalid email or password.",
       };
     }
 
-    // Comparer les mots de passe
+    // Compare passwords using bcrypt
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
       return {
         success: false,
-        message: "Email ou mot de passe incorrect.",
+        message: "Invalid email or password.",
       };
     }
 
-    // Générer le token JWT
+    // Generate JWT token
     const token = jwt.sign({ id: user._id, iat: Date.now() }, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN,
       algorithm: "HS256",
     });
 
-    // Retourner l'utilisateur SANS le password + le token
+    // Return user WITHOUT password + token
     return {
       success: true,
       data: {
@@ -145,7 +211,7 @@ export async function loginUser(email, password) {
   } catch (err) {
     return {
       success: false,
-      message: "Erreur lors de la connexion: " + err.message,
+      message: "Login error: " + err.message,
     };
   }
 }
